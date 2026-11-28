@@ -110,6 +110,31 @@ export function progressOf(checklist: Task[], statuses: Record<string, TaskStatu
   return { done, total: counted.length, pct: counted.length ? Math.round((done / counted.length) * 100) : 0 };
 }
 
+/** Document wallet: one entry per document the checklist asks for, with the steps that need it. Single source for /documents and /profile. */
+export function walletOf(checklist: Task[], docs: string[]) {
+  const map = new Map<string, { title: string; id: string }[]>();
+  for (const t of checklist) for (const d of t.documentsNeeded) map.set(d, [...(map.get(d) ?? []), { title: t.title, id: t.id }]);
+  const all = [...map.entries()].sort((a, b) => b[1].length - a[1].length);
+  const ready = all.filter(([d]) => docs.includes(d)).length;
+  return { all, ready, total: all.length, pct: all.length ? Math.round((ready / all.length) * 100) : 0 };
+}
+/** How many of one task's documents are ready in the wallet. */
+export function taskWallet(task: Task | undefined, docs: string[]) {
+  const list = task?.documentsNeeded ?? [];
+  const ready = list.filter((d) => docs.includes(d)).length;
+  return { ready, total: list.length };
+}
+/** Wallet documents to pre-mark for a demo traveller: the passport, plus every document of the steps already completed. */
+export function initialWallet(checklist: Task[], statuses: Record<string, TaskStatus>): string[] {
+  const out = new Set<string>();
+  for (const t of checklist) {
+    for (const d of t.documentsNeeded) {
+      if (statuses[t.id] === "completed" || (/^(passport|identity document)/i.test(d) && !/visa|tie|residence/i.test(d))) out.add(d);
+    }
+  }
+  return [...out];
+}
+
 export const purposeLabel: Record<Purpose, string> = {
   study: "Study exchange",
   internship: "Internship",

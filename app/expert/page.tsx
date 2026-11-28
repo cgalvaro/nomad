@@ -140,6 +140,8 @@ export default function ExpertConsole() {
   const examples = EXAMPLES.filter((e) => !decisions[e.id]);
   const cases = [...liveCases, ...examples];
   const decided = Object.values(decisions).sort((a, b) => b.at.localeCompare(a.at));
+  const todayKey = new Date().toDateString();
+  const decidedToday = decided.filter((d) => new Date(d.at).toDateString() === todayKey).length;
   const [sel, setSel] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const cur = cases.find((c) => c.id === sel) ?? cases[0];
@@ -177,8 +179,8 @@ export default function ExpertConsole() {
         lead="Review what the agent prepared, check the form and the documents, then approve or ask for changes. Cases come from the same browser as the student app."
         art={<ApprovedStamp size={260} />}
         kpis={[
-          { label: "Cases waiting", to: cases.length, note: liveCases.length ? `${liveCases.length} from live students` : "Examples to try" },
-          { label: "Decided today", to: decided.length },
+          { label: "Cases waiting", to: cases.length, note: `${liveCases.length} from live students, ${examples.length} ${examples.length === 1 ? "example" : "examples"}` },
+          { label: "Decided today", to: decidedToday, note: decided.length > decidedToday ? `${decided.length} in total` : undefined },
           { label: "Live cases", to: liveCases.length },
         ]}
         disclosure="This is a sandbox. Nothing is sent to any authority, and the student still has to sign."

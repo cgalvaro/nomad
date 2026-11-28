@@ -72,7 +72,7 @@ export default function Landing() {
       {/* hero */}
       <section className="navy relative isolate flex min-h-[100svh] items-center overflow-hidden bg-[#0a0b2e]">
         <HeroScene className="absolute inset-0 -z-10 h-full w-full" />
-        <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-5 pb-28 pt-32 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-8 lg:pt-28">
+        <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-5 pb-44 pt-32 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-8 lg:pt-28">
           <div>
             <Reveal>
               <p className="mb-5 text-[15px] font-medium text-lavender">For non-EU students moving to Spain, starting in Madrid</p>
@@ -84,6 +84,7 @@ export default function Landing() {
               <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">
                 Nomad is the AI agent that handles the paperwork of moving to another country. It prepares every procedure. You approve and sign.
               </p>
+              <p className="mt-3 text-[15px] font-medium text-white/90">Free to start with Compass. Your university can invite you with a code.</p>
             </Reveal>
             <Reveal delay={0.3}>
               <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -94,7 +95,6 @@ export default function Landing() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-4 text-[14px] text-lavender">Free to start with Compass. Your university can invite you with a code.</p>
             </Reveal>
           </div>
 

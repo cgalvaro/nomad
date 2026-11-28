@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/lib/store";
+import { walletOf } from "@/lib/content";
 import { getPlaybook, STAGE_META } from "@/lib/autopilot";
 import { Meter, StatusText, Tabs } from "@/components/ui";
 import { ILLUSTRATIONS } from "@/components/illustrations";
@@ -18,13 +19,8 @@ export default function Documents() {
   const [f, setF] = useState<F>("All");
   if (!profile) return null;
 
-  // One entry per document, with the steps that need it.
-  const map = new Map<string, { title: string; id: string }[]>();
-  for (const t of checklist) for (const d of t.documentsNeeded) map.set(d, [...(map.get(d) ?? []), { title: t.title, id: t.id }]);
-  const all = [...map.entries()].sort((a, b) => b[1].length - a[1].length);
+  const { all, ready, pct } = walletOf(checklist, docs);
   const list = all.filter(([d]) => (f === "All" ? true : f === "Ready" ? docs.includes(d) : !docs.includes(d)));
-  const ready = all.filter(([d]) => docs.includes(d)).length;
-  const pct = all.length ? Math.round((ready / all.length) * 100) : 0;
 
   // Open Autopilot runs whose playbook asks for this wallet document.
   const openRuns = Object.values(runs).filter((r) => STAGE_META[r.stage].group !== "done");

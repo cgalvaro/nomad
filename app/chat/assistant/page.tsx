@@ -9,6 +9,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { formatDate, getDestination, isBlocked } from "@/lib/content";
 import { askAssistantClient } from "@/lib/assistant-client";
 import { statusOf, useApp, type ChatMsg } from "@/lib/store";
+import { STAGE_META } from "@/lib/autopilot";
 
 const MADRID_QUESTIONS = [
   "How do I get my TIE?",
@@ -76,7 +77,7 @@ function Sources({ sources }: { sources: NonNullable<ChatMsg["sources"]> }) {
 
 function Assistant() {
   const app = useApp();
-  const { profile, statuses, assistant, addAssistant, setHighlighted, log, checklist, setStatus, setFeedback, clearAssistant } = app;
+  const { profile, statuses, assistant, addAssistant, setHighlighted, log, checklist, setStatus, setFeedback, clearAssistant, runs } = app;
   const params = useSearchParams();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -219,6 +220,7 @@ function Assistant() {
                         const t = checklist.find((x) => x.id === id);
                         if (!t) return null;
                         const done = statusOf(statuses, id) === "completed";
+                        const run = runs[id];
                         return (
                           <li key={id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
                             <Link href={`/tasks/${id}`} className={`flex-1 text-[14.5px] font-medium hover:text-accent ${done ? "text-muted line-through" : "text-ink"}`}>
@@ -229,6 +231,10 @@ function Assistant() {
                                 <i aria-hidden />
                                 Done
                               </span>
+                            ) : run ? (
+                              <Link href={`/autopilot/${id}`} className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-accent hover:underline">
+                                {STAGE_META[run.stage].label} <ArrowRight size={13} />
+                              </Link>
                             ) : (
                               <button type="button" onClick={() => setStatus(id, "completed")} className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-accent hover:underline">
                                 <Check size={13} strokeWidth={2.6} /> Mark done
@@ -245,7 +251,7 @@ function Assistant() {
                   <div className="flex flex-wrap gap-2">
                     {handle.map((t) => (
                       <Link key={t.id} href={`/autopilot/${t.id}`} className="btn-ghost !px-4 !py-2 !text-[13.5px]">
-                        Let Nomad handle {t.localName ?? t.title}
+                        {runs[t.id] ? `Open the Autopilot run for ${t.localName ?? t.title}` : `Let Nomad handle ${t.localName ?? t.title}`}
                         <ArrowRight size={13} />
                       </Link>
                     ))}

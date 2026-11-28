@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { animate, motion, useInView, useReducedMotion, useScroll, useTransform, type HTMLMotionProps } from "motion/react";
+import { animate, motion, useReducedMotion, useScroll, useTransform, type HTMLMotionProps } from "motion/react";
 import { usePathname } from "next/navigation";
 
 export { motion, useReducedMotion };
@@ -68,18 +68,30 @@ export function CountUp({
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   const reduce = useReducedMotion();
-  const [v, setV] = useState(reduce ? to : from);
+  /* Always start from the real value, so prerendered HTML, off-screen counters and readers never see a stale 0.
+     The count-up only plays when the number is on screen at mount. */
+  const [v, setV] = useState(to);
+  const played = useRef(false);
   useEffect(() => {
-    if (reduce) {
+    if (reduce || played.current) {
       setV(to);
       return;
     }
-    if (!inView) return;
-    const c = animate(from, to, { duration, ease: EASE, onUpdate: setV });
-    return () => c.stop();
-  }, [inView, reduce, from, to, duration]);
+    const el = ref.current;
+    const r = el?.getBoundingClientRect();
+    if (!r || r.bottom < 0 || r.top > window.innerHeight || from === to) {
+      setV(to);
+      return;
+    }
+    played.current = true;
+    setV(from);
+    const c = animate(from, to, { duration, ease: EASE, onUpdate: setV, onComplete: () => setV(to) });
+    return () => {
+      c.stop();
+      setV(to);
+    };
+  }, [reduce, from, to, duration]);
   return (
     <span ref={ref} className={`tnum ${className ?? ""}`}>
       {prefix}

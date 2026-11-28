@@ -61,7 +61,8 @@ export function HeroScene({ className = "", plane = true, parallax = true }: { c
     return { x: r() * 1600, y: r() * 330, r: 0.7 + r() * 1.4, o: 0.3 + r() * 0.6 };
   });
   const lights = blocks(31, 0, 1600, 0, 1, 40, 60).map((b, i) => ({ x: b.x, i }));
-  const route = "M-40 600 C 260 280 760 560 1020 270 S 1480 150 1680 90";
+  /* The route stays in the top band of the sky, above the hero headline, so the plane never crosses text. */
+  const route = "M-40 150 C 300 40 700 120 1000 70 S 1450 110 1680 30";
   const p = (n: string) => `url(#${id}${n})`;
 
   return (
@@ -142,7 +143,7 @@ export function HeroScene({ className = "", plane = true, parallax = true }: { c
             {!reduce && <animate attributeName="stroke-dashoffset" from="0" to="-190" dur="9s" repeatCount="indefinite" />}
           </path>
           {reduce ? (
-            <g transform="translate(1020 270) rotate(-30) scale(1)">
+            <g transform="translate(1000 70) rotate(-8) scale(1)">
               <PlaneShape />
             </g>
           ) : (

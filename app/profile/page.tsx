@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Check, Star } from "lucide-react";
-import { cityCode, formatDate, getDestination, personas, progressOf, purposeLabel } from "@/lib/content";
+import { cityCode, formatDate, getDestination, personas, progressOf, purposeLabel, taskWallet, walletOf } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
 import { useTheme, type Theme } from "@/components/AppShell";
 import BoardingPass from "@/components/BoardingPass";
@@ -83,7 +83,7 @@ function Rating({ value, onRate }: { value?: number; onRate: (n: number) => void
 }
 
 export default function Profile() {
-  const { profile, checklist, statuses, startPersona, reset, satisfaction, rate, plan, planPayer, trialEndsOn } = useApp();
+  const { profile, checklist, statuses, docs, startPersona, reset, satisfaction, rate, plan, planPayer, trialEndsOn } = useApp();
   const { theme, set: setTheme } = useTheme();
   const router = useRouter();
   if (!profile) return null;
@@ -96,16 +96,20 @@ export default function Profile() {
   const accId = has("accommodation") ? "accommodation" : undefined;
   const trialActive = !!trialEndsOn && trialEndsOn >= new Date().toISOString().slice(0, 10);
 
-  const status = (id?: string) =>
-    !id ? (
-      <span className="text-muted">Not needed</span>
-    ) : done(id) ? (
-      <span className="inline-flex items-center gap-1.5">
-        <Check size={15} className="text-ok" strokeWidth={2.6} /> Done
-      </span>
-    ) : (
-      "Still to do"
-    );
+  const wallet = walletOf(checklist, docs);
+  const passportReady = checklist.flatMap((t) => t.documentsNeeded).some((d) => /^passport|^identity document/i.test(d) && docs.includes(d));
+  const ok = (text: string) => (
+    <span className="inline-flex items-center gap-1.5">
+      <Check size={15} className="text-ok" strokeWidth={2.6} /> {text}
+    </span>
+  );
+  /* Read from the document wallet, the same data as /documents. */
+  const status = (id?: string) => {
+    if (!id) return <span className="text-muted">Not needed</span>;
+    const w = taskWallet(checklist.find((t) => t.id === id), docs);
+    if (w.total > 0 && w.ready === w.total) return ok("Ready");
+    return w.ready > 0 ? `${w.ready} of ${w.total} ready` : "Still to get";
+  };
 
   return (
     <main className="pb-10">
@@ -138,12 +142,12 @@ export default function Profile() {
 
           <Reveal>
             <Group title="Documents">
-              <Row k="Passport or ID" v={<span className="inline-flex items-center gap-1.5"><Check size={15} className="text-ok" strokeWidth={2.6} /> Done</span>} />
+              <Row k="Passport or ID" v={passportReady ? ok("Ready") : "Still to get"} />
               {insuranceId && <Row k="Insurance" v={status(insuranceId)} />}
               <Row k="Visa" v={status(visaId)} />
               {accId && <Row k="Accommodation" v={status(accId)} />}
               <Link href="/documents" className="mt-3 inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-accent transition hover:gap-2.5">
-                Open document wallet <ArrowRight size={15} />
+                Open document wallet, {wallet.ready} of {wallet.total} ready <ArrowRight size={15} />
               </Link>
             </Group>
           </Reveal>

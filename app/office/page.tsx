@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { buildChecklist, destinations } from "@/lib/content";
 import { downloadText, eur } from "@/lib/b2b";
 import PublicHeader from "@/components/b2b/PublicHeader";
@@ -18,9 +18,13 @@ function rng(seed: number) {
 }
 
 const UNIVERSITY = "Universidad Pontificia Comillas – ICAI";
-const INTAKE = "Spring 2027 intake";
+const INTAKE = "Current intake";
 const CODE = "COMILLAS-27";
-const AS_OF = "2027-02-12";
+/** Today as a local ISO date. The demo cohort is generated relative to it, so the page always shows a live-looking snapshot. */
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 const TIE_WINDOW_DAYS = 30;
 
 /** Arrival-phase procedures for a non-EU student in Madrid, in order. Titles come from the Madrid checklist when available. */
@@ -82,7 +86,7 @@ function fmt(iso: string): string {
   return new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
 }
 
-function buildCohort(): Student[] {
+function buildCohort(asOf: string): Student[] {
   const r = rng(2027);
   const out: Student[] = [];
   const used = new Set<string>();
@@ -91,12 +95,12 @@ function buildCohort(): Student[] {
     const name = `${o.first[Math.floor(r() * 4)]} ${o.last[Math.floor(r() * 4)]}`;
     if (used.has(name)) continue;
     used.add(name);
-    const arrival = addDays("2027-01-18", Math.floor(r() * 19)); // 18 Jan to 5 Feb
+    const arrival = addDays(asOf, -(25 - Math.floor(r() * 19))); // 7 to 25 days before today
     const activated = r() < 0.79;
     const plan = activated && r() < 0.88;
     const done = plan ? Math.min(PROCS.length, Math.floor(Math.pow(r(), 0.85) * (PROCS.length + 1))) : 0;
     const stuck = plan && done < PROCS.length && r() < 0.55;
-    const tieDaysLeft = TIE_WINDOW_DAYS - daysBetween(arrival, AS_OF);
+    const tieDaysLeft = TIE_WINDOW_DAYS - daysBetween(arrival, asOf);
     const tieDone = done > TIE_INDEX;
     const risk = !tieDone && tieDaysLeft <= 14;
     const status: Status = !activated ? "Not activated" : risk ? "At risk" : done >= PROCS.length ? "All done" : done > 0 ? "In progress" : "Plan ready";
@@ -175,7 +179,14 @@ function Funnel({ steps, total }: { steps: { label: string; n: number }[]; total
 }
 
 export default function Office() {
-  const cohort = useMemo(buildCohort, []);
+  // The date is read after mount so the prerendered page never disagrees with the visitor's clock.
+  const [today, setToday] = useState<string | null>(null);
+  useEffect(() => setToday(todayIso()), []);
+  return today ? <OfficeView asOf={today} /> : <div className="min-h-dvh bg-paper" />;
+}
+
+function OfficeView({ asOf }: { asOf: string }) {
+  const cohort = useMemo(() => buildCohort(asOf), [asOf]);
   const titles = useMemo(() => {
     const map: Record<string, string> = {};
     if (destinations.some((d) => d.id === "madrid"))
@@ -245,7 +256,7 @@ Questions? Reply to this email and the International Office will help.`;
   const exportCsv = () => {
     const head = ["id", "name", "origin", "programme", "arrival", "activated", "plan_generated", "procedures_done", "procedures_total", "current_step", "tie_days_left", "status"];
     const body = rows.map((s) => [s.id, s.name, s.country, s.programme, s.arrival, s.activated ? "yes" : "no", s.plan ? "yes" : "no", s.done, PROCS.length, current(s), s.tieDaysLeft, s.status]);
-    downloadText(`nomad-comillas-spring-2027-demo.csv`, [head, ...body].map((r) => r.map(csvCell).join(",")).join("\n"));
+    downloadText(`nomad-comillas-demo-${asOf}.csv`, [head, ...body].map((r) => r.map(csvCell).join(",")).join("\n"));
   };
 
   return (
@@ -257,12 +268,12 @@ Questions? Reply to this email and the International Office will help.`;
         lead={`${INTAKE}. See which incoming non-EU students have activated Nomad, where their procedures stall and who is about to miss the TIE window, without reading anyone's documents.`}
         art={<University size={280} />}
         kpis={[
-          { label: "Students invited", to: n, note: "Spring intake" },
+          { label: "Students invited", to: n, note: "Current intake" },
           { label: "Activated Nomad", to: Math.round((activated / n) * 100), suffix: "%", note: `${activated} of ${n} students` },
           { label: "Median procedures done", to: median, suffix: ` of ${PROCS.length}`, note: "Among students with a plan" },
           { label: "At risk of missing the TIE", to: atRisk.length, note: "Window closing" },
         ]}
-        disclosure={`This is a demo cohort of ${n} fictional students, generated the same way on every load, as of ${longDate(AS_OF)}. Every figure is computed from it and none is a measured result.`}
+        disclosure={`This is a demo cohort of ${n} fictional students, generated the same way on every load, as of ${longDate(asOf)}. Every figure is computed from it and none is a measured result.`}
       />
 
       <main className="mx-auto w-full min-w-0 max-w-6xl space-y-20 px-4 py-14 lg:space-y-24 lg:px-8 lg:py-20">

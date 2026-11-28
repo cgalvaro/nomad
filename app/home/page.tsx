@@ -132,7 +132,16 @@ export default function Home() {
               "Welcome. Here is what needs you first, and what Nomad can take off your plate."
             ) : (
               <>
-                Day <CountUp to={-delta + 1} className="font-semibold text-white" /> in {dest.city}. Here is what needs you, and what Nomad can take off your plate.
+                {-delta < 60 ? (
+                  <>
+                    Day <CountUp to={-delta + 1} className="font-semibold text-white" /> in {dest.city}.
+                  </>
+                ) : (
+                  <>
+                    <CountUp to={-delta} className="font-semibold text-white" /> days in {dest.city} so far.
+                  </>
+                )}{" "}
+                Here is what needs you, and what Nomad can take off your plate.
               </>
             )}
           </p>

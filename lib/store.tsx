@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { buildChecklist, getDestination, isBlocked, personas } from "./content";
+import { buildChecklist, getDestination, initialWallet, isBlocked, personas } from "./content";
 import type { Task, TaskStatus, UserProfile } from "./types";
 import { ASSIGNED_EXPERT, docState, feeRequired, getPlaybook, prefill, runBlockers } from "./autopilot";
 import type { Actor, AutopilotRun, ChosenSlot, FeeVia } from "./autopilot";
@@ -159,8 +159,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const startPersona = useCallback((id: string) => {
     const p = personas.find((x) => x.id === id);
     if (!p) return;
+    const cl = buildChecklist(p.destinationId, p.nationality, p.purpose);
     setState({
       ...empty,
+      docs: initialWallet(cl, p.initialStatus as Record<string, TaskStatus>),
       profile: {
         personaId: p.id,
         name: p.name,

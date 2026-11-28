@@ -513,9 +513,16 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               {run.stage === "in_progress_with_authority" && <p className="mt-2 text-[14.5px] text-ink-2">Waiting for the resolution.</p>}
               {run.stage === "done" && <p className="mt-2 text-[14.5px] text-ink-2">This step is marked as done in your checklist ({statusOf(statuses, taskId) === "completed" ? "completed" : "pending"}).</p>}
               {run.stage !== "done" && (
-                <button className="btn-ghost mt-5 w-full" onClick={() => advanceRun(taskId)}>
-                  Simulate an authority update
-                </button>
+                <div className="mt-6 rounded-[24px] bg-sunk p-5">
+                  <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-ink">Tracking</h3>
+                  <p className="mt-1 text-[14px] leading-relaxed text-ink-2">
+                    This is a demo control. Normally the authority&apos;s reply arrives by itself. Press it to see the next stage:{" "}
+                    {run.stage === "submitted" ? "With the authority" : "Done, and your checklist updates"}.
+                  </p>
+                  <button className="btn-primary mt-4 w-full" onClick={() => advanceRun(taskId)}>
+                    Simulate an update from the authority
+                  </button>
+                </div>
               )}
               <p className="mt-4 text-[12.5px] text-muted">Sandbox: nothing is sent to any authority.</p>
             </motion.section>

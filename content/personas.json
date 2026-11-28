@@ -11,13 +11,13 @@
     "destinationId": "madrid",
     "purpose": "study",
     "institution": "Universidad Pontificia Comillas – ICAI",
-    "arrivalDate": "2027-01-25",
+    "arrivalDate": "2026-11-20",
     "duration": "Master's (2 years)",
     "neighbourhood": "Moncloa / Argüelles",
-    "accommodation": "Searching",
-    "note": "Non-EU student heading to Madrid for a Master's at Comillas ICAI. Visa in progress; joined through her university's international office.",
-    "initialStatus": { "health-insurance": "completed", "criminal-record": "completed", "legalisation": "in_progress", "student-visa": "in_progress" },
-    "completedOn": { "health-insurance": "2026-11-10", "criminal-record": "2026-11-18" }
+    "accommodation": "Rented flat in Moncloa (confirmed)",
+    "note": "Non-EU student in Madrid for a Master's at Comillas ICAI. Arrived on 20 November with her student visa and is already registered at her address in Madrid. The TIE card is her next step: the police appointment and the one-month deadline. Joined through her university's international office.",
+    "initialStatus": { "health-insurance": "completed", "criminal-record": "completed", "legalisation": "completed", "student-visa": "completed", "accommodation": "completed", "empadronamiento": "completed" },
+    "completedOn": { "health-insurance": "2026-08-10", "criminal-record": "2026-08-18", "legalisation": "2026-09-02", "student-visa": "2026-10-15", "accommodation": "2026-10-28", "empadronamiento": "2026-11-24" }
   },
   {
     "id": "wei",

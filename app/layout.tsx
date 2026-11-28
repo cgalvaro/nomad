@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   description: "Nomad is the AI agent that handles the paperwork of moving to another country. Every step in order, with its official source and date. Nothing is submitted without your OK.",
   manifest: `${BASE_PATH}/manifest.webmanifest`,
   applicationName: "Nomad",
-  icons: { icon: `${BASE_PATH}/icon.svg` },
 };
 
 export const viewport: Viewport = {

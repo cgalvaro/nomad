@@ -204,8 +204,15 @@
   var PRE = null;
   function preload() {
     if (PRE && Date.now() - PRE.at < 40000) return PRE.p;
-    var p = fetch(C.sessionUrl, { method: 'POST' }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.value) throw new Error(j.error || ('session ' + r.status)); return j; }); });
-    PRE = { at: Date.now(), p: p }; p.catch(function () { PRE = null; }); return p;
+    var p = fetch(C.sessionUrl, { method: 'POST' })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) {}
+          if (!r.ok || !j || !j.value) { var err = new Error('voice session unavailable (' + r.status + ')'); err.noSession = true; throw err; }
+          return j;
+        });
+      }, function () { var err = new Error('voice session unavailable (network)'); err.noSession = true; throw err; });
+        PRE = { at: Date.now(), p: p }; p.catch(function () { PRE = null; }); return p;
   }
   function send(o) { if (RT && RT.dc.readyState === 'open') { log('>>', o.type); RT.dc.send(JSON.stringify(o)); } }
   // Only one response at a time: requests made while the model is talking wait for it to finish.
@@ -276,7 +283,12 @@
       })
       .then(function (res) { if (!res.ok) return res.text().then(function (t) { throw new Error('realtime ' + res.status + ' ' + t.slice(0, 160)); }); return res.text(); })
       .then(function (sdp) { return pc.setRemoteDescription({ type: 'answer', sdp: sdp }); })
-      .catch(function (e) { console.warn('[voice-agent] voice unavailable:', e.message); stop(true); line('s', T('I could not connect right now. Try again in a moment.', 'No he podido conectarme. Prueba otra vez en un momento.')); throw e; });
+      .catch(function (e) {
+        stop(true);
+        if (e && e.noSession) { console.info('[voice-agent] ' + e.message); line('s', T('Voice is not available in this demo.', 'La voz no está disponible en esta demo.')); }
+        else { console.warn('[voice-agent] voice unavailable:', e && e.message); line('s', T('I could not connect right now. Try again in a moment.', 'No he podido conectarme. Prueba otra vez en un momento.')); }
+        throw e;
+      });
   }
   function stop(keepFrame) {
     if (RT) { try { RT.mic && RT.mic.getTracks().forEach(function (t) { t.stop(); }); RT.pc.close(); } catch (e) {} RT = null; emit('call_end'); }
@@ -320,6 +332,6 @@
       setTimeout(function () { clearInterval(w); }, 8000);
     }).catch(function () {}); }
   });
-  window.VoiceAgent = { start: function () { if (!RT) { root.classList.add('open'); return start(); } }, stop: stop, readScreen: readScreen };
+  window.VoiceAgent = { start: function () { if (!RT) { root.classList.add('open'); return start().catch(function () {}); } }, stop: stop, readScreen: readScreen };
   if (DBG) window.VoiceAgent._tool = runTool;
 })();

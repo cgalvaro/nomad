@@ -7,7 +7,7 @@ import { StatusText, type StatusTone } from "@/components/ui";
 import { B2BHero, B2BSection } from "@/components/b2b/Hero";
 import { Company } from "@/components/illustrations";
 import { Reveal } from "@/components/motion";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Check } from "lucide-react";
 
 const COMPANY = "Tallo Systems, S.L.";
@@ -174,8 +174,8 @@ export default function Employer() {
   };
 
   const remove = (id: string) => {
-    update((p) => (p ?? []).filter((x) => x.id !== id));
     setOpen(null);
+    update((p) => (p ?? []).filter((x) => x.id !== id));
   };
 
   const input = "field-soft w-full px-4 py-3 text-[15px] outline-none focus:shadow-[0_0_0_2px_var(--accent)]";
@@ -333,14 +333,13 @@ export default function Employer() {
         </Reveal>
       </main>
 
-      <AnimatePresence>
+      <>
         {selected && (
-          <motion.div key="drawer" className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label={`Permit timeline for ${selected.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="drawer" className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label={`Permit timeline for ${selected.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <button className="absolute inset-0 bg-[#0a0b2e]/50 backdrop-blur-[2px]" aria-label="Close timeline" onClick={() => setOpen(null)} />
             <motion.aside
               initial={{ x: 40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 40, opacity: 0 }}
               transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
               className="relative flex h-full w-full max-w-md flex-col overflow-y-auto bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8"
             >
@@ -399,7 +398,7 @@ export default function Employer() {
             </motion.aside>
           </motion.div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 }
