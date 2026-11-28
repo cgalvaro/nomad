@@ -3,6 +3,7 @@ import type { IllProps } from "./kit";
 import { ApprovedStamp, BankCard, Company, Contract, Documents, HealthCard, Keys, MadridSkyline, Mentors, MetroCard, Padron, Passport, PhoneSim, PlaneRoute, ResidenceCard, SocialSecurity, University, Visa } from "./objects";
 
 export { HeroScene } from "./scenes";
+export { FaceAvatar, FACES, FACE_COUNT } from "./faces";
 export type { IllProps } from "./kit";
 export { ApprovedStamp, BankCard, Company, Contract, Documents, HealthCard, Keys, MadridSkyline, Mentors, MetroCard, Padron, Passport, PhoneSim, PlaneRoute, ResidenceCard, SocialSecurity, University, Visa };
 

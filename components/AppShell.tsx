@@ -5,18 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bot,
-  Briefcase,
   CalendarClock,
   FolderCheck,
-  GraduationCap,
   House,
+  LogOut,
   ListChecks,
   Map,
   MessageCircle,
   Mic,
   Monitor,
   Moon,
-  ShieldCheck,
   Sparkles,
   Sun,
   Ticket,
@@ -28,6 +26,7 @@ import { useApp } from "@/lib/store";
 import { motion } from "motion/react";
 import { Meter } from "./ui";
 import { Logo } from "./brand/Logo";
+import { writeSession } from "@/lib/session";
 import { PageTransition } from "./motion";
 
 type IconType = React.ComponentType<{ size?: number; strokeWidth?: number }>;
@@ -48,12 +47,6 @@ const TOOLS: { href: string; label: string; Icon: IconType }[] = [
   { href: "/plans", label: "Plans & billing", Icon: Ticket },
 ];
 
-const PARTNERS: { href: string; label: string; Icon: IconType }[] = [
-  { href: "/office", label: "University panel", Icon: GraduationCap },
-  { href: "/employer", label: "Employer workspace", Icon: Briefcase },
-  { href: "/expert", label: "Expert console", Icon: ShieldCheck },
-];
-
 const MOBILE_TABS: { href: string; label: string; Icon: IconType }[] = [
   { href: "/home", label: "Home", Icon: House },
   { href: "/tasks", label: "Plan", Icon: ListChecks },
@@ -62,8 +55,8 @@ const MOBILE_TABS: { href: string; label: string; Icon: IconType }[] = [
   { href: "/profile", label: "Profile", Icon: UserRound },
 ];
 
-const PUBLIC_EXACT = ["/", "/onboarding"];
-const WIDE_PUBLIC = ["/office", "/employer", "/expert"];
+const PUBLIC_EXACT = ["/"];
+const WIDE_PUBLIC = ["/onboarding", "/signin", "/business", "/universities", "/experts", "/office", "/employer", "/expert"];
 
 const PLAN_LABEL: Record<string, string> = { compass: "Compass", autopilot: "Autopilot", "first-class": "First Class" };
 
@@ -160,6 +153,15 @@ export function ThemeCycle({ theme, set }: { theme: Theme; set: (t: Theme) => vo
   );
 }
 
+/** Ends the demo session and goes back to the public site. The traveller's plan stays saved in this browser. */
+function useSignOut() {
+  const router = useRouter();
+  return useCallback(() => {
+    writeSession(null);
+    router.push("/");
+  }, [router]);
+}
+
 /* ---------- desktop sidebar ---------- */
 function NavItem({ href, label, Icon, path }: { href: string; label: string; Icon: IconType; path: string }) {
   const active = isActive(path, href);
@@ -180,6 +182,7 @@ function NavItem({ href, label, Icon, path }: { href: string; label: string; Ico
 
 function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setTheme: (t: Theme) => void }) {
   const app = useApp();
+  const signOut = useSignOut();
   const { profile, checklist, statuses } = app;
   const plan = (app as unknown as { plan?: string }).plan ?? "compass";
   if (!profile) return null;
@@ -227,14 +230,6 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
       </div>
 
       <div className="space-y-2.5 p-3">
-        <nav className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 text-[12.5px] text-faint" aria-label="Partners">
-          <span>For partners</span>
-          {PARTNERS.map((t) => (
-            <Link key={t.href} href={t.href} className="font-medium text-muted transition hover:text-ink">
-              {t.label}
-            </Link>
-          ))}
-        </nav>
         <Link href="/profile" className="block rounded-3xl bg-card p-3.5 shadow-[var(--shadow)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-[13px] font-semibold text-white">{initials}</span>
@@ -250,6 +245,12 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
             <span className="tnum text-[12px] font-semibold text-ink-2">{prog.pct}%</span>
           </div>
         </Link>
+        <div className="flex items-center justify-between gap-3 px-3">
+          <p className="min-w-0 truncate text-[12.5px] text-muted">Signed in as {profile.name.split(" ")[0]}</p>
+          <button type="button" onClick={signOut} className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-medium text-muted transition hover:text-ink">
+            <LogOut size={14} strokeWidth={1.9} /> Sign out
+          </button>
+        </div>
         <ThemeToggle theme={theme} set={setTheme} />
       </div>
     </aside>
@@ -260,6 +261,7 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
 function MobileTopBar({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
   const { profile } = useApp();
   const dest = profile ? getDestination(profile.destinationId) : null;
+  const signOut = useSignOut();
   return (
     <header className="sticky top-0 z-40 bg-[var(--blur-bg)] backdrop-blur-xl backdrop-saturate-150 lg:hidden">
       <div className="mx-auto flex h-16 max-w-[640px] items-center justify-between gap-3 px-4">
@@ -275,6 +277,9 @@ function MobileTopBar({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) 
             className="inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-semibold text-ink shadow-[var(--shadow)]"
           >
             <Mic size={15} strokeWidth={1.9} /> Talk
+          </button>
+          <button type="button" onClick={signOut} aria-label="Sign out" title="Sign out" className="grid h-10 w-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)]">
+            <LogOut size={16} strokeWidth={1.9} />
           </button>
           <ThemeCycle theme={theme} set={setTheme} />
         </div>
