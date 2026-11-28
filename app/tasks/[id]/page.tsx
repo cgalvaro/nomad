@@ -1,19 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useState } from "react";
-import { ArrowRight, Check, Clock3, Lock, MessageCircle, ShieldAlert, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight, Check, Clock3, Lock, MessageCircle, ShieldAlert, Bot } from "lucide-react";
 import { formatDate, getDestination, isBlocked, unlocksOf } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
+import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill";
 import { Header, StatusBadge, Tabs, TaskSources } from "@/components/ui";
 
 type Tab = "Summary" | "Documents" | "Help";
 
 export default function TaskDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { profile, checklist, statuses, completedOn, setStatus, log } = useApp();
+  const { profile, checklist, statuses, completedOn, setStatus, runs, plan, startRun, startTrial } = useApp();
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("Summary");
-  const [requested, setRequested] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
   if (!profile) return null;
   const task = checklist.find((t) => t.id === id);
@@ -29,6 +31,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
   const needs = task.dependsOn.map((d) => checklist.find((t) => t.id === d)!).filter(Boolean);
   const unlocks = unlocksOf(task, checklist);
   const n = checklist.indexOf(task) + 1;
+  const run = runs[task.id];
 
   return (
     <main>
@@ -95,7 +98,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
             {tab === "Help" && (
               <section className="space-y-2">
                 <Link href={`/chat/assistant?q=${encodeURIComponent(`What do I need for: ${task.title}?`)}`} className="card flex items-center gap-3 p-4 hover:border-ink">
-                  <Sparkles size={18} className="text-accent" />
+                  <Bot size={18} className="text-accent" />
                   <span className="flex-1 text-[14px] font-semibold">Ask the assistant about this step</span>
                   <ArrowRight size={16} className="text-ink-3" />
                 </Link>
@@ -196,29 +199,45 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
             <TaskSources task={task} />
           </div>
 
-          {task.doneForYouAvailable && st !== "completed" && (
-            <section className="order-10 overflow-hidden rounded-[26px] bg-ink p-5 text-paper lg:order-none">
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-paper/60">Done for you</p>
-              <p className="mt-3 font-serif text-[28px] leading-[1.05]">
-                No time? <em>We’ll handle it.</em>
-              </p>
-              <p className="mt-2 text-[13px] text-paper/70">A partner advisor takes care of this step end to end. Demo: no payment is taken.</p>
-              {requested ? (
-                <p className="mt-4 rounded-full bg-paper/10 px-4 py-3 text-center text-[13px] font-semibold">Request registered — a partner would contact you (simulated)</p>
+          {task.doneForYouAvailable && (
+            <section className="card order-10 p-5 lg:order-none" aria-label="Autopilot">
+              <p className="eyebrow">Autopilot</p>
+              {run ? (
+                <>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <p className="text-[15px] font-semibold">{run.formCode}</p>
+                    <RunStatusPill stage={run.stage} />
+                  </div>
+                  <Link href={`/autopilot/${task.id}`} className="btn-primary mt-4 w-full">
+                    {run.stage === "ready_for_review" || run.stage === "needs_input" ? "Review and sign" : "Open the run"}
+                  </Link>
+                  {["submitted", "in_progress_with_authority", "done"].includes(run.stage) && <SandboxNote className="mt-3" />}
+                </>
+              ) : st === "completed" ? (
+                <p className="mt-2 text-[13.5px] text-ink-2">This step is already done.</p>
               ) : (
-                <button
-                  className="btn mt-4 w-full bg-paper text-ink hover:bg-accent hover:text-white"
-                  onClick={() => {
-                    setRequested(true);
-                    log("done_for_you_request", { taskId: task.id, destination: dest.id });
-                  }}
-                >
-                  <Wallet size={16} /> Do it for me
-                </button>
+                <>
+                  <p className="mt-2 text-[15px] font-semibold">Let Nomad handle it</p>
+                  <p className="mt-1 text-[13px] text-ink-2">The agent pre-fills the form, checks your documents and finds an appointment. You review and sign. Nothing is submitted without you.</p>
+                  <button
+                    className="btn-primary mt-4 w-full"
+                    disabled={blocked}
+                    onClick={() => {
+                      if (plan === "compass") startTrial();
+                      startRun(task.id);
+                      router.push(`/autopilot/${task.id}`);
+                    }}
+                  >
+                    {plan === "compass" ? "Start 14-day trial and begin" : "Let Nomad handle it"}
+                  </button>
+                  {blocked && <p className="mt-2 font-mono text-[11px] text-ink-3">Finish the steps this one needs first.</p>}
+                  {plan === "compass" && (
+                    <Link href="/plans" className="mt-3 block font-mono text-[11px] text-ink-3 underline underline-offset-4">
+                      See plans · demo, no payment
+                    </Link>
+                  )}
+                </>
               )}
-              <Link href="/plans" className="mt-3 block text-center font-mono text-[11px] uppercase tracking-wider text-paper/60 underline underline-offset-4">
-                See plans
-              </Link>
             </section>
           )}
           {task.deadline && st !== "completed" && (

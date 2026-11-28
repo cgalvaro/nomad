@@ -21,7 +21,7 @@
  *   onEvent      function (event) called with every step (for analytics or memory)
  *   debug        true: logs every Realtime event in the console (also ?vadebug=1 in the URL)
  *
- * Arrival additions (on top of voice-agent-kit, logic otherwise unchanged):
+ * Nomad additions (on top of voice-agent-kit, logic otherwise unchanged):
  *   tools        extra app tools: [{ definition: <Realtime function tool>, run: async (args) => result }]
  *   rules        extra lines appended to the instructions (string[])
  *   speak        language instruction, e.g. 'Speak English.' (overrides the default)
@@ -284,7 +284,7 @@
     if (!keepFrame) { leaveFrame(); root.classList.remove('open', 'min'); }
   }
 
-  /* Panel controls (Arrival): close, minimise, drag anywhere on screen. */
+  /* Panel controls (Nomad): close, minimise, drag anywhere on screen. */
   root.querySelector('.va-x').addEventListener('click', function () { if (RT) stop(); else root.classList.remove('open', 'min'); });
   root.querySelector('.va-min').addEventListener('click', function () { root.classList.toggle('min'); });
   var drag = null, off = { x: 0, y: 0 };

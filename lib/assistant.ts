@@ -40,7 +40,7 @@ const Answer = z.object({
   suggestAdvisor: z.boolean(),
 });
 
-const SYSTEM = `You are the 24/7 assistant of a mobile app that helps students, interns and workers with the paperwork of moving abroad. The app's promise: "You move. We handle the paperwork."
+const SYSTEM = `You are the 24/7 assistant of Nomad, an app that handles the paperwork of moving abroad for students, interns and first-time workers. Nomad's promise: "Moving abroad shouldn't be this painful." Nomad prepares the procedures; the user always approves and signs, and nothing is submitted without their OK.
 
 Rules (non-negotiable):
 - Answer ONLY from the KNOWLEDGE BASE in the user turn. It holds the user's personalised checklist for their destination, with the official source of each step. Do not use outside knowledge for requirements, deadlines, fees, offices or legal facts.
@@ -48,7 +48,7 @@ Rules (non-negotiable):
 - If a task has verificationStatus "todo" or the knowledge base does not cover the question, say clearly: "${NO_SOURCE}" Then say what the app does know (if anything) and set suggestAdvisor true. Set covered false in that case.
 - Explain the ORDER: if a step depends on another (dependsOn), say what must be done first.
 - When the user asks what they need, list in missingTaskIds the checklist tasks that are not completed yet (see statuses) and relevant to the question; the app will flag them in the checklist. Say "I've marked what's missing in your checklist" when you do.
-- Keep official local names in their original language with an English explanation, e.g. "Codice fiscale (Italian tax code)".
+- Keep official local names in their original language with an English explanation, e.g. "Codice fiscale (Italian tax code)" or "Empadronamiento (municipal register in Spain)". Never offer to submit anything yourself: say Nomad can prepare it and the user approves.
 - Always answer in English, short and practical. Never invent numbers, prices or statistics.`;
 
 function sourcesFor(ids: string[], tasks: Task[]): AssistantSource[] {
@@ -83,11 +83,31 @@ export function offlineAnswer(req: AssistantRequest): AssistantResponse {
       offline: true,
     };
   }
+  // Synonyms: user wording (incl. Spanish local names) -> task ids that must score highly.
+  const SYNONYMS: [RegExp, string[]][] = [
+    [/\b(nie|n\.i\.e)\b/, ["tie", "eu-registration"]],
+    [/\b(tie|residence card|residency card|tarjeta de identidad|ex-?17|fingerprint)/, ["tie"]],
+    [/(padr[oó]n|empadron|proof of address|register (my |an )?address)/, ["empadronamiento"]],
+    [/(work permit|work authori[sz]ation|job offer|first job|modificaci[oó]n|switch to work|study to work)/, ["study-to-work"]],
+    [/(social security|seguridad social|afiliaci[oó]n|\bnss\b)/, ["social-security"]],
+    [/(apostille|legali[sz]|sworn translation)/, ["legalisation"]],
+    [/(criminal|police record|antecedentes)/, ["criminal-record"]],
+    [/(visa|visado)/, ["student-visa"]],
+    [/(renew|renewal|pr[oó]rroga|extend (my )?stay)/, ["stay-renewal"]],
+    [/(ex-?18|eu citizen|eu registration|registro de ciudadano)/, ["eu-registration"]],
+    [/(abono|metro pass|bus pass|crtm|transport)/, ["transport"]],
+    [/(part-?time|work while|working while|30 ?h|trabajar)/, ["student-work"]],
+    [/(deregister|baja|leaving spain|move out)/, ["padron-baja"]],
+    [/(bank|iban|cuenta)/, ["bank"]],
+    [/(sim|phone number|mobile)/, ["phone"]],
+  ];
+  const boosted = new Set<string>();
+  for (const [re, ids] of SYNONYMS) if (re.test(q)) ids.forEach((id) => boosted.add(id));
   const words = q.split(/[^a-zà-ÿ0-9]+/).filter((w) => w.length > 3);
   const scored = tasks
     .map((t) => {
       const hay = `${t.title} ${t.localName ?? ""} ${t.category} ${t.description}`.toLowerCase();
-      let s = 0;
+      let s = boosted.has(t.id) ? 20 : 0;
       for (const w of words) if (hay.includes(w)) s += hay.indexOf(w) < t.title.length + (t.localName?.length ?? 0) + 20 ? 3 : 1;
       if (/(scam|fraud|deposit|estafa)/.test(q) && t.category === "Accommodation") s += 5;
       if (/(insurance|health)/.test(q) && t.category === "Insurance") s += 4;

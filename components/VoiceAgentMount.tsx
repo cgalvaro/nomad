@@ -31,15 +31,19 @@ export default function VoiceAgentMount() {
       speak: "Speak English.",
       navigate: (url: string) => router.push(url),
       context:
-        "Arrival helps students, interns and workers moving abroad with their paperwork: a personalised checklist in the right order (with dependencies), each step with its official source and last-verified date, a 24/7 assistant, local mentors and a city guide.",
+        "Nomad is the AI agent that handles the paperwork of moving to another country. It gives students, interns and workers a personalised checklist in the right order (with dependencies), each step with its official source and last-verified date. Autopilot prepares forms, documents and appointments and nothing is submitted without the user's OK. Also: mentors who made the same move, a 24/7 assistant and a city guide. Madrid first, then Italy and France.",
       pages: [
         { url: "/home", title: "Home", description: "Greeting, overall progress and the list of steps with their status" },
-        { url: "/tasks", title: "Tasks", description: "Full checklist in order, the dependency map (what unlocks what) and return reminders" },
+        { url: "/tasks", title: "Plan", description: "Full checklist in order, the dependency map (what unlocks what) and return reminders" },
+        { url: "/autopilot", title: "Autopilot", description: "Procedures the agent has prepared for the user to review, approve and sign" },
+        { url: "/mentors", title: "Mentors", description: "People who made the same move: same passport, same city" },
         { url: "/city", title: "City", description: "Map, places, transport times and the housing scam alert" },
         { url: "/chat", title: "Chats", description: "International office, local mentor, accommodation, job board, paperwork advisor" },
         { url: "/chat/assistant", title: "AI assistant", description: "Text assistant that answers with official source and date" },
+        { url: "/documents", title: "Documents", description: "Documents needed for each step" },
+        { url: "/deadlines", title: "Deadlines", description: "Calendar of due dates" },
         { url: "/profile", title: "Profile", description: "Personal details, destination, documents, preferences, demo profile switch" },
-        { url: "/plans", title: "Plans", description: "Free, Premium pack and Done for you (prices are hypotheses)" },
+        { url: "/plans", title: "Plans & billing", description: "Compass (free), Autopilot and First Class, billed quarterly, cancel anytime" },
       ],
       rules: [
         "For any question about requirements, documents, deadlines, costs, offices or order of steps, ALWAYS call ask_verified_assistant and answer only from its result. If it returns covered=false, say you don't have a verified official source for this yet and offer an advisor.",
@@ -91,7 +95,7 @@ export default function VoiceAgentMount() {
               body: JSON.stringify({ question, destinationId: profile.destinationId, nationality: profile.nationality, purpose: profile.purpose, statuses }),
             });
             const j = await r.json();
-            addAssistant({ role: "user", text: `🎙️ ${question}` });
+            addAssistant({ role: "user", text: question });
             addAssistant({ role: "assistant", text: j.answer, sources: j.sources, covered: j.covered, offline: j.offline });
             if (j.missingTaskIds?.length) setHighlighted(j.missingTaskIds);
             log("assistant_question", { channel: "voice", covered: j.covered });

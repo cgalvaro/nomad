@@ -12,7 +12,7 @@ export interface Task {
   title: string;
   /** Official local name, kept in the original language. */
   localName?: string;
-  category: "Insurance" | "Bank" | "Registration" | "Accommodation" | "Documents" | "Visa" | "Tax ID" | "Phone" | "Social security" | "Transport" | "Leisure" | "Travel";
+  category: "Insurance" | "Bank" | "Registration" | "Accommodation" | "Documents" | "Visa" | "Tax ID" | "Phone" | "Social security" | "Transport" | "Leisure" | "Travel" | "Residence" | "Work permit";
   phase: Phase;
   description: string;
   order: number;

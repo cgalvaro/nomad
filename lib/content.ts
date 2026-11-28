@@ -1,3 +1,4 @@
+import madrid from "@/content/madrid.json";
 import turin from "@/content/turin.json";
 import milan from "@/content/milan.json";
 import munich from "@/content/munich.json";
@@ -6,16 +7,33 @@ import newYork from "@/content/new-york.json";
 import personasJson from "@/content/personas.json";
 import type { Destination, Nationality, Persona, Purpose, Task, TaskStatus } from "./types";
 
-export const APP_NAME = "Arrival";
-export const TAGLINE = "You move. We handle the paperwork.";
+export const APP_NAME = "Nomad";
+export const TAGLINE = "Moving abroad shouldn't be this painful.";
 
-export const destinations = [turin, milan, munich, luxembourg, newYork] as unknown as Destination[];
+export const destinations = [madrid, turin, milan, munich, luxembourg, newYork] as unknown as Destination[];
+export const DEFAULT_DESTINATION_ID = "madrid";
 export const personas = personasJson as unknown as Persona[];
 
+/** Total number of procedures across all destinations (landing page). */
+export function allTasksCount(): number {
+  return destinations.reduce((n, d) => n + d.tasks.length, 0);
+}
+/** Share of procedures whose official source was opened and verified (0..1), over all destinations. */
+export function verifiedShare(): { verified: number; total: number; pct: number } {
+  const all = destinations.flatMap((d) => d.tasks);
+  const verified = all.filter((t) => t.verificationStatus === "verified").length;
+  return { verified, total: all.length, pct: all.length ? Math.round((verified / all.length) * 100) : 0 };
+}
+
 /** IATA-style city codes for the boarding-pass card. */
-export const cityCode: Record<string, string> = { turin: "TRN", milan: "MIL", munich: "MUC", luxembourg: "LUX", "new-york": "NYC" };
+export const cityCode: Record<string, string> = { madrid: "MAD", turin: "TRN", milan: "MIL", munich: "MUC", luxembourg: "LUX", "new-york": "NYC" };
 export function originCode(nationalityLabel: string): string {
-  return ({ Spanish: "ESP", Indian: "IND", Chinese: "CHN" } as Record<string, string>)[nationalityLabel] ?? "HOME";
+  return (
+    ({
+      Spanish: "ESP", Indian: "IND", Chinese: "CHN", Mexican: "MEX", Colombian: "COL", American: "USA",
+      Brazilian: "BRA", Moroccan: "MAR", Italian: "ITA", German: "DEU", French: "FRA",
+    } as Record<string, string>)[nationalityLabel] ?? "HOME"
+  );
 }
 export function shortDate(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -82,7 +100,7 @@ export function progressOf(checklist: Task[], statuses: Record<string, TaskStatu
 export const purposeLabel: Record<Purpose, string> = {
   study: "Study exchange",
   internship: "Internship",
-  work: "Work / posted worker",
+  work: "First job / work",
 };
 
 export const phaseLabel = {

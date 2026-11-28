@@ -1,78 +1,111 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { getDestination } from "@/lib/content";
-import { threadsFor, type ChatFilter } from "@/lib/chats";
+import { threadsFor, deliverDue, type ChatFilter } from "@/lib/chats";
+import { getMentor } from "@/lib/mentors";
+import { B2B_KEYS, fmtTime, useStore, type MentorThread } from "@/lib/b2b";
 import { useApp } from "@/lib/store";
 import { Header, Tabs } from "@/components/ui";
-import Monogram from "@/components/Monogram";
+import Mono from "@/components/b2b/Mono";
+
+interface Row {
+  id: string;
+  name: string;
+  role: string;
+  group: string;
+  time: string;
+  unread: number;
+  last: string;
+  sortKey: number;
+}
 
 export default function Chats() {
   const { profile } = useApp();
   const [filter, setFilter] = useState<ChatFilter>("All");
   const [q, setQ] = useState("");
+  const [mt, updateMt] = useStore<Record<string, MentorThread>>(B2B_KEYS.mentorThreads, {});
+
+  // Deliver simulated replies that came due while the user was elsewhere.
+  useEffect(() => {
+    const tick = () => updateMt((p) => deliverDue(p));
+    tick();
+    const i = setInterval(tick, 2000);
+    return () => clearInterval(i);
+  }, [updateMt]);
+
+  const rows = useMemo<Row[]>(() => {
+    if (!profile) return [];
+    const base: Row[] = threadsFor(getDestination(profile.destinationId), profile.institution).map((t, i) => ({
+      id: t.id,
+      name: t.name,
+      role: t.role,
+      group: t.group,
+      time: t.time,
+      unread: t.unread ?? 0,
+      last: t.messages[t.messages.length - 1].text,
+      sortKey: -i,
+    }));
+    const mentorRows: Row[] = Object.values(mt).flatMap((t) => {
+      const m = getMentor(t.mentorId);
+      if (!m) return [];
+      const last = t.messages[t.messages.length - 1];
+      return [{ id: t.id, name: m.name, role: `Mentor · ${m.nationalityLabel}, ${m.city}`, group: "Mentors", time: fmtTime(t.updated), unread: t.unread, last: last?.text ?? "", sortKey: new Date(t.updated).getTime() }];
+    });
+    return [...mentorRows.sort((a, b) => b.sortKey - a.sortKey), ...base];
+  }, [profile, mt]);
+
   if (!profile) return null;
-  const dest = getDestination(profile.destinationId);
-  const all = threadsFor(dest, profile.institution);
-  const threads = all.filter((t) => (filter === "All" || t.group === filter) && (t.name + t.role).toLowerCase().includes(q.toLowerCase()));
+  const shown = rows.filter((t) => (filter === "All" || t.group === filter) && (t.name + t.role).toLowerCase().includes(q.toLowerCase()));
 
   return (
     <main>
-      <Header
-        eyebrow="Messages"
-        title={
-          <>
-            People who help you <em>in {dest.city}</em>
-          </>
-        }
-      />
-      <div className="space-y-5 px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-10 lg:space-y-0">
-        <Link href="/chat/assistant" className="group block rounded-[26px] bg-ink p-5 text-paper lg:sticky lg:top-6 lg:p-8">
-          <div className="flex items-center justify-between">
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-paper/60">AI assistant · always on</p>
-            <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-paper/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7ee0a8]" /> Online
-            </span>
-          </div>
-          <p className="mt-4 font-serif text-[28px] leading-[1.05] lg:mt-16 lg:text-[44px]">
-            “What do I need to <em>register my address?</em>”
-          </p>
-          <span className="mt-4 inline-flex items-center gap-2 text-[13px] font-semibold text-paper/90 transition group-hover:gap-3">
-            Ask with official sources <ArrowRight size={14} />
+      <Header eyebrow="Messages" title="People who help you" subtitle="Mentors who made your exact move, your university and partner advisors." />
+      <div className="space-y-5 px-5 pb-10 lg:max-w-3xl">
+        <Link href="/chat/assistant" className="group card flex items-center justify-between gap-4 p-4">
+          <span className="min-w-0">
+            <span className="eyebrow block">Nomad assistant · always on</span>
+            <span className="mt-1.5 block text-[15px] font-semibold tracking-tight">Ask with official sources and last-verified dates</span>
+            <span className="mt-0.5 block truncate text-[13px] text-ink-3">“What do I need to register my address?”</span>
           </span>
+          <ArrowRight size={16} className="shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-ink" />
         </Link>
 
-        <div className="space-y-5">
-        <label className="flex items-center gap-2 rounded-full border border-line bg-card px-4 py-3 focus-within:border-ink">
-          <Search size={16} className="text-ink-3" />
+        <label className="flex items-center gap-2 rounded-lg border border-line bg-card px-3.5 py-2.5 focus-within:border-accent">
+          <Search size={15} className="text-ink-3" />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats" aria-label="Search chats" className="flex-1 bg-transparent text-[14px] outline-none" />
         </label>
-        <Tabs<ChatFilter> options={["All", "Uni", "City", "Work"]} value={filter} onChange={setFilter} />
+        <Tabs<ChatFilter> options={["All", "Mentors", "Uni", "City", "Work"]} value={filter} onChange={setFilter} />
 
-        <ul className="divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-card">
-          {threads.map((t) => (
+        {Object.keys(mt).length === 0 && (filter === "All" || filter === "Mentors") && (
+          <Link href="/mentors" className="flex items-center justify-between rounded-lg border border-dashed border-line-2 px-4 py-3 text-[13px] text-ink-2 transition hover:border-accent">
+            <span>No mentor yet. Find someone with your passport who already did this in your city.</span>
+            <span className="shrink-0 font-semibold text-accent">Find a mentor</span>
+          </Link>
+        )}
+
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          {shown.length === 0 && <li className="px-4 py-6 text-center text-[13px] text-ink-3">No chats match.</li>}
+          {shown.map((t) => (
             <li key={t.id}>
-              <Link href={`/chat/${t.id}`} className="flex items-center gap-3 px-4 py-4 transition hover:bg-paper">
-                <Monogram name={t.name} seed={all.indexOf(t)} />
+              <Link href={`/chat/${t.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-paper-2">
+                <Mono name={t.name} size={38} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[15px] font-semibold">{t.name}</span>
-                    <span className="shrink-0 font-mono text-[10.5px] text-ink-3">{t.time}</span>
+                    <span className="truncate text-[14.5px] font-semibold tracking-tight">{t.name}</span>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-3">{t.time}</span>
                   </span>
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-accent">
-                    {t.group} · {t.role}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[13px] text-ink-2">{t.messages[t.messages.length - 1].text}</span>
+                  <span className="block truncate font-mono text-[10.5px] uppercase tracking-wider text-ink-3">{t.role}</span>
+                  <span className="mt-0.5 block truncate text-[13px] text-ink-2">{t.last}</span>
                 </span>
-                {t.unread && <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-stamp font-mono text-[10px] text-white">{t.unread}</span>}
+                {t.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] text-white">{t.unread}</span>}
               </Link>
             </li>
           ))}
         </ul>
-        <p className="text-center font-mono text-[10.5px] text-ink-3">Sample conversations for the demo</p>
-        </div>
+        <p className="font-mono text-[11px] text-ink-3">Demo: mentors and replies are simulated; nothing is delivered to real people.</p>
       </div>
     </main>
   );

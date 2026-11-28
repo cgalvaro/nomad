@@ -2,9 +2,24 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "nomad-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
       "name": "arrival",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "start", "--", "-H", "0.0.0.0"],
+      "runtimeArgs": [
+        "run",
+        "start",
+        "--",
+        "-H",
+        "0.0.0.0"
+      ],
       "port": 3000
     }
   ]

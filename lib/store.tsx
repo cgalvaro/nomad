@@ -3,6 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { buildChecklist, personas } from "./content";
 import type { Task, TaskStatus, UserProfile } from "./types";
+import { ASSIGNED_EXPERT, getPlaybook, prefill, runBlockers } from "./autopilot";
+import type { Actor, AutopilotRun, ChosenSlot, FeeStatus } from "./autopilot";
+
+export type Plan = "compass" | "autopilot" | "first-class";
+export type PlanPayer = "self" | "university" | "employer";
+export type { AutopilotRun } from "./autopilot";
 
 export interface AppEvent {
   type: string;
@@ -30,10 +36,56 @@ interface State {
   highlighted: string[];
   satisfaction?: number;
   docs: string[];
+  plan: Plan;
+  planPayer?: PlanPayer;
+  trialEndsOn?: string;
+  runs: Record<string, AutopilotRun>;
 }
 
-const KEY = "arrival-demo-v1";
-const empty: State = { profile: null, statuses: {}, completedOn: {}, events: [], assistant: [], highlighted: [], docs: [] };
+const KEY = "nomad-v1";
+const OLD_KEY = "arrival-demo-v1";
+const empty: State = { profile: null, statuses: {}, completedOn: {}, events: [], assistant: [], highlighted: [], docs: [], plan: "compass", runs: {} };
+
+const nowIso = () => new Date().toISOString();
+const entry = (actor: Actor, text: string) => ({ ts: nowIso(), actor, text });
+const ev = (type: string, data?: Record<string, unknown>) => ({ type, ts: nowIso(), data });
+
+/** Recompute pre-review stages (needs_input / ready_for_review / hand-off to expert) from fields, documents and slot. */
+function settle(run: AutopilotRun, s: Pick<State, "profile" | "docs">): AutopilotRun {
+  if (run.stage !== "draft" && run.stage !== "needs_input" && run.stage !== "ready_for_review") return run;
+  const cl = s.profile ? buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose) : [];
+  const task = cl.find((t) => t.id === run.taskId);
+  const blockers = runBlockers(run, getPlaybook(run.taskId, task), s.docs, cl);
+  let stage: AutopilotRun["stage"] = blockers.length ? "needs_input" : "ready_for_review";
+  let timeline = run.timeline;
+  if (stage === "ready_for_review" && run.needsExpert && run.expert?.decision === "pending") {
+    stage = "expert_review";
+    timeline = [...timeline, entry("agent", `Everything is filled in. Sent to ${run.expert.name} for expert review.`)];
+  }
+  if (stage === run.stage) return run;
+  return { ...run, stage, timeline, updatedAt: nowIso() };
+}
+
+function withStatus(s: State, taskId: string, st: TaskStatus): State {
+  return {
+    ...s,
+    statuses: { ...s.statuses, [taskId]: st },
+    completedOn: st === "completed" ? { ...s.completedOn, [taskId]: nowIso().slice(0, 10) } : s.completedOn,
+    highlighted: s.highlighted.filter((h) => h !== taskId),
+    events: [...s.events, ev("task_status", { taskId, status: st })],
+  };
+}
+
+function patchRun(s: State, taskId: string, fn: (r: AutopilotRun) => AutopilotRun, event?: [string, Record<string, unknown>?]): State {
+  const r = s.runs[taskId];
+  if (!r) return s;
+  const next = settle(fn(r), s);
+  return {
+    ...s,
+    runs: { ...s.runs, [taskId]: { ...next, updatedAt: nowIso() } },
+    events: event ? [...s.events.slice(-499), ev(event[0], { taskId, ...(event[1] ?? {}) })] : s.events,
+  };
+}
 
 interface Ctx extends State {
   ready: boolean;
@@ -49,6 +101,17 @@ interface Ctx extends State {
   toggleDoc: (doc: string) => void;
   setFeedback: (index: number, f: "up" | "down") => void;
   clearAssistant: () => void;
+  setPlan: (plan: Plan, payer?: PlanPayer) => void;
+  startTrial: () => void;
+  startRun: (taskId: string) => void;
+  updateRunField: (taskId: string, key: string, value: string) => void;
+  pickSlot: (taskId: string, slot: ChosenSlot) => void;
+  requestExpertReview: (taskId: string) => void;
+  expertApprove: (taskId: string, note?: string) => void;
+  expertRequestChanges: (taskId: string, note: string) => void;
+  approveAndSign: (taskId: string, signatureName: string) => void;
+  advanceRun: (taskId: string) => void;
+  cancelRun: (taskId: string) => void;
 }
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -59,7 +122,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(KEY);
+      // One-time migration from the old "Arrival" storage key.
+      const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
       if (raw) setState({ ...empty, ...JSON.parse(raw) });
     } catch {}
     setReady(true);
@@ -124,6 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const reset = useCallback(() => {
     try {
       localStorage.removeItem(KEY);
+      localStorage.removeItem(OLD_KEY);
     } catch {}
     setState(empty);
   }, []);
@@ -134,9 +199,176 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleDoc = useCallback(
-    (doc: string) => setState((s) => ({ ...s, docs: s.docs.includes(doc) ? s.docs.filter((d) => d !== doc) : [...s.docs, doc] })),
+    (doc: string) =>
+      setState((s) => {
+        const docs = s.docs.includes(doc) ? s.docs.filter((d) => d !== doc) : [...s.docs, doc];
+        const runs: Record<string, AutopilotRun> = {};
+        for (const [k, r] of Object.entries(s.runs)) runs[k] = settle(r, { profile: s.profile, docs });
+        return { ...s, docs, runs };
+      }),
     [],
   );
+
+  const setPlan = useCallback((plan: Plan, payer?: PlanPayer) => {
+    setState((s) => ({ ...s, plan, planPayer: plan === "compass" ? undefined : (payer ?? s.planPayer ?? "self"), events: [...s.events, ev("plan_change", { plan, payer: payer ?? null })] }));
+  }, []);
+
+  const startTrial = useCallback(() => {
+    setState((s) => {
+      const end = new Date();
+      end.setDate(end.getDate() + 14);
+      return { ...s, plan: "autopilot", planPayer: "self", trialEndsOn: end.toISOString().slice(0, 10), events: [...s.events, ev("trial_started", { plan: "autopilot" })] };
+    });
+  }, []);
+
+  const startRun = useCallback((taskId: string) => {
+    setState((s) => {
+      if (s.runs[taskId] || !s.profile) return s;
+      const cl = buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose);
+      const task = cl.find((t) => t.id === taskId);
+      const pb = getPlaybook(taskId, task);
+      const fields = prefill(pb, s.profile);
+      const filled = Object.values(fields).filter((x) => x.value).length;
+      const docReady = pb.docs.filter((d) => s.docs.some((w) => d.test(w) || w === d.label)).length;
+      const needsExpert = s.plan === "first-class";
+      const run: AutopilotRun = {
+        taskId,
+        taskTitle: task?.title ?? taskId,
+        formCode: pb.formCode,
+        formName: pb.formName,
+        applicant: s.profile.name,
+        stage: "draft",
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+        fields,
+        slot: null,
+        feeStatus: "to_pay",
+        needsExpert,
+        expert: needsExpert ? { ...ASSIGNED_EXPERT, decision: "pending" } : undefined,
+        timeline: [
+          entry("agent", `Read your profile and the official requirements${task?.officialSourceName ? ` (${task.officialSourceName})` : ""}.`),
+          entry("agent", `Pre-filled ${filled} of ${pb.fields.length} fields of ${pb.formCode} from your profile.`),
+          entry("agent", `Checked your document wallet: ${docReady} of ${pb.docs.length} documents ready.`),
+          entry("agent", pb.appointment ? "Found sample appointment slots for you to choose from." : "No appointment needed for this procedure."),
+          entry("agent", `Fee identified: ${pb.fee.code ?? pb.fee.label}.`),
+        ],
+      };
+      const settled = settle(run, s);
+      const base = { ...s, runs: { ...s.runs, [taskId]: settled }, events: [...s.events, ev("autopilot_run_started", { taskId })] };
+      return (s.statuses[taskId] ?? "pending") === "pending" ? withStatus(base, taskId, "in_progress") : base;
+    });
+  }, []);
+
+  const updateRunField = useCallback((taskId: string, key: string, value: string) => {
+    setState((s) => {
+      const r = s.runs[taskId];
+      if (!r || !["draft", "needs_input", "ready_for_review", "expert_review"].includes(r.stage)) return s;
+      return patchRun(s, taskId, (x) => ({ ...x, fields: { ...x.fields, [key]: { value, source: "you" } } }));
+    });
+  }, []);
+
+  const pickSlot = useCallback((taskId: string, slot: ChosenSlot) => {
+    setState((s) => patchRun(s, taskId, (x) => ({ ...x, slot, timeline: [...x.timeline, entry("you", `Picked appointment: ${slot.date} ${slot.time}, ${slot.office}.`)] }), ["autopilot_slot", { slot: slot.id }]));
+  }, []);
+
+  const requestExpertReview = useCallback((taskId: string) => {
+    setState((s) => {
+      const r = s.runs[taskId];
+      if (!r || !["needs_input", "ready_for_review", "expert_review"].includes(r.stage)) return s;
+      const cl = s.profile ? buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose) : [];
+      const open = runBlockers(r, getPlaybook(taskId, cl.find((t) => t.id === taskId)), s.docs, cl).filter((b) => b.kind !== "expert");
+      if (open.length) return s;
+      const expert = { ...(r.expert ?? ASSIGNED_EXPERT), decision: "pending" as const, note: undefined, decidedAt: undefined };
+      const next: AutopilotRun = {
+        ...r,
+        stage: "expert_review",
+        expert,
+        updatedAt: nowIso(),
+        timeline: [...r.timeline, entry("you", "Asked an expert to check the application."), entry("agent", `Sent to ${expert.name} for expert review.`)],
+      };
+      return { ...s, runs: { ...s.runs, [taskId]: next }, events: [...s.events, ev("autopilot_expert_requested", { taskId })] };
+    });
+  }, []);
+
+  const expertApprove = useCallback((taskId: string, note?: string) => {
+    setState((s) =>
+      patchRun(
+        s,
+        taskId,
+        (x) => ({
+          ...x,
+          stage: x.stage === "expert_review" ? "ready_for_review" : x.stage,
+          expert: { ...(x.expert ?? ASSIGNED_EXPERT), decision: "approved", note, decidedAt: nowIso() },
+          timeline: [...x.timeline, entry("expert", note ? `Checked and approved: ${note}` : "Checked and approved. Ready for your signature.")],
+        }),
+        ["autopilot_expert_approved"],
+      ),
+    );
+  }, []);
+
+  const expertRequestChanges = useCallback((taskId: string, note: string) => {
+    setState((s) =>
+      patchRun(
+        s,
+        taskId,
+        (x) => ({
+          ...x,
+          stage: "needs_input",
+          expert: { ...(x.expert ?? ASSIGNED_EXPERT), decision: "changes", note, decidedAt: nowIso() },
+          timeline: [...x.timeline, entry("expert", `Requested changes: ${note}`)],
+        }),
+        ["autopilot_expert_changes"],
+      ),
+    );
+  }, []);
+
+  const approveAndSign = useCallback((taskId: string, signatureName: string) => {
+    setState((s) => {
+      const r = s.runs[taskId];
+      const name = signatureName.trim();
+      if (!r || r.stage !== "ready_for_review" || name.length < 2) return s;
+      if (r.needsExpert && r.expert?.decision !== "approved") return s;
+      const signed: AutopilotRun = {
+        ...r,
+        stage: "submitted",
+        signature: { name, at: nowIso() },
+        feeStatus: "prepared" as FeeStatus,
+        updatedAt: nowIso(),
+        timeline: [
+          ...r.timeline,
+          entry("you", `Approved and signed as "${name}".`),
+          entry("agent", `Submitted ${r.formCode} on your behalf. Sandbox: nothing was sent to any authority.`),
+        ],
+      };
+      return { ...s, runs: { ...s.runs, [taskId]: signed }, events: [...s.events, ev("autopilot_signed", { taskId })] };
+    });
+  }, []);
+
+  const advanceRun = useCallback((taskId: string) => {
+    setState((s) => {
+      const r = s.runs[taskId];
+      if (!r) return s;
+      if (r.stage === "submitted") {
+        const next: AutopilotRun = { ...r, stage: "in_progress_with_authority", feeStatus: "paid", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority acknowledged the application. Fee marked as paid. (Simulated update)")] };
+        return { ...s, runs: { ...s.runs, [taskId]: next }, events: [...s.events, ev("autopilot_advance", { taskId, stage: next.stage })] };
+      }
+      if (r.stage === "in_progress_with_authority") {
+        const next: AutopilotRun = { ...r, stage: "done", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority resolved the procedure. Marked as done in your checklist. (Simulated update)")] };
+        return withStatus({ ...s, runs: { ...s.runs, [taskId]: next } }, taskId, "completed");
+      }
+      return s;
+    });
+  }, []);
+
+  const cancelRun = useCallback((taskId: string) => {
+    setState((s) => {
+      const r = s.runs[taskId];
+      if (!r || ["submitted", "in_progress_with_authority", "done"].includes(r.stage)) return s;
+      const runs = { ...s.runs };
+      delete runs[taskId];
+      return { ...s, runs, events: [...s.events, ev("autopilot_cancelled", { taskId })] };
+    });
+  }, []);
   const setFeedback = useCallback(
     (index: number, f: "up" | "down") =>
       setState((s) => ({
@@ -148,7 +380,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const clearAssistant = useCallback(() => setState((s) => ({ ...s, assistant: [] })), []);
 
-  const value: Ctx = { ...state, docs: state.docs ?? [], ready, checklist, startPersona, startCustom, setStatus, log, addAssistant, setHighlighted, rate, reset, toggleDoc, setFeedback, clearAssistant };
+  const value: Ctx = {
+    ...state,
+    docs: state.docs ?? [],
+    runs: state.runs ?? {},
+    plan: state.plan ?? "compass",
+    ready,
+    checklist,
+    startPersona,
+    startCustom,
+    setStatus,
+    log,
+    addAssistant,
+    setHighlighted,
+    rate,
+    reset,
+    toggleDoc,
+    setFeedback,
+    clearAssistant,
+    setPlan,
+    startTrial,
+    startRun,
+    updateRunField,
+    pickSlot,
+    requestExpertReview,
+    expertApprove,
+    expertRequestChanges,
+    approveAndSign,
+    advanceRun,
+    cancelRun,
+  };
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
 

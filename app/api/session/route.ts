@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
+// Nomad voice agent session.
 
 export async function POST() {
   const key = process.env.OPENAI_API_KEY;
