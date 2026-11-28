@@ -251,10 +251,10 @@ const playbooks: Record<string, Playbook> = {
   "study-to-work": {
     taskId: "study-to-work",
     generic: false,
-    formCode: "EX-03 (to confirm)",
-    formName: "Solicitud de autorización de residencia y trabajo (modificación desde estancia por estudios)",
-    authority: "Unidad de Grandes Empresas y Colectivos Estratégicos / Oficina de Extranjería",
-    fee: { label: "Modelo 790 tasa de autorización. " + FEE_FALLBACK, code: "Modelo 790" },
+    formCode: "EX-26",
+    formName: "Modificación de estancia por estudios a residencia y trabajo por cuenta ajena (Hoja informativa 58)",
+    authority: "Oficina de Extranjería · Ministerio de Inclusión",
+    fee: { label: "Modelo 790 código 052 (you) and código 062 (paid by the employer). " + FEE_FALLBACK, code: "Modelo 790 · 052 / 062" },
     appointment: null,
     fields: [f.fullName, f.passport, f.nationality, f.dob, f.nie, f.street, f.area, f.email, f.phone, f.institution, { key: "employer", label: "Employer (legal name)", required: true, placeholder: "Company S.L." } satisfies FieldDef],
     docs: [D.passport, D.tie, D.degree, D.employment],
@@ -265,7 +265,7 @@ const playbooks: Record<string, Playbook> = {
       "Prepares the fee form",
     ],
     expertFlag: true,
-    note: "The exact form and route depend on your case. An expert confirms them before you sign.",
+    note: "Resolution takes up to 3 months and the permit takes effect once you are registered with Social Security. An expert checks your route (employee vs. job-search) before you sign.",
   },
   "social-security": {
     taskId: "social-security",
