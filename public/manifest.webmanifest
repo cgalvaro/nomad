@@ -4,7 +4,7 @@
   "description": "Moving abroad shouldn't be this painful. The AI agent that handles the paperwork.",
   "start_url": "/home",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#F7F7FC",
+  "theme_color": "#13155E",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

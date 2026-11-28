@@ -1,27 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Info, Lock } from "lucide-react";
+import { useId } from "react";
+import { motion } from "motion/react";
+import { ArrowLeft, ArrowUpRight, Check, Info, Lock } from "lucide-react";
 import { formatDate } from "@/lib/content";
 import type { Task, TaskStatus } from "@/lib/types";
+import { Logo, LogoMark } from "./brand/Logo";
 
-/** Nomad mark: a small route glyph (origin dot, path, destination ring) in a rounded square. */
+/** Nomad mark (squircle + route "n"). Kept under its old name. */
 export function NomadMark({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden className="shrink-0">
-      <rect width="32" height="32" rx="8" className="fill-btn" />
-      <path d="M9 22V10l14 12V10" className="stroke-btn-text" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <LogoMark size={size} />;
 }
 
+/** Mark + lowercase wordmark. `size` is the text size. */
 export function Wordmark({ size = 20 }: { size?: number }) {
+  return <Logo size={size} />;
+}
+
+export type StatusTone = "neutral" | "accent" | "ok" | "warn" | "idle";
+
+/**
+ * The one way to show a status: sentence-case plain text with a tiny coloured dot (or empty ring for "idle").
+ * Never a tinted pill, never uppercase or mono. Use it for "Needs you", "Ready for your OK", "Booked", "In progress"...
+ */
+export function StatusText({ tone = "neutral", children, className = "" }: { tone?: StatusTone; children: React.ReactNode; className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <NomadMark size={size + 4} />
-      <span className="font-display font-semibold tracking-[-0.04em] text-ink" style={{ fontSize: size }}>
-        Nomad
-      </span>
+    <span className={`status-text ${className}`} data-tone={tone}>
+      <i aria-hidden />
+      {children}
     </span>
   );
 }
@@ -29,60 +36,51 @@ export function Wordmark({ size = 20 }: { size?: number }) {
 export function StatusBadge({ status, blocked }: { status: TaskStatus; blocked?: boolean }) {
   if (status === "completed")
     return (
-      <span className="chip border-line bg-transparent text-ink-2">
-        <Check size={11} strokeWidth={2.6} className="text-ink" />
+      <StatusText tone="ok">
         Done
-      </span>
+      </StatusText>
     );
-  if (status === "in_progress")
-    return (
-      <span className="chip border-accent/25 bg-accent-soft text-accent">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-        In progress
-      </span>
-    );
+  if (status === "in_progress") return <StatusText tone="accent">In progress</StatusText>;
   if (blocked)
     return (
-      <span className="chip border-line bg-sunk text-muted">
-        <Lock size={10} strokeWidth={2.5} />
+      <span className="status-text">
+        <Lock size={11} strokeWidth={2.3} aria-hidden className="text-faint" />
         Blocked
       </span>
     );
-  return <span className="chip border-line bg-transparent text-muted">To do</span>;
+  return <StatusText tone="idle">To do</StatusText>;
 }
 
 /** Itinerary marker: numbered stop on the route. */
 export function StepMarker({ status, n }: { status: TaskStatus; n: number }) {
   if (status === "completed")
     return (
-      <span className="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-paper" aria-hidden>
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-          <path d="M2.5 6.2 5 8.5 9.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+      <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white shadow-[0_6px_14px_-6px_rgba(58,54,235,.7)]" aria-hidden>
+        <Check size={14} strokeWidth={3} />
       </span>
     );
   if (status === "in_progress")
     return (
-      <span className="tnum relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full border-[1.5px] border-accent bg-card font-mono text-[11px] font-medium text-accent" aria-hidden>
-        {String(n).padStart(2, "0")}
+      <span className="tnum relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent shadow-[inset_0_0_0_2px_var(--accent)]" aria-hidden>
+        {n}
       </span>
     );
   return (
-    <span className="tnum relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-2 bg-card font-mono text-[11px] text-muted" aria-hidden>
-      {String(n).padStart(2, "0")}
+    <span className="tnum relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sunk text-[12px] font-semibold text-muted" aria-hidden>
+      {n}
     </span>
   );
 }
 
-/** Segmented progress: one segment per step. `dark` is for use on an ink-coloured surface. */
+/** Segmented progress: one segment per step. `dark` is for use on a navy surface. */
 export function Segments({ total, done, inProgress = 0, dark }: { total: number; done: number; inProgress?: number; dark?: boolean }) {
   return (
-    <div className="flex gap-1" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} aria-label={`${done} of ${total} steps done`}>
+    <div className="flex gap-1.5" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} aria-label={`${done} of ${total} steps done`}>
       {Array.from({ length: total }, (_, i) => (
         <span
           key={i}
           className={`h-1.5 flex-1 rounded-full ${
-            i < done ? (dark ? "bg-paper" : "bg-accent") : i < done + inProgress ? (dark ? "bg-paper/60" : "bg-accent/45") : dark ? "bg-paper/20" : "bg-sunk shadow-[inset_0_0_0_1px_var(--line)]"
+            i < done ? "bg-gradient-to-r from-[#2330e8] to-[#6a5cff]" : i < done + inProgress ? "bg-accent/45" : dark ? "bg-white/15" : "bg-sunk"
           }`}
         />
       ))}
@@ -90,22 +88,22 @@ export function Segments({ total, done, inProgress = 0, dark }: { total: number;
   );
 }
 
-/** Continuous meter (0-100). */
+/** Continuous meter (0-100), fills in on mount. */
 export function Meter({ value, label }: { value: number; label?: string }) {
   const v = Math.max(0, Math.min(100, value));
   return (
     <span className="meter" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? `${v}%`}>
-      <i style={{ width: `${v}%` }} />
+      <motion.i initial={{ width: 0 }} animate={{ width: `${v}%` }} transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }} />
     </span>
   );
 }
 
-/** Rounded hairline pill: muted text, bold ink for the key part via <b>. */
+/** Soft rounded label on a white surface: muted text, bold ink for the key part via <b>. */
 export function Pill({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <span className={`pill ${className}`}>{children}</span>;
 }
 
-/** Official source shown as a verification row. On every task and every assistant answer. */
+/** Official source as a quiet row: sentence-case caption + source name. On every task and every assistant answer. */
 export function SourceBadge({
   name,
   url,
@@ -122,21 +120,19 @@ export function SourceBadge({
   const verified = status === "verified" && !!url;
   const Inner = (
     <>
-      <span className={`grid shrink-0 place-items-center rounded-lg ${compact ? "h-7 w-7" : "h-8 w-8"} ${verified ? "bg-sunk text-ink-2" : "bg-stamp-soft text-stamp"}`}>
-        {verified ? <Check size={compact ? 14 : 16} strokeWidth={2.4} /> : <CircleAlert size={compact ? 15 : 17} />}
+      <span className={`grid shrink-0 place-items-center rounded-full ${compact ? "h-7 w-7" : "h-8 w-8"} ${verified ? "bg-ok-soft text-ok" : "bg-sunk text-muted"}`}>
+        {verified ? <Check size={compact ? 14 : 15} strokeWidth={2.6} /> : <Info size={compact ? 14 : 15} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`eyebrow block !tracking-[0.06em] ${verified ? "!text-muted" : "!text-stamp"}`}>
-          {verified ? `Official source · verified ${lastVerified ? formatDate(lastVerified) : ""}` : "Source pending · to verify"}
-        </span>
-        <span className="block truncate text-[13px] font-medium text-ink">{name}</span>
+        <span className="block text-[12.5px] text-muted">{verified ? `Official source, verified ${lastVerified ? formatDate(lastVerified) : ""}` : "Source pending, to be verified"}</span>
+        <span className="block truncate text-[13.5px] font-medium text-ink">{name}</span>
       </span>
       {url && <ArrowUpRight size={15} className="shrink-0 text-muted" />}
     </>
   );
-  const cls = `flex items-center gap-3 rounded-xl border bg-card ${verified ? "border-line" : "border-dashed border-stamp/40"} ${compact ? "p-2" : "p-2.5"}`;
+  const cls = `flex items-center gap-3 rounded-2xl bg-sunk ${compact ? "p-2" : "p-2.5"}`;
   return url ? (
-    <a href={url} target="_blank" rel="noreferrer" className={`${cls} transition hover:border-line-2 hover:bg-hover`}>
+    <a href={url} target="_blank" rel="noreferrer" className={`${cls} transition hover:bg-hover hover:shadow-[inset_0_0_0_1.5px_var(--line-2)]`}>
       {Inner}
     </a>
   ) : (
@@ -151,7 +147,7 @@ export function TaskSources({ task }: { task: Task }) {
       {task.extraSources?.map((s) => (
         <SourceBadge key={s.url} name={s.name} url={s.url} lastVerified={s.lastVerified} status="verified" />
       ))}
-      {task.todo && <p className="px-1 font-mono text-[11px] leading-relaxed text-stamp">{task.todo}</p>}
+      {task.todo && <p className="px-1 text-[12.5px] leading-relaxed text-muted">{task.todo}</p>}
     </div>
   );
 }
@@ -159,10 +155,10 @@ export function TaskSources({ task }: { task: Task }) {
 export function Header({ eyebrow, title, subtitle, back, right }: { eyebrow?: string; title: React.ReactNode; subtitle?: string; back?: string; right?: React.ReactNode }) {
   return (
     <header className="px-4 pb-4 pt-6 sm:px-5 lg:pb-8 lg:pt-10">
-      <div className="mb-4 flex min-h-9 items-center justify-between gap-3">
+      <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
         {back ? (
-          <Link href={back} className="grid h-9 w-9 place-items-center rounded-[10px] border border-line-2 bg-card text-ink transition hover:bg-hover" aria-label="Back">
-            <ArrowLeft size={16} />
+          <Link href={back} className="grid h-10 w-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition hover:-translate-x-0.5" aria-label="Back">
+            <ArrowLeft size={17} />
           </Link>
         ) : (
           <span className="eyebrow">{eyebrow}</span>
@@ -170,26 +166,26 @@ export function Header({ eyebrow, title, subtitle, back, right }: { eyebrow?: st
         {right}
       </div>
       {back && eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-      <h1 className="display text-[30px] sm:text-[36px] lg:text-[44px]">{title}</h1>
-      {subtitle && <p className="mt-2.5 max-w-[60ch] text-[14.5px] leading-relaxed text-ink-2 lg:text-[15.5px]">{subtitle}</p>}
+      <h1 className="display text-[34px] sm:text-[42px] lg:text-[52px]">{title}</h1>
+      {subtitle && <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-ink-2 lg:text-[16px]">{subtitle}</p>}
     </header>
   );
 }
 
 export function Tabs<T extends string>({ options, value, onChange }: { options: T[]; value: T; onChange: (v: T) => void }) {
+  const gid = useId();
   return (
-    <div className="flex gap-0.5 overflow-x-auto rounded-xl border border-line bg-sunk p-1" role="tablist">
+    <div className="flex gap-0.5 overflow-x-auto rounded-full bg-sunk p-1" role="tablist">
       {options.map((o) => (
         <button
           key={o}
           role="tab"
           aria-selected={o === value}
           onClick={() => onChange(o)}
-          className={`flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition ${
-            o === value ? "bg-card text-ink shadow-[0_1px_2px_rgba(16,17,22,.08),0_0_0_1px_var(--line)]" : "text-muted hover:text-ink"
-          }`}
+          className={`relative flex-1 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold transition ${o === value ? "text-ink" : "text-muted hover:text-ink"}`}
         >
-          {o}
+          {o === value && <motion.span layoutId={`tab-${gid}`} className="absolute inset-0 rounded-full bg-card shadow-[var(--shadow)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+          <span className="relative">{o}</span>
         </button>
       ))}
     </div>
@@ -203,7 +199,7 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   return (
     <section>
       <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-        <h2 className="eyebrow">{title}</h2>
+        <h2 className="font-display text-[19px] font-semibold tracking-[-0.03em] text-ink">{title}</h2>
         {aside}
       </div>
       {children}
@@ -211,12 +207,33 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   );
 }
 
-/** Neutral info note for demo / pilot disclaimers. Amber (stamp) is reserved for real risk and deadlines. */
+/** Quiet note for demo / pilot disclosures: a plain muted sentence with a small icon. No box, no tint. */
 export function Note({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <p className={`note ${className}`}>
       <Info size={14} strokeWidth={1.9} aria-hidden />
       <span>{children}</span>
     </p>
+  );
+}
+
+/**
+ * A list of plain rows separated by whitespace (no dash bullets, no boxes).
+ * `<RowList items={[{ title, body, right }]} />`
+ */
+export function RowList({ items }: { items: { key?: string; title: React.ReactNode; body?: React.ReactNode; left?: React.ReactNode; right?: React.ReactNode }[] }) {
+  return (
+    <ul className="space-y-4">
+      {items.map((it, i) => (
+        <li key={it.key ?? i} className="flex items-center gap-3.5">
+          {it.left}
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-medium text-ink">{it.title}</p>
+            {it.body && <p className="mt-0.5 text-[13.5px] leading-snug text-muted">{it.body}</p>}
+          </div>
+          {it.right}
+        </li>
+      ))}
+    </ul>
   );
 }

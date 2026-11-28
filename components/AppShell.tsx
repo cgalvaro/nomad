@@ -23,9 +23,12 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { cityCode, getDestination, progressOf } from "@/lib/content";
+import { getDestination, progressOf } from "@/lib/content";
 import { useApp } from "@/lib/store";
-import { Meter, Wordmark } from "./ui";
+import { motion } from "motion/react";
+import { Meter } from "./ui";
+import { Logo } from "./brand/Logo";
+import { PageTransition } from "./motion";
 
 type IconType = React.ComponentType<{ size?: number; strokeWidth?: number }>;
 
@@ -123,7 +126,7 @@ const THEMES: { value: Theme; label: string; Icon: IconType }[] = [
 
 function ThemeToggle({ theme, set }: { theme: Theme; set: (t: Theme) => void }) {
   return (
-    <div role="group" aria-label="Theme" className="grid grid-cols-3 gap-0.5 rounded-[10px] border border-line bg-sunk p-0.5">
+    <div role="group" aria-label="Theme" className="grid grid-cols-3 gap-0.5 rounded-full bg-sunk p-1">
       {THEMES.map(({ value, label, Icon }) => (
         <button
           key={value}
@@ -132,8 +135,9 @@ function ThemeToggle({ theme, set }: { theme: Theme; set: (t: Theme) => void }) 
           aria-pressed={theme === value}
           aria-label={`${label} theme`}
           title={label}
-          className={`grid h-7 place-items-center rounded-lg transition ${theme === value ? "bg-card text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-ink"}`}
+          className={`relative grid h-7 place-items-center rounded-full transition ${theme === value ? "text-ink" : "text-muted hover:text-ink"}`}
         >
+          {theme === value && <motion.span layoutId="theme-pill" className="absolute inset-0 rounded-full bg-card shadow-[var(--shadow)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
           <Icon size={14} strokeWidth={1.9} />
         </button>
       ))}
@@ -149,7 +153,7 @@ export function ThemeCycle({ theme, set }: { theme: Theme; set: (t: Theme) => vo
       type="button"
       onClick={() => set(next)}
       aria-label={`Theme: ${cur.label}. Switch to ${next}`}
-      className="grid h-9 w-9 place-items-center rounded-[10px] border border-line-2 bg-card text-ink transition hover:bg-hover"
+      className="grid h-10 w-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition hover:-translate-y-px"
     >
       <cur.Icon size={16} strokeWidth={1.9} />
     </button>
@@ -163,12 +167,13 @@ function NavItem({ href, label, Icon, path }: { href: string; label: string; Ico
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] font-medium transition ${
-        active ? "bg-sunk text-ink shadow-[inset_0_0_0_1px_var(--line)]" : "text-ink-2 hover:bg-hover hover:text-ink"
-      }`}
+      className={`relative flex items-center gap-3 rounded-2xl px-3 py-2 text-[14px] font-medium transition-colors ${active ? "text-ink" : "text-ink-2 hover:text-ink"}`}
     >
-      <Icon size={16} strokeWidth={active ? 2.1 : 1.8} />
-      {label}
+      {active && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-2xl bg-card shadow-[var(--shadow)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+      <span className={`relative grid h-6 w-6 place-items-center ${active ? "text-accent" : ""}`}>
+        <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
+      </span>
+      <span className="relative">{label}</span>
     </Link>
   );
 }
@@ -180,23 +185,29 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
   if (!profile) return null;
   const dest = getDestination(profile.destinationId);
   const prog = progressOf(checklist, statuses);
+  const initials = profile.name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-line bg-surface lg:flex" aria-label="Sidebar">
-      <div className="px-5 pb-2 pt-5">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col bg-bg lg:flex" aria-label="Sidebar">
+      <div className="px-6 pb-2 pt-6">
         <Link href="/home" aria-label="Nomad home">
-          <Wordmark size={20} />
+          <Logo size={20} />
         </Link>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 pb-3">
-        <nav className="mt-4 space-y-0.5" aria-label="Main">
+        <nav className="mt-5 space-y-0.5" aria-label="Main">
           {MAIN.map((t) => (
             <NavItem key={t.href} {...t} path={path} />
           ))}
         </nav>
 
-        <p className="eyebrow mt-6 px-2.5 !text-faint">Tools</p>
+        <p className="eyebrow mt-7 px-3 !text-faint">Tools</p>
         <nav className="mt-1.5 space-y-0.5" aria-label="Tools">
           {TOOLS.map((t) => (
             <NavItem key={t.href} {...t} path={path} />
@@ -204,13 +215,16 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
           <button
             type="button"
             onClick={() => window.VoiceAgent?.start()}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink-2 transition hover:bg-hover hover:text-ink"
+            className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-[14px] font-medium text-ink-2 transition hover:text-ink"
           >
-            <Mic size={16} strokeWidth={1.8} /> Talk
+            <span className="grid h-6 w-6 place-items-center">
+              <Mic size={17} strokeWidth={1.8} />
+            </span>
+            Talk
           </button>
         </nav>
 
-        <p className="eyebrow mt-6 px-2.5 !text-faint">For partners</p>
+        <p className="eyebrow mt-7 px-3 !text-faint">For partners</p>
         <nav className="mt-1.5 space-y-0.5" aria-label="Partners">
           {PARTNERS.map((t) => (
             <NavItem key={t.href} {...t} path={path} />
@@ -218,17 +232,20 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
         </nav>
       </div>
 
-      <div className="space-y-3 border-t border-line p-3">
-        <Link href="/profile" className="block rounded-xl border border-line bg-bg-2 p-3 transition hover:border-line-2 hover:bg-hover">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[13.5px] font-semibold text-ink">{profile.name}</span>
-            <span className="chip shrink-0 border-line bg-card text-ink-2">{PLAN_LABEL[plan] ?? "Compass"}</span>
+      <div className="space-y-3 p-3">
+        <Link href="/profile" className="block rounded-3xl bg-card p-3.5 shadow-[var(--shadow)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-[13px] font-semibold text-white">{initials}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-[14px] font-semibold text-ink">{profile.name}</span>
+              <span className="block truncate text-[12.5px] text-muted">
+                {PLAN_LABEL[plan] ?? "Compass"} plan in {dest.city}
+              </span>
+            </span>
           </div>
-          <p className="mt-0.5 truncate text-[12px] text-ink-2">
-            {dest.city} · <span className="tnum">{prog.pct}%</span> ready
-          </p>
-          <div className="mt-2.5 flex">
+          <div className="mt-3 flex items-center gap-2.5">
             <Meter value={prog.pct} label={`${prog.pct}% ready`} />
+            <span className="tnum text-[12px] font-semibold text-ink-2">{prog.pct}%</span>
           </div>
         </Link>
         <ThemeToggle theme={theme} set={setTheme} />
@@ -242,18 +259,18 @@ function MobileTopBar({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) 
   const { profile } = useApp();
   const dest = profile ? getDestination(profile.destinationId) : null;
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-[var(--blur-bg)] backdrop-blur-md backdrop-saturate-150 lg:hidden">
-      <div className="mx-auto flex h-14 max-w-[640px] items-center justify-between gap-3 px-4">
+    <header className="sticky top-0 z-40 bg-[var(--blur-bg)] backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+      <div className="mx-auto flex h-16 max-w-[640px] items-center justify-between gap-3 px-4">
         <Link href="/home" aria-label="Nomad home">
-          <Wordmark size={18} />
+          <Logo size={18} />
         </Link>
         <div className="flex items-center gap-2">
-          {dest && <span className="pill !py-1 font-mono text-[11px] !text-muted">{cityCode[dest.id] ?? dest.city.slice(0, 3).toUpperCase()}</span>}
+          {dest && <span className="pill !py-1.5 text-[12px] !text-muted">{dest.city}</span>}
           <button
             type="button"
             onClick={() => window.VoiceAgent?.start()}
             aria-label="Talk to Nomad"
-            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-2 bg-card px-2.5 text-[13px] font-semibold text-ink transition hover:bg-hover"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-semibold text-ink shadow-[var(--shadow)]"
           >
             <Mic size={15} strokeWidth={1.9} /> Talk
           </button>
@@ -266,8 +283,8 @@ function MobileTopBar({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) 
 
 function MobileTabBar({ path }: { path: string }) {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-[var(--blur-bg)] backdrop-blur-md backdrop-saturate-150 lg:hidden">
-      <ul className="mx-auto flex max-w-[640px] items-stretch px-1 pb-[env(safe-area-inset-bottom,0px)]">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 bg-[var(--blur-bg)] shadow-[0_-12px_30px_-20px_rgba(19,21,94,0.25)] backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+      <ul className="mx-auto flex max-w-[640px] items-stretch px-2 pb-[env(safe-area-inset-bottom,0px)]">
         {MOBILE_TABS.map(({ href, label, Icon }) => {
           const active = isActive(path, href);
           return (
@@ -275,11 +292,13 @@ function MobileTabBar({ path }: { path: string }) {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 px-1 pb-2 pt-2.5 text-[11px] font-medium transition ${active ? "text-ink" : "text-muted hover:text-ink"}`}
+                className={`relative flex flex-col items-center gap-1 px-1 pb-2 pt-2.5 text-[11px] font-medium transition-colors ${active ? "text-ink" : "text-muted"}`}
               >
-                {active && <span className="absolute inset-x-5 top-0 h-[2px] rounded-full bg-accent" aria-hidden />}
-                <Icon size={19} strokeWidth={active ? 2.1 : 1.7} />
-                {label}
+                {active && <motion.span layoutId="tab-active" className="absolute inset-x-2 top-1.5 h-[34px] rounded-2xl bg-accent-soft" transition={{ type: "spring", stiffness: 420, damping: 36 }} aria-hidden />}
+                <span className={`relative ${active ? "text-accent" : ""}`}>
+                  <Icon size={19} strokeWidth={active ? 2.2 : 1.7} />
+                </span>
+                <span className="relative">{label}</span>
               </Link>
             </li>
           );
@@ -313,9 +332,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <>
       {showNav && <Sidebar path={path} theme={theme} setTheme={setTheme} />}
       {showNav && <MobileTopBar theme={theme} setTheme={setTheme} />}
-      <div className={showNav ? "lg:pl-[260px]" : ""}>
+      <div className={showNav ? "lg:pl-[264px]" : ""}>
         <div className={`mx-auto min-h-dvh max-w-[640px] lg:max-w-[1120px] lg:px-6 ${showNav ? "pb-tabbar lg:pb-16" : ""}`}>
-          {ready ? children : <div className="eyebrow p-10 text-center">Loading…</div>}
+          {ready ? <PageTransition>{children}</PageTransition> : <div className="eyebrow p-10 text-center">Loading…</div>}
         </div>
       </div>
       {showNav && <MobileTabBar path={path} />}
