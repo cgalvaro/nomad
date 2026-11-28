@@ -27,7 +27,7 @@ export default function BoardingPass({ profile, checklist, statuses }: { profile
         <div className="mt-5 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="eyebrow !text-faint">From</p>
-            <p className="font-mono text-[36px] font-medium leading-none tracking-[-0.02em] text-ink sm:text-[44px]">{ORIGIN[profile.nationalityLabel] ?? originCode(profile.nationalityLabel)}</p>
+            <p className="fig text-[36px] leading-none sm:text-[44px]">{ORIGIN[profile.nationalityLabel] ?? originCode(profile.nationalityLabel)}</p>
             <p className="mt-1.5 truncate text-xs text-muted">{profile.nationalityLabel === "Spanish" ? "Spain" : profile.nationalityLabel}</p>
           </div>
           <div className="mb-8 flex flex-1 items-center gap-2 text-faint" aria-hidden>
@@ -36,7 +36,7 @@ export default function BoardingPass({ profile, checklist, statuses }: { profile
           </div>
           <div className="min-w-0 text-right">
             <p className="eyebrow !text-faint">To</p>
-            <p className="font-mono text-[36px] font-medium leading-none tracking-[-0.02em] text-ink sm:text-[44px]">{cityCode[dest.id] ?? dest.city.slice(0, 3).toUpperCase()}</p>
+            <p className="fig text-[36px] leading-none sm:text-[44px]">{cityCode[dest.id] ?? dest.city.slice(0, 3).toUpperCase()}</p>
             <p className="mt-1.5 truncate text-xs text-muted">
               {dest.city}, {dest.country}
             </p>
@@ -62,7 +62,7 @@ export default function BoardingPass({ profile, checklist, statuses }: { profile
           <span className="text-xl text-muted">%</span>
         </p>
         <div className="min-w-0 flex-1">
-          <div className="mb-2 flex justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+          <div className="mb-2 flex justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
             <span>Overall progress</span>
             <span className="tnum">
               {prog.done}/{prog.total} steps

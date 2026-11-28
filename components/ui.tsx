@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, BadgeCheck, CircleAlert, Lock } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Info, Lock } from "lucide-react";
 import { formatDate } from "@/lib/content";
 import type { Task, TaskStatus } from "@/lib/types";
 
@@ -29,8 +29,8 @@ export function Wordmark({ size = 20 }: { size?: number }) {
 export function StatusBadge({ status, blocked }: { status: TaskStatus; blocked?: boolean }) {
   if (status === "completed")
     return (
-      <span className="chip border-ok/25 bg-ok-soft text-ok">
-        <span className="h-1.5 w-1.5 rounded-full bg-ok" />
+      <span className="chip border-line bg-transparent text-ink-2">
+        <Check size={11} strokeWidth={2.6} className="text-ink" />
         Done
       </span>
     );
@@ -122,16 +122,16 @@ export function SourceBadge({
   const verified = status === "verified" && !!url;
   const Inner = (
     <>
-      <span className={`grid shrink-0 place-items-center rounded-lg ${compact ? "h-7 w-7" : "h-8 w-8"} ${verified ? "bg-ok-soft text-ok" : "bg-stamp-soft text-stamp"}`}>
-        {verified ? <BadgeCheck size={compact ? 15 : 17} /> : <CircleAlert size={compact ? 15 : 17} />}
+      <span className={`grid shrink-0 place-items-center rounded-lg ${compact ? "h-7 w-7" : "h-8 w-8"} ${verified ? "bg-sunk text-ink-2" : "bg-stamp-soft text-stamp"}`}>
+        {verified ? <Check size={compact ? 14 : 16} strokeWidth={2.4} /> : <CircleAlert size={compact ? 15 : 17} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`eyebrow block !tracking-[0.06em] ${verified ? "!text-ok" : "!text-stamp"}`}>
+        <span className={`eyebrow block !tracking-[0.06em] ${verified ? "!text-muted" : "!text-stamp"}`}>
           {verified ? `Official source · verified ${lastVerified ? formatDate(lastVerified) : ""}` : "Source pending · to verify"}
         </span>
         <span className="block truncate text-[13px] font-medium text-ink">{name}</span>
       </span>
-      {url && <ArrowUpRight size={15} className="shrink-0 text-faint" />}
+      {url && <ArrowUpRight size={15} className="shrink-0 text-muted" />}
     </>
   );
   const cls = `flex items-center gap-3 rounded-xl border bg-card ${verified ? "border-line" : "border-dashed border-stamp/40"} ${compact ? "p-2" : "p-2.5"}`;
@@ -208,5 +208,15 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
       </div>
       {children}
     </section>
+  );
+}
+
+/** Neutral info note for demo / pilot disclaimers. Amber (stamp) is reserved for real risk and deadlines. */
+export function Note({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p className={`note ${className}`}>
+      <Info size={14} strokeWidth={1.9} aria-hidden />
+      <span>{children}</span>
+    </p>
   );
 }

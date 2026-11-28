@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BadgeCheck, Check, CircleAlert, Lock } from "lucide-react";
+import { Check, CircleAlert, Lock } from "lucide-react";
 import { getDestination, formatDate, isBlocked, phaseLabel, progressOf, purposeLabel } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
 import { STAGE_META } from "@/lib/autopilot";
@@ -19,6 +19,7 @@ export default function Tasks() {
   const dest = getDestination(profile.destinationId);
   const phases: Phase[] = ["before", "arrival", "settle", "return"];
   const prog = progressOf(checklist, statuses);
+  const later = checklist.filter((t) => t.phase === "return").length;
   const title = (id: string) => checklist.find((c) => c.id === id)?.title ?? id;
 
   const keep = (id: string) => {
@@ -43,7 +44,10 @@ export default function Tasks() {
             <div className="flex">
               <Meter value={prog.pct} label={`${prog.pct}% done`} />
             </div>
-            <p className="eyebrow mt-2">{prog.pct}% of procedures done</p>
+            <p className="mt-2 text-[13px] text-ink-2">
+              {prog.done} of {prog.total} done
+              {later > 0 && <span className="text-faint"> · +{later} for when you leave</span>}
+            </p>
           </div>
         </div>
 
@@ -65,7 +69,8 @@ export default function Tasks() {
                   {list.map((t) => {
                     const st = statusOf(statuses, t.id);
                     const blocked = st === "pending" && isBlocked(t, statuses);
-                    const run = runs[t.id];
+                    const run = Object.values(runs).find((r) => r.taskId === t.id);
+                    const label = st === "completed" ? "Done" : st === "in_progress" ? "In progress" : blocked ? "Blocked" : "To do";
                     const waiting = t.dependsOn.filter((d) => statuses[d] !== "completed");
                     return (
                       <li key={t.id}>
@@ -79,14 +84,17 @@ export default function Tasks() {
                             {st === "completed" ? <Check size={12} strokeWidth={3} /> : st === "in_progress" ? <span className="h-1.5 w-1.5 rounded-full bg-accent" /> : blocked ? <Lock size={10} /> : null}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className={`block text-[14.5px] font-semibold ${st === "completed" ? "text-muted" : "text-ink"}`}>{t.title}</span>
-                            {t.localName && <span className="block font-mono text-[11px] text-muted">{t.localName}</span>}
+                            <span className="flex items-baseline justify-between gap-3">
+                              <span className={`block text-[14.5px] font-semibold ${st === "completed" ? "text-muted" : "text-ink"}`}>{t.title}</span>
+                              <span className={`shrink-0 text-[11.5px] font-medium ${st === "in_progress" ? "text-accent" : st === "completed" ? "text-ink-2" : "text-muted"}`}>{label}</span>
+                            </span>
+                            {t.localName && <span className="block text-[12px] text-muted">{t.localName}</span>}
                             {blocked && waiting.length > 0 && <span className="mt-1 block text-[12px] text-muted">Needs {waiting.map(title).join(" + ")} first</span>}
                             {highlighted.includes(t.id) && <span className="mt-1 block font-mono text-[10.5px] uppercase tracking-wider text-stamp">Flagged by your assistant</span>}
                             <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px]">
                               {t.verificationStatus === "verified" ? (
-                                <span className="inline-flex items-center gap-1 text-ok">
-                                  <BadgeCheck size={13} /> Verified <span className="tnum font-mono">{formatDate(t.lastVerified)}</span>
+                                <span className="text-faint">
+                                  Verified <span className="tnum font-mono">{formatDate(t.lastVerified)}</span>
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-stamp">

@@ -5,13 +5,17 @@ import { useState } from "react";
 import { Bus, Building2, GraduationCap, Search, ShieldAlert, Star, TreePine, UtensilsCrossed } from "lucide-react";
 import { cityCode, getDestination } from "@/lib/content";
 import { useApp } from "@/lib/store";
-import { Header, Section, Tabs } from "@/components/ui";
+import { Header, Section } from "@/components/ui";
 import type { Place } from "@/lib/types";
 
 // Leaflet touches `window`: keep it client-only.
 const CityMap = dynamic(() => import("@/components/CityMap"), {
   ssr: false,
-  loading: () => <div className="h-72 animate-pulse bg-sunk lg:h-[520px]" />,
+  loading: () => (
+    <div className="grid h-80 w-full animate-pulse place-items-center bg-sunk lg:h-[420px]" role="status">
+      <span className="eyebrow">Loading city map…</span>
+    </div>
+  ),
 });
 
 type F = "All" | "Housing" | "Transport" | "Leisure" | "Food";
@@ -63,16 +67,28 @@ export default function City() {
       <div className="space-y-6 px-4 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0">
         <div className="space-y-4 lg:sticky lg:top-6">
           <label className="flex items-center gap-2 rounded-[10px] border border-line-2 bg-card px-3.5 py-2.5 focus-within:border-accent">
-            <Search size={15} className="text-faint" />
+            <Search size={15} className="text-muted" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search places" aria-label="Search places" className="flex-1 bg-transparent text-[14px] outline-none" />
           </label>
-          <Tabs<F> options={["All", "Housing", "Transport", "Leisure", "Food"]} value={f} onChange={setF} />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter places">
+            {(["All", "Housing", "Transport", "Leisure", "Food"] as F[]).map((o) => (
+              <button
+                key={o}
+                type="button"
+                aria-pressed={f === o}
+                onClick={() => setF(o)}
+                className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${f === o ? "border-ink bg-ink text-paper" : "border-line text-ink-2 hover:border-line-2 hover:bg-hover"}`}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
 
           <div className="card overflow-hidden">
-            <CityMap center={dest.center} places={places} className="h-72 w-full lg:h-[520px]" />
+            <CityMap center={dest.center} places={places} label={`${dest.city} map`} className="h-80 w-full lg:h-[420px]" />
             <ul className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line bg-bg-2 px-4 py-2.5" aria-label="Map legend">
               {ORDER.filter((t) => dest.places.some((p) => p.type === t)).map((t) => (
-                <li key={t} className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted">
+                <li key={t} className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
                   <span className={`h-2 w-2 rounded-full ${DOT[t]}`} />
                   {TYPE_LABEL[t]}
                 </li>
@@ -113,7 +129,7 @@ export default function City() {
           {groups.map((g) => {
             const I = ICON[g.type];
             return (
-              <Section key={g.type} title={TYPE_LABEL[g.type]} aside={<span className="tnum font-mono text-[11px] text-faint">{g.items.length}</span>}>
+              <Section key={g.type} title={TYPE_LABEL[g.type]} aside={<span className="tnum font-mono text-[11px] text-muted">{g.items.length}</span>}>
                 <ul className="card divide-y divide-line overflow-hidden">
                   {g.items.map((p) => (
                     <li key={p.id} className="flex items-start gap-3 px-4 py-3.5">
@@ -145,7 +161,7 @@ export default function City() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 px-1 font-mono text-[10.5px] text-faint">Sample community ratings for the demo.</p>
+              <p className="mt-2 px-1 text-[12px] text-muted">Sample community ratings for the demo.</p>
             </Section>
           )}
         </div>

@@ -6,7 +6,7 @@ import { ArrowRight, Search } from "lucide-react";
 import { getDestination } from "@/lib/content";
 import { threadsFor, deliverDue, type ChatFilter } from "@/lib/chats";
 import { getMentor } from "@/lib/mentors";
-import { B2B_KEYS, fmtTime, useStore, type MentorThread } from "@/lib/b2b";
+import { B2B_KEYS, fmtTime, useStore, type MentorThread, type MsgRec } from "@/lib/b2b";
 import { useApp } from "@/lib/store";
 import { Header, Tabs } from "@/components/ui";
 import Mono from "@/components/b2b/Mono";
@@ -27,6 +27,7 @@ export default function Chats() {
   const [filter, setFilter] = useState<ChatFilter>("All");
   const [q, setQ] = useState("");
   const [mt, updateMt] = useStore<Record<string, MentorThread>>(B2B_KEYS.mentorThreads, {});
+  const [extra] = useStore<Record<string, MsgRec[]>>(B2B_KEYS.chatExtra, {});
 
   // Deliver simulated replies that came due while the user was elsewhere.
   useEffect(() => {
@@ -38,24 +39,33 @@ export default function Chats() {
 
   const rows = useMemo<Row[]>(() => {
     if (!profile) return [];
-    const base: Row[] = threadsFor(getDestination(profile.destinationId), profile.institution).map((t, i) => ({
-      id: t.id,
-      name: t.name,
-      role: t.role,
-      group: t.group,
-      time: t.time,
-      unread: t.unread ?? 0,
-      last: t.messages[t.messages.length - 1].text,
-      sortKey: -i,
-    }));
+    const base: Row[] = threadsFor(getDestination(profile.destinationId), profile.institution).map((t, i) => {
+      // Messages the user sent in this thread are the latest ones.
+      const mine = extra[t.id] ?? [];
+      const lastMine = mine[mine.length - 1];
+      const seeded = t.messages[t.messages.length - 1];
+      return {
+        id: t.id,
+        name: t.name,
+        role: t.role,
+        group: t.group,
+        time: lastMine ? fmtTime(lastMine.ts) : t.time,
+        unread: lastMine ? 0 : t.unread ?? 0,
+        last: lastMine ? `You: ${lastMine.text}` : seeded.from === "me" ? `You: ${seeded.text}` : seeded.text,
+        sortKey: lastMine ? new Date(lastMine.ts).getTime() : -i,
+      };
+    });
     const mentorRows: Row[] = Object.values(mt).flatMap((t) => {
       const m = getMentor(t.mentorId);
       if (!m) return [];
       const last = t.messages[t.messages.length - 1];
-      return [{ id: t.id, name: m.name, role: `Mentor · ${m.nationalityLabel}, ${m.city}`, group: "Mentors", time: fmtTime(t.updated), unread: t.unread, last: last?.text ?? "", sortKey: new Date(t.updated).getTime() }];
+      return [{ id: t.id, name: m.name, role: `Mentor · ${m.nationalityLabel}, ${m.city}`, group: "Mentors", time: fmtTime(last?.ts ?? t.updated), unread: t.unread, last: last ? (last.from === "me" ? `You: ${last.text}` : last.text) : "", sortKey: new Date(last?.ts ?? t.updated).getTime() }];
     });
-    return [...mentorRows.sort((a, b) => b.sortKey - a.sortKey), ...base];
-  }, [profile, mt]);
+    // Threads you wrote in float above the untouched seeded ones.
+    const touched = base.filter((r) => r.sortKey > 0);
+    const rest = base.filter((r) => r.sortKey <= 0);
+    return [...[...mentorRows, ...touched].sort((a, b) => b.sortKey - a.sortKey), ...rest];
+  }, [profile, mt, extra]);
 
   if (!profile) return null;
   const shown = rows.filter((t) => (filter === "All" || t.group === filter) && (t.name + t.role).toLowerCase().includes(q.toLowerCase()));
@@ -97,15 +107,15 @@ export default function Chats() {
                     <span className="truncate text-[14.5px] font-semibold tracking-tight">{t.name}</span>
                     <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-3">{t.time}</span>
                   </span>
-                  <span className="block truncate font-mono text-[10.5px] uppercase tracking-wider text-ink-3">{t.role}</span>
+                  <span className="block truncate font-mono text-[11px] uppercase tracking-wider text-ink-3">{t.role}</span>
                   <span className="mt-0.5 block truncate text-[13px] text-ink-2">{t.last}</span>
                 </span>
-                {t.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1 font-mono text-[10.5px] text-white">{t.unread}</span>}
+                {t.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1 font-mono text-[11px] text-white">{t.unread}</span>}
               </Link>
             </li>
           ))}
         </ul>
-        <p className="font-mono text-[11px] text-ink-3">Demo: mentors and replies are simulated; nothing is delivered to real people.</p>
+        <p className="text-[12px] text-ink-3">Demo: mentors and replies are simulated; nothing is delivered to real people.</p>
       </div>
     </main>
   );

@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { buildChecklist, personas } from "./content";
+import { buildChecklist, getDestination, isBlocked, personas } from "./content";
 import type { Task, TaskStatus, UserProfile } from "./types";
-import { ASSIGNED_EXPERT, getPlaybook, prefill, runBlockers } from "./autopilot";
-import type { Actor, AutopilotRun, ChosenSlot, FeeStatus } from "./autopilot";
+import { ASSIGNED_EXPERT, docState, feeRequired, getPlaybook, prefill, runBlockers } from "./autopilot";
+import type { Actor, AutopilotRun, ChosenSlot, FeeVia } from "./autopilot";
 
 export type Plan = "compass" | "autopilot" | "first-class";
 export type PlanPayer = "self" | "university" | "employer";
@@ -50,19 +50,33 @@ const nowIso = () => new Date().toISOString();
 const entry = (actor: Actor, text: string) => ({ ts: nowIso(), actor, text });
 const ev = (type: string, data?: Record<string, unknown>) => ({ type, ts: nowIso(), data });
 
+const placeOf = (p: UserProfile | null) => {
+  const d = p ? getDestination(p.destinationId) : null;
+  return d ? { city: d.city, country: d.country } : undefined;
+};
+
 /** Recompute pre-review stages (needs_input / ready_for_review / hand-off to expert) from fields, documents and slot. */
 function settle(run: AutopilotRun, s: Pick<State, "profile" | "docs">): AutopilotRun {
-  if (run.stage !== "draft" && run.stage !== "needs_input" && run.stage !== "ready_for_review") return run;
+  if (!["draft", "needs_input", "ready_for_review", "expert_review"].includes(run.stage)) return run;
   const cl = s.profile ? buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose) : [];
   const task = cl.find((t) => t.id === run.taskId);
-  const blockers = runBlockers(run, getPlaybook(run.taskId, task), s.docs, cl);
+  const pb = getPlaybook(run.taskId, task, placeOf(s.profile));
+  /* Keep the work log truthful: add a new entry whenever the wallet count changes. */
+  const ready = pb.docs.filter((d) => docState(d, s.docs, cl).ready).length;
+  const lastDocLog = [...run.timeline].reverse().find((e) => /documents ready/i.test(e.text));
+  const lastCount = lastDocLog?.text.match(/(\d+) of \d+ documents/)?.[1];
+  if (lastCount !== undefined && Number(lastCount) !== ready) {
+    run = { ...run, timeline: [...run.timeline, entry("agent", `Document wallet updated: ${ready} of ${pb.docs.length} documents ready.`)] };
+  }
+  if (run.stage === "expert_review") return run;
+  const blockers = runBlockers(run, pb, s.docs, cl);
   let stage: AutopilotRun["stage"] = blockers.length ? "needs_input" : "ready_for_review";
   let timeline = run.timeline;
   if (stage === "ready_for_review" && run.needsExpert && run.expert?.decision === "pending") {
     stage = "expert_review";
     timeline = [...timeline, entry("agent", `Everything is filled in. Sent to ${run.expert.name} for expert review.`)];
   }
-  if (stage === run.stage) return run;
+  if (stage === run.stage && timeline === run.timeline) return run;
   return { ...run, stage, timeline, updatedAt: nowIso() };
 }
 
@@ -104,6 +118,8 @@ interface Ctx extends State {
   setPlan: (plan: Plan, payer?: PlanPayer) => void;
   startTrial: () => void;
   startRun: (taskId: string) => void;
+  payFee: (taskId: string, via: FeeVia) => void;
+  unpayFee: (taskId: string) => void;
   updateRunField: (taskId: string, key: string, value: string) => void;
   pickSlot: (taskId: string, slot: ChosenSlot) => void;
   requestExpertReview: (taskId: string) => void;
@@ -173,13 +189,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setStatus = useCallback((taskId: string, st: TaskStatus) => {
-    setState((s) => ({
+    setState((s) => {
+      if ((st === "completed" || st === "in_progress") && s.profile) {
+        const cl = buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose);
+        const t = cl.find((x) => x.id === taskId);
+        if (t && isBlocked(t, s.statuses)) return s;
+      }
+      return {
       ...s,
       statuses: { ...s.statuses, [taskId]: st },
       completedOn: st === "completed" ? { ...s.completedOn, [taskId]: new Date().toISOString().slice(0, 10) } : s.completedOn,
       highlighted: s.highlighted.filter((h) => h !== taskId),
       events: [...s.events, { type: "task_status", ts: new Date().toISOString(), data: { taskId, status: st } }],
-    }));
+      };
+    });
   }, []);
 
   const addAssistant = useCallback((m: ChatMsg) => setState((s) => ({ ...s, assistant: [...s.assistant.slice(-60), m] })), []);
@@ -187,8 +210,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const rate = useCallback((n: number) => setState((s) => ({ ...s, satisfaction: n, events: [...s.events, { type: "satisfaction", ts: new Date().toISOString(), data: { score: n } }] })), []);
   const reset = useCallback(() => {
     try {
-      localStorage.removeItem(KEY);
-      localStorage.removeItem(OLD_KEY);
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && ((k.startsWith("nomad-") && k !== "nomad-theme") || k === OLD_KEY)) keys.push(k);
+      }
+      keys.forEach((k) => localStorage.removeItem(k));
     } catch {}
     setState(empty);
   }, []);
@@ -226,7 +253,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (s.runs[taskId] || !s.profile) return s;
       const cl = buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose);
       const task = cl.find((t) => t.id === taskId);
-      const pb = getPlaybook(taskId, task);
+      if (task && isBlocked(task, s.statuses)) return s;
+      const pb = getPlaybook(taskId, task, placeOf(s.profile));
       const fields = prefill(pb, s.profile);
       const filled = Object.values(fields).filter((x) => x.value).length;
       const docReady = pb.docs.filter((d) => s.docs.some((w) => d.test(w) || w === d.label)).length;
@@ -276,7 +304,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const r = s.runs[taskId];
       if (!r || !["needs_input", "ready_for_review", "expert_review"].includes(r.stage)) return s;
       const cl = s.profile ? buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose) : [];
-      const open = runBlockers(r, getPlaybook(taskId, cl.find((t) => t.id === taskId)), s.docs, cl).filter((b) => b.kind !== "expert");
+      const open = runBlockers(r, getPlaybook(taskId, cl.find((t) => t.id === taskId), placeOf(s.profile)), s.docs, cl).filter((b) => b.kind !== "expert");
       if (open.length) return s;
       const expert = { ...(r.expert ?? ASSIGNED_EXPERT), decision: "pending" as const, note: undefined, decidedAt: undefined };
       const next: AutopilotRun = {
@@ -299,7 +327,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...x,
           stage: x.stage === "expert_review" ? "ready_for_review" : x.stage,
           expert: { ...(x.expert ?? ASSIGNED_EXPERT), decision: "approved", note, decidedAt: nowIso() },
-          timeline: [...x.timeline, entry("expert", note ? `Checked and approved: ${note}` : "Checked and approved. Ready for your signature.")],
+          timeline: [...x.timeline, entry("expert", note ? `Checked and approved. Note: ${note}` : "Checked and approved. Ready for your signature.")],
         }),
         ["autopilot_expert_approved"],
       ),
@@ -315,7 +343,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...x,
           stage: "needs_input",
           expert: { ...(x.expert ?? ASSIGNED_EXPERT), decision: "changes", note, decidedAt: nowIso() },
-          timeline: [...x.timeline, entry("expert", `Requested changes: ${note}`)],
+          timeline: [...x.timeline, entry("expert", `Asked for changes. Note: ${note}`)],
         }),
         ["autopilot_expert_changes"],
       ),
@@ -328,11 +356,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const name = signatureName.trim();
       if (!r || r.stage !== "ready_for_review" || name.length < 2) return s;
       if (r.needsExpert && r.expert?.decision !== "approved") return s;
+      const cl = s.profile ? buildChecklist(s.profile.destinationId, s.profile.nationality, s.profile.purpose) : [];
+      const pb = getPlaybook(taskId, cl.find((t) => t.id === taskId), placeOf(s.profile));
+      if (feeRequired(pb) && r.feeStatus !== "paid") return s;
       const signed: AutopilotRun = {
         ...r,
         stage: "submitted",
         signature: { name, at: nowIso() },
-        feeStatus: "prepared" as FeeStatus,
         updatedAt: nowIso(),
         timeline: [
           ...r.timeline,
@@ -344,12 +374,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const payFee = useCallback((taskId: string, via: FeeVia) => {
+    setState((s) => {
+      const r = s.runs[taskId];
+      if (!r || r.feeStatus === "paid" || ["submitted", "in_progress_with_authority", "done"].includes(r.stage)) return s;
+      const text = via === "nomad" ? "Fee paid with Nomad (sandbox: no money moved)." : "You confirmed you paid the fee yourself.";
+      return patchRun(s, taskId, (x) => ({ ...x, feeStatus: "paid", feeVia: via, timeline: [...x.timeline, entry("you", text)] }), ["autopilot_fee_paid", { via }]);
+    });
+  }, []);
+
+  const unpayFee = useCallback((taskId: string) => {
+    setState((s) => {
+      const r = s.runs[taskId];
+      if (!r || r.feeStatus !== "paid" || ["submitted", "in_progress_with_authority", "done"].includes(r.stage)) return s;
+      return patchRun(s, taskId, (x) => ({ ...x, feeStatus: "to_pay", feeVia: undefined, timeline: [...x.timeline, entry("you", "Marked the fee as not paid.")] }));
+    });
+  }, []);
+
   const advanceRun = useCallback((taskId: string) => {
     setState((s) => {
       const r = s.runs[taskId];
       if (!r) return s;
       if (r.stage === "submitted") {
-        const next: AutopilotRun = { ...r, stage: "in_progress_with_authority", feeStatus: "paid", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority acknowledged the application. Fee marked as paid. (Simulated update)")] };
+        const next: AutopilotRun = { ...r, stage: "in_progress_with_authority", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority acknowledged the application. (Simulated update)")] };
         return { ...s, runs: { ...s.runs, [taskId]: next }, events: [...s.events, ev("autopilot_advance", { taskId, stage: next.stage })] };
       }
       if (r.stage === "in_progress_with_authority") {
@@ -401,6 +448,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPlan,
     startTrial,
     startRun,
+    payFee,
+    unpayFee,
     updateRunField,
     pickSlot,
     requestExpertReview,

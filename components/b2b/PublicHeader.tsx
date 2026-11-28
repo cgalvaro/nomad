@@ -1,26 +1,44 @@
-import Link from "next/link";
+"use client";
 
-/** Slim header for the public partner pages (/office, /employer). */
-export default function PublicHeader({ current }: { current: "office" | "employer" }) {
-  const item = (href: string, label: string, on: boolean) => (
-    <Link href={href} className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] transition hover:text-ink ${on ? "font-semibold text-ink" : "text-ink-3"}`}>
-      {label}
-    </Link>
-  );
+import Link from "next/link";
+import { ThemeCycle, useTheme } from "@/components/AppShell";
+import { NomadMark, Wordmark } from "@/components/ui";
+
+const SECTIONS = [
+  { id: "office", href: "/office", label: "University" },
+  { id: "employer", href: "/employer", label: "Employer" },
+  { id: "expert", href: "/expert", label: "Expert" },
+] as const;
+
+/**
+ * Shared slim header for the public partner pages (/office, /employer, /expert).
+ * Same height (h-14) and gutters as the app top bar: wordmark, section switcher, theme, demo note.
+ */
+export default function PublicHeader({ current }: { current: "office" | "employer" | "expert" }) {
+  const { theme, set } = useTheme();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-card/85 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-[var(--blur-bg)] backdrop-blur-md backdrop-saturate-150">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 lg:px-8">
-        <Link href="/" className="text-[17px] font-semibold tracking-[-0.03em] text-ink" aria-label="Nomad home">
-          Nomad
+        <Link href="/" aria-label="Nomad home" className="shrink-0">
+          <span className="sm:hidden"><NomadMark size={26} /></span>
+          <span className="hidden sm:inline"><Wordmark size={18} /></span>
         </Link>
-        <span className="chip border-line text-ink-3">Demo data</span>
-        <nav className="ml-auto flex items-center gap-1" aria-label="Partner pages">
-          {item("/office", "University panel", current === "office")}
-          {item("/employer", "Employer workspace", current === "employer")}
-          <Link href="/" className="ml-1 hidden whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] text-ink-3 transition hover:text-ink sm:block">
-            Back to Nomad
-          </Link>
+        <nav className="ml-auto flex items-center gap-0.5 rounded-xl border border-line bg-sunk p-0.5" aria-label="Partner pages">
+          {SECTIONS.map((s) => (
+            <Link
+              key={s.id}
+              href={s.href}
+              aria-current={current === s.id ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-2 py-1 text-[12.5px] sm:px-2.5 sm:text-[13px] font-semibold transition ${
+                current === s.id ? "bg-card text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-ink"
+              }`}
+            >
+              {s.label}
+            </Link>
+          ))}
         </nav>
+        <span className="hidden shrink-0 text-[12.5px] text-muted md:inline">Demo data</span>
+        <ThemeCycle theme={theme} set={set} />
       </div>
     </header>
   );

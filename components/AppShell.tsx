@@ -76,13 +76,28 @@ function isActive(path: string, href: string) {
 /* ---------- theme ---------- */
 export type Theme = "light" | "dark" | "system";
 
+const THEME_EVENT = "nomad-theme-change";
+
+function readTheme(): Theme {
+  try {
+    const t = localStorage.getItem("nomad-theme");
+    if (t === "light" || t === "dark") return t;
+  } catch {}
+  return "system";
+}
+
+/** One source of truth: localStorage + an event so every useTheme() instance (sidebar, profile, landing) stays in sync. */
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>("system");
   useEffect(() => {
-    try {
-      const t = localStorage.getItem("nomad-theme");
-      if (t === "light" || t === "dark") setTheme(t);
-    } catch {}
+    const sync = () => setTheme(readTheme());
+    sync();
+    window.addEventListener(THEME_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(THEME_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
   const set = useCallback((t: Theme) => {
     setTheme(t);
@@ -95,6 +110,7 @@ export function useTheme() {
         document.documentElement.setAttribute("data-theme", t);
       }
     } catch {}
+    window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
   return { theme, set };
 }
@@ -208,7 +224,7 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
             <span className="truncate text-[13.5px] font-semibold text-ink">{profile.name}</span>
             <span className="chip shrink-0 border-line bg-card text-ink-2">{PLAN_LABEL[plan] ?? "Compass"}</span>
           </div>
-          <p className="mt-0.5 truncate text-[12px] text-muted">
+          <p className="mt-0.5 truncate text-[12px] text-ink-2">
             {dest.city} · <span className="tnum">{prog.pct}%</span> ready
           </p>
           <div className="mt-2.5 flex">
@@ -233,6 +249,14 @@ function MobileTopBar({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) 
         </Link>
         <div className="flex items-center gap-2">
           {dest && <span className="pill !py-1 font-mono text-[11px] !text-muted">{cityCode[dest.id] ?? dest.city.slice(0, 3).toUpperCase()}</span>}
+          <button
+            type="button"
+            onClick={() => window.VoiceAgent?.start()}
+            aria-label="Talk to Nomad"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-2 bg-card px-2.5 text-[13px] font-semibold text-ink transition hover:bg-hover"
+          >
+            <Mic size={15} strokeWidth={1.9} /> Talk
+          </button>
           <ThemeCycle theme={theme} set={setTheme} />
         </div>
       </div>
@@ -251,7 +275,7 @@ function MobileTabBar({ path }: { path: string }) {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 px-1 pb-2 pt-2.5 text-[10.5px] font-medium transition ${active ? "text-ink" : "text-muted hover:text-ink"}`}
+                className={`relative flex flex-col items-center gap-1 px-1 pb-2 pt-2.5 text-[11px] font-medium transition ${active ? "text-ink" : "text-muted hover:text-ink"}`}
               >
                 {active && <span className="absolute inset-x-5 top-0 h-[2px] rounded-full bg-accent" aria-hidden />}
                 <Icon size={19} strokeWidth={active ? 2.1 : 1.7} />
@@ -277,12 +301,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready && !profile && !isPublic) router.replace("/onboarding");
   }, [ready, profile, isPublic, router]);
-
-  // Conversation screens have their own composer + mic: hide the floating voice button there (and on public pages).
-  useEffect(() => {
-    if (path.startsWith("/chat/") || isPublic) document.body.dataset.vaHidden = "1";
-    else delete document.body.dataset.vaHidden;
-  }, [path, isPublic]);
 
   const showNav = !isPublic && !!profile;
 

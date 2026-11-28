@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, CircleCheck } from "lucide-react";
+import PublicHeader from "@/components/b2b/PublicHeader";
+import { Note } from "@/components/ui";
+import { getDestination } from "@/lib/content";
 import { useApp } from "@/lib/store";
-import { docState, formatSlot, getPlaybook } from "@/lib/autopilot";
+import { docState, feeRequired, formatSlot, getPlaybook } from "@/lib/autopilot";
 import RunStatusPill from "@/components/autopilot/RunStatusPill";
 import Timeline from "@/components/autopilot/Timeline";
 
@@ -18,6 +20,7 @@ interface Case {
   fields: { label: string; value: string; source: string }[];
   docs: { label: string; ready: boolean }[];
   slot?: string;
+  noAppointment?: boolean;
   fee: string;
   timeline: { ts: string; actor: "agent" | "you" | "expert"; text: string }[];
   stage?: Parameters<typeof RunStatusPill>[0]["stage"];
@@ -75,16 +78,26 @@ const EXAMPLES: Case[] = [
   },
 ];
 
-function nameKey(s: string) {
-  return s;
+interface Decision {
+  caseId: string;
+  kind: "approve" | "changes";
+  note: string;
+  at: string;
+  title: string;
+  form: string;
+  applicant: string;
+  example: boolean;
 }
+const DECISIONS_KEY = "nomad-expert-decisions";
 
 export default function ExpertConsole() {
-  const { runs, docs, checklist, expertApprove, expertRequestChanges } = useApp();
-  const live = Object.values(runs).filter((r) => r.stage === "expert_review" || r.stage === "ready_for_review");
+  const { profile, runs, docs, checklist, expertApprove, expertRequestChanges } = useApp();
+  const dest = profile ? getDestination(profile.destinationId) : null;
+  const place = dest ? { city: dest.city, country: dest.country } : undefined;
+  const live = Object.values(runs).filter((r) => (r.stage === "expert_review" || r.stage === "ready_for_review") && r.expert?.decision !== "approved");
   const liveCases: Case[] = live.map((r) => {
     const task = checklist.find((t) => t.id === r.taskId);
-    const pb = getPlaybook(r.taskId, task);
+    const pb = getPlaybook(r.taskId, task, place);
     return {
       id: r.taskId,
       title: r.taskTitle,
@@ -95,13 +108,36 @@ export default function ExpertConsole() {
       fields: pb.fields.map((d) => ({ label: d.label, value: r.fields[d.key]?.value || "—", source: r.fields[d.key]?.source === "profile" ? "From profile" : "Entered by user" })),
       docs: pb.docs.map((d) => ({ label: d.label, ready: docState(d, docs, checklist).ready })),
       slot: r.slot ? `${formatSlot(r.slot)} · ${r.slot.office}` : undefined,
-      fee: pb.fee.code ?? pb.fee.label,
+      noAppointment: !pb.appointment,
+      fee: feeRequired(pb) ? `${pb.fee.code} · ${r.feeStatus === "paid" ? "Paid" : "Not paid yet"}` : "No fee",
       timeline: r.timeline,
       stage: r.stage,
     };
   });
-  const [exDecisions, setExDecisions] = useState<Record<string, string>>({});
-  const cases = [...liveCases, ...EXAMPLES.filter((e) => !exDecisions[e.id])];
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [loaded, setLoaded] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DECISIONS_KEY);
+      if (raw) setDecisions(JSON.parse(raw));
+    } catch {}
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(DECISIONS_KEY, JSON.stringify(decisions));
+    } catch {}
+  }, [decisions, loaded]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(id);
+  }, [toast]);
+  const examples = EXAMPLES.filter((e) => !decisions[e.id]);
+  const cases = [...liveCases, ...examples];
+  const decided = Object.values(decisions).sort((a, b) => b.at.localeCompare(a.at));
   const [sel, setSel] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const cur = cases.find((c) => c.id === sel) ?? cases[0];
@@ -109,25 +145,20 @@ export default function ExpertConsole() {
   const decide = (kind: "approve" | "changes") => {
     if (!cur) return;
     if (kind === "changes" && !note.trim()) return;
-    if (cur.example) setExDecisions({ ...exDecisions, [cur.id]: kind });
-    else if (kind === "approve") expertApprove(cur.id, note.trim() || undefined);
-    else expertRequestChanges(cur.id, note.trim());
+    const d: Decision = { caseId: cur.id, kind, note: note.trim(), at: new Date().toISOString(), title: cur.title, form: cur.form, applicant: cur.applicant, example: cur.example };
+    setDecisions((x) => ({ ...x, [cur.id]: d }));
+    if (!cur.example) {
+      if (kind === "approve") expertApprove(cur.id, d.note || undefined);
+      else expertRequestChanges(cur.id, d.note);
+    }
+    setToast(kind === "approve" ? `Approved ${cur.title} (${cur.form}). ${cur.example ? "Example case, nothing changes for a student." : "The student can now sign."}` : `Changes requested on ${cur.title} (${cur.form}). ${cur.example ? "Example case." : "It went back to the student."}`);
     setNote("");
     setSel(null);
   };
 
   return (
     <main className="min-h-screen bg-bg-2">
-      <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
-          <p className="text-[15px] font-semibold tracking-tight">
-            Nomad <span className="font-normal text-ink-3">· Expert console</span>
-          </p>
-          <Link href="/" className="font-mono text-[11px] text-ink-3 hover:text-ink">
-            Back to Nomad
-          </Link>
-        </div>
-      </header>
+      <PublicHeader current="expert" />
 
       <div className="mx-auto max-w-6xl px-5 py-8">
         <h1 className="display text-[32px] lg:text-[44px]">Agents do the work. You sign off.</h1>
@@ -136,7 +167,7 @@ export default function ExpertConsole() {
         </p>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <section aria-label="Queue">
+          <section aria-label="Queue" className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <h2 className="eyebrow mb-3">Queue · {cases.length}</h2>
             {cases.length === 0 ? (
               <p className="card p-4 text-[13.5px] text-ink-2">Queue is empty.</p>
@@ -158,11 +189,41 @@ export default function ExpertConsole() {
                 ))}
               </ul>
             )}
-            {liveCases.length === 0 && <p className="mt-3 text-[12px] text-ink-3">No live cases yet. Start a procedure in Autopilot with First Class and it shows up here. The two cases above are examples.</p>}
+            {liveCases.length === 0 && (
+              <p className="mt-3 text-[12px] text-ink-3">
+                No live cases yet. Start a procedure in Autopilot with First Class and it shows up here.
+                {examples.length > 0 ? ` ${examples.length === 1 ? "The case above is an example." : `The ${examples.length} cases above are examples.`}` : " The example cases are all decided."}
+              </p>
+            )}
+
+            {decided.length > 0 && (
+              <div className="mt-8">
+                <h2 className="eyebrow mb-3">Decided · {decided.length}</h2>
+                <ul className="card divide-y divide-line overflow-hidden">
+                  {decided.map((d) => (
+                    <li key={d.caseId} className="px-4 py-3.5">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[14px] font-semibold">{d.title}</span>
+                        <span className="shrink-0 text-[11.5px] font-medium text-ink-2">{d.kind === "approve" ? "Approved" : "Changes requested"}</span>
+                      </span>
+                      <span className="mt-0.5 block font-mono text-[10.5px] text-ink-3">
+                        {d.form} · {d.applicant}{d.example ? " · example" : ""} · {new Date(d.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                      {d.note && <span className="mt-1 block text-[12.5px] text-ink-2">&ldquo;{d.note}&rdquo;</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
+          {toast && (
+            <p role="status" className="flex items-start gap-2 rounded-xl border border-line-2 bg-card px-4 py-3 text-[13.5px] text-ink lg:col-start-2 lg:row-start-1">
+              <CircleCheck size={16} className="mt-0.5 shrink-0 text-ink-2" /> {toast}
+            </p>
+          )}
           {cur && (
-            <section className="space-y-5" aria-label="Case">
+            <section className={`space-y-5 lg:col-start-2 ${toast ? "lg:row-start-2" : "lg:row-start-1"}`} aria-label="Case">
               <div className="card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -176,7 +237,7 @@ export default function ExpertConsole() {
                   {cur.fields.map((f) => (
                     <div key={f.label} className="grid grid-cols-[1fr_auto] gap-x-4 py-2.5 sm:grid-cols-[200px_1fr_auto]">
                       <dt className="text-[12.5px] text-ink-3">{f.label}</dt>
-                      <dd className="min-w-0 truncate text-[14px] font-semibold sm:col-start-2">{nameKey(f.value)}</dd>
+                      <dd className="min-w-0 truncate text-[14px] font-semibold sm:col-start-2">{f.value}</dd>
                       <span className="font-mono text-[10.5px] text-ink-3">{f.source}</span>
                     </div>
                   ))}
@@ -197,7 +258,7 @@ export default function ExpertConsole() {
                 </div>
                 <div className="card p-5">
                   <h3 className="eyebrow">Appointment and fee</h3>
-                  <p className="mt-3 text-[13.5px]">{cur.slot ?? "No appointment chosen"}</p>
+                  <p className="mt-3 text-[13.5px]">{cur.slot ?? (cur.noAppointment ? "Not needed" : "No appointment chosen")}</p>
                   <p className="mt-2 font-mono text-[12px] text-ink-2">{cur.fee}</p>
                 </div>
               </div>
@@ -229,7 +290,7 @@ export default function ExpertConsole() {
                     Request changes
                   </button>
                 </div>
-                <p className="mt-3 font-mono text-[10.5px] text-ink-3">Sandbox · nothing is sent to any authority. The student still has to sign.</p>
+                <Note className="mt-3">Sandbox · nothing is sent to any authority. The student still has to sign.</Note>
               </div>
             </section>
           )}

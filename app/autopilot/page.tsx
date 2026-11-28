@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { formatDate } from "@/lib/content";
+import { formatDate, isBlocked } from "@/lib/content";
 import { STAGE_META, type AutopilotRun, type StageGroup } from "@/lib/autopilot";
 import { Header } from "@/components/ui";
 import RunStatusPill from "@/components/autopilot/RunStatusPill";
@@ -155,9 +155,15 @@ export default function AutopilotQueue() {
                       {t.hoursSavedEstimate ? ` · ~${t.hoursSavedEstimate} h saved (estimate)` : ""}
                     </p>
                   </div>
-                  <button className="btn-ghost shrink-0" onClick={() => start(t.id)}>
-                    {paid ? "Let Nomad handle it" : "Try it"}
-                  </button>
+                  {isBlocked(t, statuses) ? (
+                    <Link href={`/tasks/${t.id}`} className="shrink-0 text-[12px] text-muted">
+                      Needs earlier steps first
+                    </Link>
+                  ) : (
+                    <button className="btn-ghost shrink-0" onClick={() => start(t.id)}>
+                      {paid ? "Let Nomad handle it" : "Try it"}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

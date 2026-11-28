@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { useApp, type Plan, type PlanPayer } from "@/lib/store";
-import { Header, Tabs } from "@/components/ui";
+import { Header, Note, Tabs } from "@/components/ui";
 
 type Mode = "Studies" | "With work procedures";
 
@@ -53,15 +53,15 @@ export default function Plans() {
         subtitle="Quarterly, cancel anytime. Your university or employer can pay for the person-assisted plan."
       />
       <div className="space-y-6 px-5 pb-12">
-        <p className="rounded-xl border border-dashed border-stamp/40 bg-stamp-soft px-4 py-3 font-mono text-[11px] leading-relaxed text-stamp">
-          Pilot pricing · no payment is taken in this demo. Switching plan only changes what you see.
-        </p>
+        <Note>
+          <b>Pilot pricing.</b> No payment is taken in this demo. Switching plan only changes what you see.
+        </Note>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="sm:w-80">
             <Tabs<Mode> options={["Studies", "With work procedures"]} value={mode} onChange={setMode} />
           </div>
-          <p className="font-mono text-[11px] text-ink-3">
+          <p className="text-[12.5px] text-ink-3">
             Current plan: <span className="font-semibold text-ink">{label(plan)}</span>
             {planPayer && plan !== "compass" ? ` · paid by ${PAYERS.find((p) => p.id === planPayer)?.label.toLowerCase()}` : ""}
             {trialEndsOn && plan === "autopilot" ? ` · trial until ${trialEndsOn}` : ""}
@@ -75,9 +75,9 @@ export default function Plans() {
               <section key={p.id} className={`card flex flex-col p-5 ${current ? "!border-ink" : ""}`} aria-label={p.name}>
                 <div className="flex items-center justify-between">
                   <p className="eyebrow">{p.name}</p>
-                  {current && <span className="chip border-ok/25 bg-ok-soft text-ok">Current</span>}
+                  {current && <span className="chip border-ink/30 text-ink">Current</span>}
                 </div>
-                <p className="mt-4 font-mono text-[34px] leading-none tabular-nums">
+                <p className="fig mt-4 text-[38px] leading-none">
                   {p.price[mode]}
                   {p.price[mode] !== "Free" && <span className="ml-1.5 font-sans text-[13px] text-ink-3">/ quarter</span>}
                 </p>
@@ -91,7 +91,7 @@ export default function Plans() {
                 </ul>
                 <div className="mt-5 space-y-2">
                   {current ? (
-                    <p className="font-mono text-[11px] text-ink-3">Your current plan</p>
+                    <p className="text-[12.5px] text-ink-3">Your current plan</p>
                   ) : (
                     <button className={p.id === "compass" ? "btn-ghost w-full" : "btn-primary w-full"} onClick={() => setPlan(p.id, p.id === "compass" ? undefined : payer)}>
                       {p.id === "compass" ? "Switch to Compass" : `Switch to ${p.name}`}
@@ -128,7 +128,7 @@ export default function Plans() {
             ))}
           </div>
           <p className="mt-4 border-t border-line pt-4 text-[13.5px] text-ink-2">
-            Employers pay <span className="font-mono font-semibold text-ink">€39.99</span> per foreign employee per quarter: permit, renewals and deadlines in one place.{" "}
+            Employers pay <span className="tnum font-semibold text-ink">€39.99</span> per foreign employee per quarter: permit, renewals and deadlines in one place.{" "}
             <Link href="/employer" className="font-semibold text-accent underline underline-offset-2">
               Employer workspace
             </Link>

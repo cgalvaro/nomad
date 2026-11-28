@@ -241,6 +241,30 @@ function institutionTokens(s: string): string[] {
     .filter((w) => w.length > 3 && !STOP.has(w));
 }
 
+/** Natural per-procedure phrasing for match reasons ("Got the TIE in Oct 2025"). Neutral wording, no pronouns. */
+export function doneAs(p: MentorProc): string {
+  const w = p.when;
+  switch (p.id) {
+    case "student-visa": return `Got the student visa in ${w}`;
+    case "health-insurance": return `Sorted health insurance in ${w}`;
+    case "criminal-record": return `Did the criminal record and legalisation in ${w}`;
+    case "legalisation": return `Legalised documents in ${w}`;
+    case "accommodation": return `Found a flat in ${w}`;
+    case "empadronamiento": return `Registered on the padrón in ${w}`;
+    case "tie": return `Got the TIE in ${w}`;
+    case "eu-registration": return `Registered as an EU citizen in ${w}`;
+    case "bank": return `Opened a bank account in ${w}`;
+    case "phone": return `Set up a phone plan in ${w}`;
+    case "transport": return `Got a transport pass in ${w}`;
+    case "student-work": return `Started student work in ${w}`;
+    case "stay-renewal": return `Renewed the student stay in ${w}`;
+    case "study-to-work": return `Switched from student to work permit in ${w}`;
+    case "social-security": return `Got a Social Security number in ${w}`;
+    case "padron-baja": return `Deregistered from the padrón in ${w}`;
+    default: return `${p.label} done in ${w}`;
+  }
+}
+
 export interface MentorMatch {
   mentor: Mentor;
   score: number;
@@ -278,7 +302,7 @@ export function rankMentors(profile: UserProfile | null, checklist: Task[] = [],
       const shared = open[0] ?? mentor.procedures.filter((p) => ids.has(p.id))[0];
       if (shared) {
         score += 3;
-        reasons.push(`Did your ${shared.label} in ${shared.when}`);
+        reasons.push(doneAs(shared));
       }
     }
     return { mentor, score, reasons };

@@ -15,7 +15,7 @@ function Bubble({ from, text, ts }: { from: "me" | "them"; text: string; ts?: st
   return (
     <div className={`flex flex-col ${from === "me" ? "items-end" : "items-start"}`}>
       <p className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-snug ${from === "me" ? "rounded-br-md bg-ink text-paper" : "rounded-bl-md border border-line bg-card"}`}>{text}</p>
-      {ts && <span className="mt-1 px-1 font-mono text-[10px] tabular-nums text-ink-3">{fmtTime(ts)}</span>}
+      {ts && <span className="mt-1 px-1 font-mono text-[11px] tabular-nums text-ink-3">{fmtTime(ts)}</span>}
     </div>
   );
 }
@@ -83,8 +83,8 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
           {thread.messages.map((x, i) => (
             <Bubble key={i} from={x.from} text={x.text} ts={x.ts} />
           ))}
-          {typing && <p className="px-1 font-mono text-[11px] text-ink-3">{m.name.split(" ")[0]} is typing…</p>}
-          <p className="pt-2 text-center font-mono text-[10.5px] text-ink-3">Demo: this mentor is fictional and replies are scripted. Nothing is sent to a real person.</p>
+          {typing && <p className="px-1 text-[12.5px] text-ink-3">{m.name.split(" ")[0]} is typing…</p>}
+          <p className="pt-2 text-center text-[12px] text-ink-3">Demo: this mentor is fictional and replies are scripted. Nothing is sent to a real person.</p>
           <div ref={bottom} />
         </div>
         <div className="sticky bottom-24 mt-4 px-5 pb-2 lg:bottom-6">
@@ -132,7 +132,7 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
         {mine.map((m, i) => (
           <Bubble key={`x${i}`} from="me" text={m.text} ts={m.ts} />
         ))}
-        {mine.length > 0 && <p className="pt-2 text-center font-mono text-[10.5px] text-ink-3">Demo: messages are not delivered to real people</p>}
+        {mine.length > 0 && <p className="pt-2 text-center text-[12px] text-ink-3">Demo: messages are not delivered to real people</p>}
         <div ref={bottom} />
       </div>
       <form

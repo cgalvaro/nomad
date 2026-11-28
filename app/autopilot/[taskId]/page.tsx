@@ -5,8 +5,8 @@ import { use } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, ShieldCheck, UserCheck } from "lucide-react";
 import { statusOf, useApp } from "@/lib/store";
-import { formatDate } from "@/lib/content";
-import { docState, formatSlot, getPlaybook, runBlockers, slotsFor, STAGE_META } from "@/lib/autopilot";
+import { formatDate, getDestination } from "@/lib/content";
+import { docState, feeRequired, formatSlot, getPlaybook, runBlockers, slotsFor, STAGE_META } from "@/lib/autopilot";
 import { Header } from "@/components/ui";
 import Stepper from "@/components/autopilot/Stepper";
 import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill";
@@ -20,7 +20,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
   const { taskId } = use(params);
   const router = useRouter();
   const app = useApp();
-  const { profile, checklist, statuses, docs, runs, plan, toggleDoc, startRun, startTrial, updateRunField, pickSlot, requestExpertReview, approveAndSign, advanceRun, cancelRun } = app;
+  const { profile, checklist, statuses, docs, runs, plan, toggleDoc, startRun, startTrial, payFee, unpayFee, updateRunField, pickSlot, requestExpertReview, approveAndSign, advanceRun, cancelRun } = app;
   if (!profile) return null;
 
   const task = checklist.find((t) => t.id === taskId);
@@ -31,11 +31,13 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
         <Header back="/autopilot" title="Not in your checklist" subtitle="This procedure does not apply to your profile." />
       </main>
     );
-  const pb = getPlaybook(taskId, task);
+  const dest = getDestination(profile.destinationId);
+  const pb = getPlaybook(taskId, task, { city: dest.city, country: dest.country });
 
   /* No run yet: explain what the agent will do and let the user start it. */
   if (!run) {
-    const canStart = !!task?.doneForYouAvailable;
+    const missing = task ? task.dependsOn.map((d) => checklist.find((t) => t.id === d)).filter((t) => t && statuses[t.id] !== "completed") : [];
+    const canStart = !!task?.doneForYouAvailable && missing.length === 0;
     return (
       <main>
         <Header back="/autopilot" eyebrow="Autopilot" title={task?.title ?? taskId} subtitle={`Nomad prepares ${pb.formCode} for you. You review it and sign.`} />
@@ -53,7 +55,24 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
             <p className="mt-4 text-[13px] text-ink-2">Then it stops. It never submits without your approval and signature.</p>
           </section>
           {!canStart ? (
-            <p className="text-[13.5px] text-ink-2">Autopilot is not available for this procedure yet.</p>
+            <p className="text-[13.5px] text-ink-2">
+              {missing.length ? (
+                <>
+                  Autopilot is unavailable until you finish{" "}
+                  {missing.map((m, i) => (
+                    <span key={m!.id}>
+                      {i > 0 && ", "}
+                      <Link href={`/tasks/${m!.id}`} className="font-semibold text-accent underline underline-offset-2">
+                        {m!.title}
+                      </Link>
+                    </span>
+                  ))}
+                  .
+                </>
+              ) : (
+                "Autopilot is not available for this procedure yet."
+              )}
+            </p>
           ) : plan === "compass" ? (
             <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[14px] text-ink-2">Autopilot is part of the Autopilot plan. Try it free for 14 days (demo, no payment).</p>
@@ -86,6 +105,9 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
   const sent = ["submitted", "in_progress_with_authority", "done"].includes(run.stage);
   const readyDocs = pb.docs.filter((d) => docState(d, docs, checklist).ready).length;
   const canCancel = !sent;
+  const hasFee = feeRequired(pb);
+  const feePaid = run.feeStatus === "paid";
+  const feeState = feePaid ? (run.feeVia === "nomad" ? "Paid with Nomad (sandbox)" : "Paid (you confirmed)") : "Not paid yet";
   const stageNote =
     run.stage === "needs_input"
       ? "Needs you"
@@ -139,6 +161,24 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               </div>
               <p className="px-4 pb-2 pt-1 text-[12.5px] text-ink-3">{pb.authority}</p>
               <FormReview defs={pb.fields} values={run.fields} editable={editable} onChange={(k, v) => updateRunField(taskId, k, v)} />
+              <dl className="divide-y divide-line border-t border-line">
+                <div className="grid gap-1 px-4 py-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4">
+                  <dt className="text-[12.5px] text-ink-3">Appointment</dt>
+                  <dd className="text-[14px] font-semibold">{pb.appointment ? (run.slot ? `${formatSlot(run.slot)} · ${run.slot.office}` : <span className="font-normal text-stamp">Not chosen yet</span>) : "Not needed"}</dd>
+                </div>
+                <div className="grid gap-1 px-4 py-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4">
+                  <dt className="text-[12.5px] text-ink-3">Fee</dt>
+                  <dd className="text-[14px] font-semibold">
+                    {hasFee ? (
+                      <>
+                        <span className="tnum font-mono text-[13px]">{pb.fee.code}</span> · <span className={feePaid ? "" : "font-normal text-stamp"}>{feeState}</span>
+                      </>
+                    ) : (
+                      "No fee"
+                    )}
+                  </dd>
+                </div>
+              </dl>
             </section>
 
             <section className="card overflow-hidden">
@@ -211,15 +251,44 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               </section>
             )}
 
-            <section className="card p-4">
-              <h2 className="eyebrow">Fee</h2>
-              <p className="mt-1 text-[14px] font-semibold">{pb.fee.code ?? "Fee"}</p>
+            <section className="card p-4" aria-label="Fee">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="eyebrow">Fee</h2>
+                {hasFee && <span className={`font-mono text-[11px] ${feePaid ? "text-ink-2" : "text-stamp"}`}>{feeState}</span>}
+              </div>
+              <p className="mt-1 text-[14px] font-semibold">{hasFee ? pb.fee.code : "No fee to pay"}</p>
               <p className="text-[13px] text-ink-2">{pb.fee.label}</p>
-              <p className="mt-2 font-mono text-[11px] text-ink-3">
-                {run.feeStatus === "to_pay" ? "Not paid yet · you pay the fee yourself on the official site" : run.feeStatus === "prepared" ? "Fee form prepared (sandbox)" : "Marked as paid (simulated)"}
-              </p>
+              {hasFee && editable && (
+                <div className="mt-3 space-y-3 border-t border-line pt-3">
+                  <label className="flex items-start gap-2.5 text-[13.5px] text-ink">
+                    <input
+                      type="checkbox"
+                      checked={feePaid && run.feeVia !== "nomad"}
+                      disabled={run.feeVia === "nomad"}
+                      onChange={(e) => (e.target.checked ? payFee(taskId, "self") : unpayFee(taskId))}
+                      className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                    />
+                    <span>
+                      I&rsquo;ve paid the fee
+                      <span className="block text-[12px] text-ink-3">Pay it yourself on the official site, then tick this.</span>
+                    </span>
+                  </label>
+                  {feePaid && run.feeVia === "nomad" ? (
+                    <button className="font-mono text-[11px] text-ink-3 underline underline-offset-2" onClick={() => unpayFee(taskId)}>
+                      Undo Nomad payment
+                    </button>
+                  ) : (
+                    !feePaid && (
+                      <button className="btn-ghost w-full" onClick={() => payFee(taskId, "nomad")}>
+                        Pay with Nomad (sandbox)
+                      </button>
+                    )
+                  )}
+                  <p className="font-mono text-[10.5px] text-ink-3">Sandbox · no money moves. You can sign once the fee is settled.</p>
+                </div>
+              )}
               {task?.officialSourceUrl && (
-                <a href={task.officialSourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent">
+                <a href={task.officialSourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent">
                   Official page{task.lastVerified ? ` · verified ${formatDate(task.lastVerified)}` : ""} <ArrowUpRight size={13} />
                 </a>
               )}
@@ -268,6 +337,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                 key={run.stage === "expert_review" ? "x" : "s"}
                 expectedName={profile.name}
                 blockers={blockers.map((b) => b.label)}
+                fee={hasFee ? { code: pb.fee.code!, status: run.feeStatus } : undefined}
                 waitingForExpert={run.stage === "expert_review" || (waitingForExpert && blockers.length === 0)}
                 onSign={(n) => approveAndSign(taskId, n)}
               />

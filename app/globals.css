@@ -21,7 +21,7 @@
   --ink: #0f1014;
   --ink-2: #3a3b43;
   --muted: #6c6d78;
-  --faint: #9a9ba5;
+  --faint: #6f707b;
   --accent: #4b55d6;
   --accent-soft: #eef0fd;
   --accent-fg: #ffffff;
@@ -52,7 +52,7 @@
     --ink: #f4f4f8;
     --ink-2: #c9c9d3;
     --muted: #9696a3;
-    --faint: #6f6f7c;
+    --faint: #8d8d9a;
     --accent: #8b93ff;
     --accent-soft: rgba(139, 147, 255, 0.14);
     --accent-fg: #0c0d10;
@@ -83,7 +83,7 @@
   --ink: #f4f4f8;
   --ink-2: #c9c9d3;
   --muted: #9696a3;
-  --faint: #6f6f7c;
+  --faint: #8d8d9a;
   --accent: #8b93ff;
   --accent-soft: rgba(139, 147, 255, 0.14);
   --accent-fg: #0c0d10;
@@ -201,7 +201,7 @@
 
   .eyebrow {
     font-family: var(--font-jetbrains), ui-monospace, monospace;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -230,7 +230,7 @@
     border: 1px solid var(--line);
     padding: 3px 9px;
     font-family: var(--font-jetbrains), ui-monospace, monospace;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -409,60 +409,26 @@
   }
 }
 
-/* ---------- Voice agent (voice-agent-kit) restyled to Nomad ---------- */
+/* ---------- Voice agent (voice-agent-kit) restyled to Nomad ----------
+ * No floating round button anywhere: the call starts from the top-bar mic (mobile) or the
+ * sidebar "Talk" item (desktop) via window.VoiceAgent.start(). The root only shows while a
+ * call/panel is open, above the mobile tab bar and inside the page gutter on desktop. */
 .va-root {
   bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-  right: 16px !important;
+  right: 12px !important;
   font-family: var(--font-inter), system-ui, sans-serif !important;
 }
+.va-root:not(.open) {
+  display: none !important;
+}
 .va-btn {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  justify-content: center;
-  background: var(--btn) !important;
-  padding: 0 !important;
-  box-shadow: var(--shadow-lift) !important;
-  border: 1px solid var(--line-2) !important;
-}
-.va-btn .va-dot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px !important;
-  height: 8px !important;
-  border: 2px solid var(--btn);
-}
-/* Icon-only button: the label stays for screen readers. */
-.va-bt {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-.va-btn::after {
-  content: "";
-  width: 19px;
-  height: 19px;
-  background: var(--btn-text);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M19 10v1a7 7 0 0 1-14 0v-1M12 18v4'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M19 10v1a7 7 0 0 1-14 0v-1M12 18v4'/%3E%3C/svg%3E") center / contain no-repeat;
+  display: none !important;
 }
 @media (min-width: 1024px) {
   .va-root {
-    bottom: 28px !important;
-    right: 28px !important;
+    bottom: 20px !important;
+    right: 20px !important;
   }
-}
-/* Pages with their own mic button hide the floating one until a call starts. */
-body[data-va-hidden] .va-root[data-s="idle"]:not(.open) {
-  display: none;
-}
-/* During a call the round button becomes "hang up" (X icon). */
-.va-root.open .va-btn::after {
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .va-ic {
   border-color: var(--line) !important;
@@ -470,18 +436,6 @@ body[data-va-hidden] .va-root[data-s="idle"]:not(.open) {
 }
 .va-ic:hover {
   border-color: var(--line-2) !important;
-}
-.va-root.open .va-btn,
-.va-root[data-s="listening"] .va-btn,
-.va-root[data-s="speaking"] .va-btn,
-.va-root[data-s="connecting"] .va-btn {
-  background: var(--accent) !important;
-}
-.va-root.open .va-btn::after,
-.va-root[data-s="listening"] .va-btn::after,
-.va-root[data-s="speaking"] .va-btn::after,
-.va-root[data-s="connecting"] .va-btn::after {
-  background: var(--accent-fg);
 }
 .va-panel {
   border-radius: 16px !important;
@@ -492,6 +446,55 @@ body[data-va-hidden] .va-root[data-s="idle"]:not(.open) {
 }
 .va-l.a {
   background: var(--accent-soft) !important;
+}
+
+/* ---------- Neutral info note (demo / pilot disclaimers). Amber is for real risk only. ---------- */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.note > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.note b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* Scrollable containers with a visible edge fade on the right */
+.fade-x {
+  position: relative;
+}
+.fade-x::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, transparent, var(--surface));
+}
+
+/* Display figures: Inter Tight with tabular numbers (not mono). */
+.fig {
+  font-family: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  color: var(--ink);
 }
 
 /* ---------- Leaflet ---------- */

@@ -29,6 +29,8 @@ export default function Home() {
   const firstName = profile.name.split(" ")[0];
   const main = checklist.filter((t) => t.phase !== "return");
   const prog = progressOf(checklist, statuses);
+  const later = checklist.filter((t) => t.phase === "return").length;
+  const activeRuns = Object.values(runs).filter((r) => r.stage !== "done").length;
   const delta = daysBetween(profile.arrivalDate);
   const arrivalNote = delta > 0 ? `${delta} days to arrival` : delta === 0 ? "Arriving today" : `${-delta} days since arrival`;
 
@@ -45,7 +47,7 @@ export default function Home() {
   const top = rankMentors(profile, checklist, statuses)[0];
 
   return (
-    <main className="pb-6">
+    <main className="pb-28 lg:pb-10">
       <Header
         eyebrow={new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
         title={`Hi, ${firstName}.`}
@@ -69,19 +71,20 @@ export default function Home() {
             <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4">
               <div>
                 <dt className="eyebrow">Arrival</dt>
-                <dd className="tnum mt-1 font-mono text-[14px] text-ink">{formatDate(profile.arrivalDate)}</dd>
+                <dd className="tnum mt-1 whitespace-nowrap font-mono text-[14px] text-ink">{formatDate(profile.arrivalDate)}</dd>
               </div>
               <div>
                 <dt className="eyebrow">{delta > 0 ? "Countdown" : "Since arrival"}</dt>
-                <dd className="tnum mt-1 font-mono text-[14px] text-ink">{arrivalNote}</dd>
+                <dd className="tnum mt-1 whitespace-nowrap font-mono text-[14px] text-ink">{arrivalNote}</dd>
               </div>
             </dl>
             <div className="mt-4 flex items-center gap-3">
               <Meter value={prog.pct} label={`${prog.pct}% of procedures done`} />
-              <span className="tnum shrink-0 font-mono text-[12px] text-muted">
-                {prog.done}/{prog.total} done
+              <span className="tnum shrink-0 whitespace-nowrap font-mono text-[12px] text-muted">
+                {prog.done} of {prog.total} done
               </span>
             </div>
+            {later > 0 && <p className="mt-2 text-[12px] text-faint">+{later} more for when you leave {dest.city}</p>}
           </section>
 
           {/* needs you */}
@@ -112,12 +115,12 @@ export default function Home() {
                   {next.critical && <span className="chip border-stamp/30 text-stamp">Critical</span>}
                   {nextRun && <span className="chip border-accent/25 bg-accent-soft text-accent">{STAGE_META[nextRun.stage].label}</span>}
                 </div>
-                <h2 className="display mt-2 text-[24px] leading-tight sm:text-[28px]">{next.title}</h2>
+                <h2 className="display mt-2 text-[18px] leading-snug sm:text-[20px]">{next.title}</h2>
                 {next.localName && <p className="tnum mt-1 font-mono text-[12px] text-muted">{next.localName}</p>}
-                <p className="mt-3 max-w-[60ch] text-[14px] leading-relaxed text-ink-2">{next.description}</p>
+                <p className="mt-2 line-clamp-2 max-w-[60ch] text-[14px] leading-relaxed text-ink-2">{next.description}</p>
                 <p className="mt-3 flex items-start gap-2 text-[12.5px] text-muted">
                   {next.verificationStatus === "verified" ? <BadgeCheck size={15} className="mt-px shrink-0 text-ok" /> : <CircleAlert size={15} className="mt-px shrink-0 text-stamp" />}
-                  <span>
+                  <span className="min-w-0">
                     {next.officialSourceName}
                     {next.verificationStatus === "verified" && next.lastVerified ? (
                       <>
@@ -178,7 +181,7 @@ export default function Home() {
               <div className="flex items-center justify-between gap-3">
                 <p className="display text-[20px]">{PLAN_LABEL[plan]}</p>
                 <Pill>
-                  <b className="tnum font-mono">{Object.keys(runs).length}</b> in Autopilot
+                  <b className="tnum font-mono">{activeRuns}</b> in Autopilot
                 </Pill>
               </div>
               <p className="mt-1.5 text-[13.5px] text-ink-2">{PLAN_LINE[plan]}</p>

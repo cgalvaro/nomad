@@ -60,7 +60,9 @@ export default function Onboarding() {
   const router = useRouter();
   const { startPersona, startCustom, log } = useApp();
   const [step, setStep] = useState(-1);
-  const [pass, setPass] = useState(0);
+  const [pass, setPass] = useState(-1);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const touch = (k: string) => setTouched((t) => ({ ...t, [k]: true }));
   const [dest, setDest] = useState("madrid");
   const [purpose, setPurpose] = useState<Purpose>("study");
   const [institution, setInstitution] = useState("");
@@ -69,6 +71,18 @@ export default function Onboarding() {
   const [duration, setDuration] = useState("1 academic year");
   const [name, setName] = useState("");
   const d = getDestination(dest);
+  const today = new Date().toISOString().slice(0, 10);
+  const maxArrival = `${new Date().getFullYear() + 2}-12-31`;
+  const errors: Record<string, string> = {};
+  if (name.trim().length < 2 || !/\S+\s+\S+/.test(name.trim())) errors.name = name.trim() ? "Enter your first and last name." : "Name is required.";
+  if (pass < 0) errors.pass = "Choose your passport country.";
+  if (!dest) errors.dest = "Choose a destination.";
+  if (!purpose) errors.purpose = "Choose a reason.";
+  if (!arrival) errors.arrival = "Arrival date is required.";
+  else if (arrival < today || arrival > maxArrival) errors.arrival = arrival < today ? "Arrival can't be in the past." : "Choose a date within the next two years.";
+  const stepFields: string[][] = [["name", "pass"], ["dest"], ["purpose", "arrival"]];
+  const stepValid = (i: number) => stepFields[i].every((k) => !errors[k]);
+  const show = (k: string) => (touched[k] ? errors[k] : undefined);
   const steps = ["About you", "Destination", "Purpose & dates"];
 
   // Madrid first, then the rest in content order.
@@ -80,9 +94,10 @@ export default function Onboarding() {
   }, []);
 
   function finish() {
+    if (Object.keys(errors).length) return;
     const n = PASSPORTS[pass];
     startCustom({
-      name: name.trim() || "Guest",
+      name: name.trim(),
       nationality: n.value,
       nationalityLabel: n.label,
       passport: `${n.label} passport`,
@@ -205,8 +220,9 @@ export default function Onboarding() {
         {step === 0 && (
           <>
             <label className="block">
-              <span className="eyebrow">First name</span>
-              <input className={FIELD} value={name} onChange={(e) => setName(e.target.value)} placeholder="Valentina" autoComplete="given-name" />
+              <span className="eyebrow">Full name</span>
+              <input className={FIELD} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => touch("name")} placeholder="Your first and last name" autoComplete="name" aria-invalid={!!show("name")} aria-describedby={show("name") ? "err-name" : undefined} />
+              {show("name") && <span id="err-name" role="alert" className="mt-1.5 block text-[12.5px] text-stamp">{show("name")}</span>}
             </label>
             <fieldset>
               <legend className="eyebrow mb-2">Country of passport</legend>
@@ -215,7 +231,7 @@ export default function Onboarding() {
                   <button
                     key={n.country}
                     type="button"
-                    onClick={() => setPass(i)}
+                    onClick={() => { setPass(i); touch("pass"); }}
                     aria-pressed={pass === i}
                     className={`rounded-[10px] border px-3 py-2.5 text-left text-[13.5px] font-medium transition ${
                       pass === i ? "border-accent bg-accent-soft text-ink shadow-[0_0_0_1px_var(--accent)]" : "border-line-2 bg-card text-ink-2 hover:bg-hover hover:text-ink"
@@ -225,9 +241,15 @@ export default function Onboarding() {
                   </button>
                 ))}
               </div>
-              <p className="mt-2.5 text-[12.5px] text-muted">
-                {PASSPORTS[pass].value === "eu" ? "EU / EEA passport: no visa, a registration instead of a residence card." : "Non-EU passport: includes the visa and residence-card procedures."}
-              </p>
+              {show("pass") ? (
+                <p role="alert" className="mt-2.5 text-[12.5px] text-stamp">{show("pass")}</p>
+              ) : (
+                pass >= 0 && (
+                  <p className="mt-2.5 text-[12.5px] text-muted">
+                    {PASSPORTS[pass].value === "eu" ? "EU / EEA passport: no visa, a registration instead of a residence card." : "Non-EU passport: includes the visa and residence-card procedures."}
+                  </p>
+                )
+              )}
             </fieldset>
           </>
         )}
@@ -282,7 +304,8 @@ export default function Onboarding() {
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="eyebrow">Arrival</span>
-                <input type="date" className={FIELD} value={arrival} onChange={(e) => setArrival(e.target.value)} />
+                <input type="date" className={FIELD} value={arrival} min={today} max={maxArrival} onChange={(e) => setArrival(e.target.value)} onBlur={() => touch("arrival")} aria-invalid={!!show("arrival")} />
+                {show("arrival") && <span role="alert" className="mt-1.5 block text-[12.5px] text-stamp">{show("arrival")}</span>}
               </label>
               <label className="block">
                 <span className="eyebrow">Duration</span>
@@ -299,7 +322,18 @@ export default function Onboarding() {
         )}
       </div>
 
-      <button className="btn-primary mt-8 w-full !py-3.5 text-[15px]" onClick={() => (step < 2 ? setStep(step + 1) : finish())}>
+      <button
+        className="btn-primary mt-8 w-full !py-3.5 text-[15px] disabled:cursor-not-allowed disabled:opacity-40"
+        disabled={!stepValid(step)}
+        onClick={() => {
+          if (!stepValid(step)) {
+            stepFields[step].forEach(touch);
+            return;
+          }
+          if (step < 2) setStep(step + 1);
+          else finish();
+        }}
+      >
         {step < 2 ? "Continue" : "Generate my plan"} <ArrowRight size={16} />
       </button>
     </main>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { B2B_KEYS, eur, useStore } from "@/lib/b2b";
 import PublicHeader from "@/components/b2b/PublicHeader";
+import { Note } from "@/components/ui";
 
 const COMPANY = "Tallo Systems, S.L.";
 const PRICE_CENTS = 3999; // EUR 39.99 per foreign employee per quarter
@@ -116,10 +117,15 @@ export default function Employer() {
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    if (ready && stored === null) update(() => seed());
+    if (ready && (stored === null || !Array.isArray(stored))) update(() => seed());
   }, [ready, stored, update]);
 
-  const emps = useMemo(() => stored ?? [], [stored]);
+  // Clear the add-form error as soon as the required fields are valid.
+  useEffect(() => {
+    if (err && form.name.trim() && form.role.trim() && form.nationality.trim()) setErr("");
+  }, [err, form.name, form.role, form.nationality]);
+
+  const emps = useMemo(() => (Array.isArray(stored) ? stored : []), [stored]);
   const n = emps.length;
   const quarter = (n * PRICE_CENTS) / 100;
   const selected = emps.find((x) => x.id === open) ?? null;
@@ -177,30 +183,30 @@ export default function Employer() {
   return (
     <div className="min-h-dvh bg-paper">
       <PublicHeader current="employer" />
-      <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 lg:px-8 lg:py-12">
+      <main className="mx-auto w-full min-w-0 max-w-6xl space-y-10 px-4 py-8 lg:px-8 lg:py-12">
         <section className="space-y-3">
           <p className="eyebrow">Employer workspace</p>
           <h1 className="display text-[34px] lg:text-[48px]">Hiring abroad is slow, risky and expensive.</h1>
           <p className="max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
             Permits, renewals and deadlines for every foreign employee, in one table. Nomad prepares the file; HR signs. Nothing is submitted without your approval.
           </p>
-          <p className="rounded-lg border border-dashed border-stamp/40 bg-stamp-soft px-3.5 py-2.5 font-mono text-[11.5px] leading-relaxed text-stamp">
+          <Note className="max-w-[72ch]">
             <b>Demo data.</b> {COMPANY} and its employees are fictional. Employees you add are saved in this browser only.
-          </p>
+          </Note>
         </section>
 
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <h2 className="eyebrow">{COMPANY} · Madrid</h2>
-            <p className="font-mono text-[11.5px] tabular-nums text-ink-3">
+            <p className="text-[12.5px] tabular-nums text-ink-3">
               {n} foreign employees · {highCount} at risk
             </p>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-line bg-card">
-            <table className="w-full min-w-[860px] text-left text-[13.5px]">
+          <div className="fade-x rounded-xl border border-line bg-card"><div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-[13.5px]">
               <thead className="border-b border-line text-ink-3">
                 <tr>
-                  {["Employee", "Role", "Permit", "Stage", "Next deadline", "Renewal", "Risk"].map((h) => (
+                  {["Employee", "Permit", "Stage", "Next deadline", "Renewal", "Risk"].map((h) => (
                     <th key={h} className={th}>{h}</th>
                   ))}
                 </tr>
@@ -212,9 +218,8 @@ export default function Employer() {
                     <tr key={x.id} className="cursor-pointer hover:bg-paper-2" onClick={() => setOpen(x.id)}>
                       <td className="px-4 py-2.5">
                         <button className="text-left font-medium hover:text-accent" onClick={() => setOpen(x.id)}>{x.name}</button>
-                        <span className="block text-[12px] text-ink-3">{x.nationality}</span>
+                        <span className="block text-[12px] text-ink-3">{x.role} · {x.nationality}</span>
                       </td>
-                      <td className="px-4 py-2.5 text-ink-2">{x.role}</td>
                       <td className="px-4 py-2.5 text-ink-2">{p.label}</td>
                       <td className="px-4 py-2.5 text-ink-2">{p.steps[Math.min(x.stage, p.steps.length - 1)].label}</td>
                       <td className="whitespace-nowrap px-4 py-2.5 font-mono tabular-nums text-ink-2">{fmt(x.nextDate)}</td>
@@ -227,16 +232,16 @@ export default function Employer() {
                 })}
                 {ready && n === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-6 text-center text-ink-3">No employees yet. Add one below.</td>
+                    <td colSpan={6} className="px-4 py-6 text-center text-ink-3">No employees yet. Add one below.</td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div>
-          <p className="mt-2 font-mono text-[11px] text-ink-3">Select a row to see the permit timeline.</p>
+          </div></div>
+          <p className="mt-2 text-[12px] text-ink-3">Select a row to see the permit timeline.</p>
         </section>
 
-        <section className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
             <h2 className="eyebrow mb-3">Add an employee</h2>
             <form onSubmit={add} className="card grid gap-3 p-4 sm:grid-cols-2">
@@ -269,9 +274,9 @@ export default function Employer() {
           <div>
             <h2 className="eyebrow mb-3">Billing</h2>
             <div className="card space-y-3 p-4">
-              <p className="font-mono text-[20px] font-medium tabular-nums tracking-tight">{n} {n === 1 ? "employee" : "employees"} × €39.99 = {eur(quarter)} / quarter</p>
+              <p className="fig text-[20px] leading-snug">{n} {n === 1 ? "employee" : "employees"} × €39.99 = {eur(quarter)} / quarter</p>
               <p className="text-[13.5px] leading-relaxed text-ink-2">€39.99 per foreign employee per quarter. Includes permit preparation, renewals and deadline tracking. Cancel anytime.</p>
-              <p className="font-mono text-[11px] text-ink-3">Updates as you add or remove employees. Demo: no invoice is issued.</p>
+              <p className="text-[12px] text-ink-3">Updates as you add or remove employees. Demo: no invoice is issued.</p>
             </div>
           </div>
         </section>

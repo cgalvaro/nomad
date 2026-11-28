@@ -50,7 +50,20 @@ export function estimateDue(arrivalIso: string, rule?: { days: number; workingDa
     const wd = d.getDay();
     if (!rule.workingDays || (wd !== 0 && wd !== 6)) left--;
   }
-  return d.toISOString().slice(0, 10);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Keep document lines meant for the user's nationality: "Non-EU: x" only for non-EU, "EU: x" only for EU; prefix stripped. */
+export function documentsFor(docs: string[], nationality: Nationality): string[] {
+  return docs.flatMap((line) => {
+    const m = /^(non-eu|eu)\s*:\s*/i.exec(line);
+    if (!m) return [line];
+    const wanted = m[1].toLowerCase() === "eu" ? "eu" : "non-eu";
+    if (wanted !== nationality) return [];
+    const rest = line.slice(m[0].length);
+    return [rest.charAt(0).toUpperCase() + rest.slice(1)];
+  });
 }
 
 export function getDestination(id: string): Destination {
@@ -65,7 +78,7 @@ export function buildChecklist(destinationId: string, nationality: Nationality, 
   );
   const ids = new Set(applicable.map((t) => t.id));
   // Drop dependencies that don't apply to this profile (e.g. "visa" for EU citizens).
-  const cleaned = applicable.map((t) => ({ ...t, dependsOn: t.dependsOn.filter((d) => ids.has(d)) }));
+  const cleaned = applicable.map((t) => ({ ...t, dependsOn: t.dependsOn.filter((d) => ids.has(d)), documentsNeeded: documentsFor(t.documentsNeeded, nationality) }));
   const phaseRank = { before: 0, arrival: 1, settle: 2, return: 3 } as const;
   const sorted = [...cleaned].sort((a, b) => phaseRank[a.phase] - phaseRank[b.phase] || a.order - b.order);
   // Topological pass (stable): a task is placed only after its dependencies.

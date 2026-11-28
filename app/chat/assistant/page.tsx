@@ -144,12 +144,13 @@ function Assistant() {
           <ArrowLeft size={16} />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[18px] font-semibold leading-none tracking-[-0.03em] text-ink">Assistant</p>
+          <h1 className="font-display text-[18px] font-semibold leading-none tracking-[-0.03em] text-ink">Assistant</h1>
           <p className="mt-1 truncate font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">Official sources · {dest.city}</p>
         </div>
         {offline && (
           <span className="chip border-stamp/30 bg-stamp-soft text-stamp" title="Answers come from the checked knowledge base without the AI model">
-            <WifiOff size={11} /> Offline mode
+            <WifiOff size={11} /> <span className="hidden sm:inline">Offline mode · answers from verified content</span>
+            <span className="sm:hidden">Offline mode</span>
           </span>
         )}
         {assistant.length > 0 && (
@@ -162,8 +163,7 @@ function Assistant() {
       <div className="flex-1 space-y-7 px-4 pt-6 sm:px-5">
         {assistant.length === 0 && (
           <section className="rise">
-            <p className="eyebrow">Hi {profile.name.split(" ")[0]}</p>
-            <h1 className="display mt-2 text-[30px] sm:text-[36px]">Ask about your move.</h1>
+            <p className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Hi {profile.name.split(" ")[0]}, ask about your move.</p>
             <p className="mt-2.5 max-w-[56ch] text-[14.5px] leading-relaxed text-ink-2">
               Answers come only from official pages the Nomad team has checked, each with its source and the date it was last verified. When there is no verified source, the assistant says so.
             </p>
@@ -202,8 +202,8 @@ function Assistant() {
                 <span className="eyebrow !text-ink">Nomad</span>
                 {m.covered === false && <span className="chip border-stamp/30 bg-stamp-soft text-stamp">No verified source</span>}
                 {m.offline && (
-                  <span className="chip border-line bg-sunk text-muted">
-                    <WifiOff size={10} /> Offline mode
+                  <span className="text-faint" title="Offline mode · answers from verified content" aria-label="Offline mode">
+                    <WifiOff size={11} />
                   </span>
                 )}
               </div>

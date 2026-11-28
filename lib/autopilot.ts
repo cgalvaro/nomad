@@ -34,6 +34,7 @@ export interface ChosenSlot {
   office: string;
 }
 export type FeeStatus = "to_pay" | "prepared" | "paid";
+export type FeeVia = "self" | "nomad";
 export interface ExpertState {
   name: string;
   role: string;
@@ -53,6 +54,8 @@ export interface AutopilotRun {
   fields: Record<string, RunField>;
   slot: ChosenSlot | null;
   feeStatus: FeeStatus;
+  /** How the user settled the fee (only set when feeStatus is "paid"). */
+  feeVia?: FeeVia;
   /** First Class plan: an expert must approve before the user can sign. */
   needsExpert: boolean;
   expert?: ExpertState;
@@ -88,6 +91,35 @@ export interface FieldDef {
   placeholder?: string;
   type?: "text" | "date" | "email" | "tel";
 }
+
+const isoToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** Sensible bounds for date inputs (birth: 1900 to today; others: 2000 to ten years ahead). */
+export function dateBounds(d: Pick<FieldDef, "key" | "type">): { min: string; max: string } | null {
+  if (d.type !== "date") return null;
+  if (d.key === "dob") return { min: "1900-01-01", max: isoToday() };
+  const y = new Date().getFullYear() + 10;
+  return { min: "2000-01-01", max: `${y}-12-31` };
+}
+/** Inline validation message for a field value, or null when fine. */
+export function fieldError(d: FieldDef, value: string | undefined): string | null {
+  const v = (value ?? "").trim();
+  if (!v) return null;
+  if (d.type === "date") {
+    const b = dateBounds(d)!;
+    if (!/^d{4}-d{2}-d{2}$/.test(v) || Number.isNaN(Date.parse(v + "T12:00:00"))) return "Enter a valid date.";
+    if (v < b.min || v > b.max) return d.key === "dob" ? "Enter a birth date between 1900 and today." : `Enter a date between ${b.min.slice(0, 4)} and ${b.max.slice(0, 4)}.`;
+  }
+  if (d.type === "email" && !/^[^s@]+@[^s@]+.[^s@]+$/.test(v)) return "Enter a valid email address.";
+  return null;
+}
+
+export interface Place {
+  city: string;
+  country: string;
+}
 export interface DocDef {
   label: string;
   test: (walletName: string) => boolean;
@@ -120,7 +152,7 @@ const f = {
   phone: { key: "phone", label: "Phone", required: true, type: "tel" as const, fromProfile: (p: UserProfile) => p.phone },
   dob: { key: "dob", label: "Date of birth", required: true, type: "date" as const, hint: "As in your passport" },
   birthplace: { key: "birthplace", label: "Place and country of birth", required: true, placeholder: "City, Country" },
-  street: { key: "street", label: "Street address in Madrid", required: true, placeholder: "Street, number, floor, postcode", hint: "Your profile only has the neighbourhood" },
+  street: { key: "street", label: "Street address in {city}", required: true, placeholder: "Street, number, floor, postcode", hint: "Your profile only has the neighbourhood" },
   area: {
     key: "area",
     label: "Housing and neighbourhood",
@@ -128,7 +160,7 @@ const f = {
     fromProfile: (p: UserProfile) => [p.accommodation, p.neighbourhood].filter(Boolean).join(" · ") || undefined,
   },
   institution: { key: "institution", label: "Institution", required: true, fromProfile: (p: UserProfile) => p.institution },
-  arrival: { key: "arrival", label: "Arrival date in Spain", required: true, type: "date" as const, fromProfile: (p: UserProfile) => p.arrivalDate },
+  arrival: { key: "arrival", label: "Arrival date in {country}", required: true, type: "date" as const, fromProfile: (p: UserProfile) => p.arrivalDate },
   duration: { key: "duration", label: "Planned stay", required: false, fromProfile: (p: UserProfile) => p.duration },
   nie: { key: "nie", label: "NIE (if you already have one)", required: false, placeholder: "X1234567L" },
 } satisfies Record<string, FieldDef>;
@@ -290,7 +322,18 @@ const playbooks: Record<string, Playbook> = {
 type TaskLike = Partial<Pick<Task, "id" | "title" | "documentsNeeded" | "officialSourceName" | "officialSourceUrl" | "cost">>;
 
 /** Playbook for a task. Falls back to a generic one so any `doneForYouAvailable` task works. */
-export function getPlaybook(taskId: string, task?: TaskLike): Playbook {
+export function getPlaybook(taskId: string, task?: TaskLike, place: Place = { city: "Madrid", country: "Spain" }): Playbook {
+  const pb = rawPlaybook(taskId, task);
+  const loc = (t: string) => t.replace("{city}", place.city).replace("{country}", place.country);
+  return { ...pb, fields: pb.fields.map((d) => ({ ...d, label: loc(d.label) })) };
+}
+
+/** True when the procedure has a fee the user has to settle before signing. */
+export function feeRequired(pb: Playbook): boolean {
+  return !!pb.fee.code && pb.fee.code !== "Free";
+}
+
+function rawPlaybook(taskId: string, task?: TaskLike): Playbook {
   const known = playbooks[taskId];
   if (known) return known;
   const needed = task?.documentsNeeded ?? [];
@@ -341,7 +384,10 @@ export interface Blocker {
 
 export function runBlockers(run: AutopilotRun, pb: Playbook, docs: string[], checklist: Pick<Task, "documentsNeeded">[]): Blocker[] {
   const out: Blocker[] = [];
-  for (const d of pb.fields) if (d.required && !run.fields[d.key]?.value?.trim()) out.push({ kind: "field", key: d.key, label: d.label });
+  for (const d of pb.fields) {
+    if (d.required && !run.fields[d.key]?.value?.trim()) out.push({ kind: "field", key: d.key, label: d.label });
+    else if (fieldError(d, run.fields[d.key]?.value)) out.push({ kind: "field", key: d.key, label: `${d.label}: ${fieldError(d, run.fields[d.key]?.value)}` });
+  }
   for (const d of pb.docs) if (!docState(d, docs, checklist).ready) out.push({ kind: "document", label: d.label });
   if (pb.appointment && !run.slot) out.push({ kind: "slot", label: "Pick an appointment slot" });
   if (run.expert?.decision === "changes") out.push({ kind: "expert", label: `Expert asked for changes${run.expert.note ? `: ${run.expert.note}` : ""}` });

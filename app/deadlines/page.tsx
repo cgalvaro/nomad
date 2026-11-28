@@ -63,24 +63,24 @@ export default function Deadlines() {
       />
       <div className="space-y-5 px-4 sm:px-5 lg:max-w-3xl">
         <ol className="card divide-y divide-line overflow-hidden">
-          <li className="flex items-center gap-4 bg-bg-2 px-4 py-3.5">
-            <span className="tnum w-[104px] shrink-0 font-mono text-[12.5px] font-medium text-ink">{formatDate(profile.arrivalDate)}</span>
+          <li className="flex flex-col gap-0.5 bg-bg-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4">
+            <span className="tnum shrink-0 font-mono text-[12.5px] font-medium text-ink sm:w-[104px]">{formatDate(profile.arrivalDate)}</span>
             <span className="text-[14.5px] font-semibold text-ink">Arrival in {dest.city}</span>
           </li>
           {withDates.map(({ t, due }) => {
             const st = statusOf(statuses, t.id);
             return (
               <li key={t.id}>
-                <Link href={`/tasks/${t.id}`} className="flex items-start gap-4 px-4 py-3.5 transition hover:bg-hover">
-                  <span className={`tnum w-[104px] shrink-0 pt-px font-mono text-[12.5px] font-medium ${st === "completed" ? "text-faint line-through" : "text-stamp"}`}>
+                <Link href={`/tasks/${t.id}`} className="flex flex-col gap-1 px-4 py-3.5 transition hover:bg-hover sm:flex-row sm:items-start sm:gap-4">
+                  <span className={`tnum shrink-0 font-mono text-[12.5px] font-medium sm:w-[104px] sm:pt-px ${st === "completed" ? "text-muted line-through" : "text-stamp"}`}>
                     {due ? `≈ ${formatDate(due)}` : phaseLabel[t.phase]}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-semibold text-ink">{t.title}</span>
-                    <span className="block text-[12.5px] text-muted">{t.deadline}</span>
-                    {t.verificationStatus === "todo" && <span className="mt-0.5 block font-mono text-[11px] text-stamp">Confirm the rule on the official page</span>}
+                    <span className="block text-[13px] text-muted">{t.deadline}</span>
+                    {t.verificationStatus === "todo" && <span className="mt-0.5 block text-[12px] text-stamp">Confirm the rule on the official page</span>}
                   </span>
-                  <StatusBadge status={st} />
+                  <span className="self-start sm:self-auto"><StatusBadge status={st} /></span>
                 </Link>
               </li>
             );
@@ -91,7 +91,7 @@ export default function Deadlines() {
         <button className="btn-primary w-full sm:w-auto" onClick={download}>
           <CalendarPlus size={16} /> Add to my calendar (.ics)
         </button>
-        <p className="font-mono text-[11px] text-muted">Includes a reminder 2 days before each date.</p>
+        <p className="text-[12.5px] text-muted">Includes a reminder 2 days before each date.</p>
       </div>
     </main>
   );

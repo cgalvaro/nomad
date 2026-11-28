@@ -40,7 +40,7 @@ export default function MentorProfile({ params }: { params: Promise<{ id: string
         ? p
         : {
             ...p,
-            [threadId]: { id: threadId, mentorId: mentor.id, unread: 0, updated: now, messages: [{ from: "me", text: v, ts: now }], pending: scheduleReply(v, mentor.id, 4000) },
+            [threadId]: { id: threadId, mentorId: mentor.id, unread: 0, updated: now, messages: [{ from: "me", text: v, ts: now }], pending: scheduleReply(v, mentor.id, 4000, true) },
           },
     );
     log("mentor_request", { mentor: mentor.id, plan });
@@ -55,7 +55,7 @@ export default function MentorProfile({ params }: { params: Promise<{ id: string
           {reasons.length > 0 && (
             <div className="rounded-xl border border-accent/25 bg-accent-soft px-4 py-3">
               <p className="eyebrow !text-accent">Why this match</p>
-              <p className="mt-1 font-mono text-[12.5px] text-accent">{reasons.join(" · ")}</p>
+              <p className="mt-1 text-[13px] text-accent">{reasons.join(" · ")}</p>
             </div>
           )}
           <p className="text-[15px] leading-relaxed text-ink-2">{mentor.bio}</p>
@@ -125,7 +125,7 @@ export default function MentorProfile({ params }: { params: Promise<{ id: string
                   <Link href="/plans" className="font-semibold text-accent">See plans</Link>
                 </p>
               )}
-              <p className="font-mono text-[10.5px] text-ink-3">Demo: {firstName(mentor)} is fictional; the reply is scripted.</p>
+              <p className="text-[12px] text-ink-3">Demo: {firstName(mentor)} is fictional; the reply is scripted.</p>
             </>
           )}
         </aside>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { FieldDef, RunField } from "@/lib/autopilot";
+import { dateBounds, fieldError, type FieldDef, type RunField } from "@/lib/autopilot";
 
 /** Pre-filled form as a clean review table: field, value, source. */
 export default function FormReview({
@@ -22,7 +22,9 @@ export default function FormReview({
         const v = values[d.key];
         const empty = !v?.value?.trim();
         const missing = empty && d.required;
-        const open = editable && (editing === d.key || empty);
+        const err = fieldError(d, v?.value);
+        const bounds = dateBounds(d);
+        const open = editable && (editing === d.key || empty || !!err);
         return (
           <li key={d.key} className="grid gap-1 px-4 py-3 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
             <label htmlFor={`f-${d.key}`} className="text-[12.5px] text-ink-3">
@@ -38,13 +40,18 @@ export default function FormReview({
                   placeholder={d.placeholder ?? (d.required ? "Required" : "Optional")}
                   onChange={(e) => onChange?.(d.key, e.target.value)}
                   onBlur={() => setEditing(null)}
+                  min={bounds?.min}
+                  max={bounds?.max}
+                  aria-invalid={!!err}
+                  aria-describedby={err ? `e-${d.key}` : undefined}
                   autoFocus={editing === d.key}
-                  className={`w-full rounded-lg border bg-card px-3 py-2 text-[14px] outline-none focus-visible:border-accent ${missing ? "border-stamp/50" : "border-line"}`}
+                  className={`w-full rounded-lg border bg-card px-3 py-2 text-[14px] outline-none focus-visible:border-accent ${missing || err ? "border-stamp/50" : "border-line"}`}
                 />
               ) : (
                 <p className="truncate text-[14px] font-semibold text-ink">{v?.value}</p>
               )}
-              {open && d.hint && <p className="mt-1 text-[11.5px] text-ink-3">{d.hint}</p>}
+              {err && <p id={`e-${d.key}`} role="alert" className="mt-1 text-[12px] text-stamp">{err}</p>}
+              {open && !err && d.hint && <p className="mt-1 text-[11.5px] text-ink-3">{d.hint}</p>}
             </div>
             <div className="flex items-center gap-3 sm:justify-end">
               {!empty && <span className="font-mono text-[10.5px] text-ink-3">{v.source === "profile" ? "From your profile" : "You entered"}</span>}

@@ -26,7 +26,7 @@ function Row({ k, v, tone }: { k: string; v: React.ReactNode; tone?: "ok" | "war
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3 text-[14px]">
       <span className="text-muted">{k}</span>
-      <span className={`min-w-0 truncate text-right font-medium ${tone === "ok" ? "text-ok" : tone === "warn" ? "text-stamp" : "text-ink"}`}>{v}</span>
+      <span className={`min-w-0 truncate text-right font-medium ${tone === "ok" ? "text-ink" : tone === "warn" ? "text-stamp" : "text-ink"}`}>{v}</span>
     </div>
   );
 }
@@ -200,7 +200,7 @@ export default function Profile() {
                     aria-pressed={active}
                     className={`rounded-xl border p-3 text-left transition ${active ? "border-accent bg-accent-soft" : "border-line bg-card hover:border-line-2 hover:bg-hover"}`}
                   >
-                    <span className="block font-mono text-[10.5px] tracking-[0.06em] text-muted">
+                    <span className="block font-mono text-[11px] tracking-[0.06em] text-muted">
                       {p.nationalityLabel.slice(0, 3).toUpperCase()} → {cityCode[pd.id]}
                     </span>
                     <span className="mt-1 block text-[14px] font-semibold text-ink">{p.name.split(" ")[0]}</span>

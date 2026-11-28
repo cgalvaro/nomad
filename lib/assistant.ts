@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { buildChecklist, getDestination, knowledgeBase } from "./content";
+import { buildChecklist, documentsFor, getDestination, knowledgeBase } from "./content";
 import type { Nationality, Purpose, Task } from "./types";
 
 export const NO_SOURCE = "I don't have a verified official source for this yet.";
@@ -83,56 +83,111 @@ export function offlineAnswer(req: AssistantRequest): AssistantResponse {
       offline: true,
     };
   }
-  // Synonyms: user wording (incl. Spanish local names) -> task ids that must score highly.
-  const SYNONYMS: [RegExp, string[]][] = [
-    [/\b(nie|n\.i\.e)\b/, ["tie", "eu-registration"]],
-    [/\b(tie|residence card|residency card|tarjeta de identidad|ex-?17|fingerprint)/, ["tie"]],
-    [/(padr[oó]n|empadron|proof of address|register (my |an )?address)/, ["empadronamiento"]],
-    [/(work permit|work authori[sz]ation|job offer|first job|modificaci[oó]n|switch to work|study to work)/, ["study-to-work"]],
-    [/(social security|seguridad social|afiliaci[oó]n|\bnss\b)/, ["social-security"]],
-    [/(apostille|legali[sz]|sworn translation)/, ["legalisation"]],
-    [/(criminal|police record|antecedentes)/, ["criminal-record"]],
-    [/(visa|visado)/, ["student-visa"]],
-    [/(renew|renewal|pr[oó]rroga|extend (my )?stay)/, ["stay-renewal"]],
-    [/(ex-?18|eu citizen|eu registration|registro de ciudadano)/, ["eu-registration"]],
-    [/(abono|metro pass|bus pass|crtm|transport)/, ["transport"]],
-    [/(part-?time|work while|working while|30 ?h|trabajar)/, ["student-work"]],
-    [/(deregister|baja|leaving spain|move out)/, ["padron-baja"]],
-    [/(bank|iban|cuenta)/, ["bank"]],
-    [/(sim|phone number|mobile)/, ["phone"]],
+  // Phrase -> task ids, with a weight: specific phrases beat generic words.
+  const SYNONYMS: [RegExp, string[], number][] = [
+    [/\b(nie|n\.i\.e)\b/, ["tie", "eu-registration"], 20],
+    [/\b(tie|residence card|residency card|tarjeta de identidad|ex-?17|fingerprint)/, ["tie"], 20],
+    [/(padr[oó]n|empadron|proof of address|register (my |an )?address)/, ["empadronamiento"], 20],
+    // study -> work switch
+    [/(after (my |the |i finish )?(studies|study|master|masters|master's|degree|graduat)|switch|modificaci[oó]n|ex-?26|hoja 58|sheet 58|first job|study to work|student to work|change (my )?(stay|status))/, ["study-to-work"], 40],
+    [/(work permit|work authori[sz]ation|residence and work|job offer|job-seeker|look(ing)? for (a )?job)/, ["study-to-work"], 25],
+    // working during studies
+    [/(while (i )?(am |i'm )?(studying|study|a student|in (my )?(master|degree|studies))|during (my )?(studies|master|degree)|part-?time|30 ?h|student work|work as a student|working as a student|trabajar|work while|working while)/, ["student-work"], 40],
+    [/(social security|seguridad social|afiliaci[oó]n|\bnss\b)/, ["social-security"], 20],
+    [/(apostille|legali[sz]|sworn translation)/, ["legalisation"], 20],
+    [/(criminal|police record|antecedentes)/, ["criminal-record"], 20],
+    [/(visa|visado)/, ["student-visa"], 20],
+    [/(renew|renewal|pr[oó]rroga|extend (my )?stay)/, ["stay-renewal"], 20],
+    [/(ex-?18|eu citizen|eu registration|registro de ciudadano)/, ["eu-registration"], 20],
+    [/(abono|metro pass|bus pass|crtm|transport)/, ["transport"], 20],
+    [/(deregister|baja|leaving spain|move out)/, ["padron-baja"], 20],
+    [/(bank|iban|cuenta)/, ["bank"], 20],
+    [/(\bsim\b|phone number|mobile)/, ["phone"], 20],
   ];
-  const boosted = new Set<string>();
-  for (const [re, ids] of SYNONYMS) if (re.test(q)) ids.forEach((id) => boosted.add(id));
-  const words = q.split(/[^a-zà-ÿ0-9]+/).filter((w) => w.length > 3);
-  const scored = tasks
-    .map((t) => {
-      const hay = `${t.title} ${t.localName ?? ""} ${t.category} ${t.description}`.toLowerCase();
-      let s = boosted.has(t.id) ? 20 : 0;
-      for (const w of words) if (hay.includes(w)) s += hay.indexOf(w) < t.title.length + (t.localName?.length ?? 0) + 20 ? 3 : 1;
-      if (/(scam|fraud|deposit|estafa)/.test(q) && t.category === "Accommodation") s += 5;
-      if (/(insurance|health)/.test(q) && t.category === "Insurance") s += 4;
-      if (/(register|registration|address|anagrafe|anmeldung)/.test(q) && t.category === "Registration" && t.phase !== "return") s += 4;
-      if (/(leave|leaving|go back|return)/.test(q) && t.phase === "return") s += 4;
-      return { t, s };
-    })
-    .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s);
-  const top = scored[0]?.t;
+  // Tasks of the destination that fit the user's nationality but not their purpose (e.g. the study-to-work switch for a student).
+  const taskIds = new Set(tasks.map((t) => t.id));
+  const extraTasks: Task[] = dest.tasks
+    .filter((t) => !taskIds.has(t.id) && (t.appliesTo.nationality === "any" || t.appliesTo.nationality === req.nationality))
+    .map((t) => ({ ...t, dependsOn: t.dependsOn.filter((d) => taskIds.has(d)), documentsNeeded: documentsFor(t.documentsNeeded, req.nationality) }));
+  const extraIds = new Set(extraTasks.map((t) => t.id));
+  const pool = [...tasks, ...extraTasks];
+
+  function rank(text: string) {
+    const boosted = new Map<string, number>();
+    for (const [re, ids, w] of SYNONYMS) if (re.test(text)) ids.forEach((id) => boosted.set(id, (boosted.get(id) ?? 0) + w));
+    const words = text.split(/[^a-zà-ÿ0-9]+/).filter((w) => w.length > 3);
+    return pool
+      .map((t) => {
+        const hay = `${t.title} ${t.localName ?? ""} ${t.category} ${t.description}`.toLowerCase();
+        let s = boosted.get(t.id) ?? 0;
+        // Other-purpose tasks only count when the wording clearly points at them.
+        if (extraIds.has(t.id) && s === 0) return { t, s: 0 };
+        for (const w of words) if (hay.includes(w)) s += hay.indexOf(w) < t.title.length + (t.localName?.length ?? 0) + 20 ? 3 : 1;
+        if (/(scam|fraud|deposit|estafa)/.test(text) && t.category === "Accommodation") s += 5;
+        if (/(insurance|health)/.test(text) && t.category === "Insurance") s += 4;
+        if (/(register|registration|address|anagrafe|anmeldung)/.test(text) && t.category === "Registration" && t.phase !== "return") s += 4;
+        if (/(leave|leaving|go back|return)/.test(text) && t.phase === "return") s += 4;
+        return { t, s };
+      })
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s);
+  }
+  const q2 = q.replace(/[’]/g, "'");
+
+  // Intent: "do I need X before Y" is answered from dependsOn.
+  const dep = /\b(?:do i (?:really )?need|need to (?:do|get|have|finish|complete)|must i|should i (?:do|get|have)|have to (?:do|get|have)|is it necessary to|can i (?:do|get|skip))\b(.+?)\b(?:before|prior to|ahead of)\b(.+)/.exec(q2);
+  if (dep) {
+    const left = rank(dep[1])[0]?.t;
+    const right = rank(dep[2])[0]?.t;
+    if (left && right && left.id !== right.id) {
+      const reach = (from: Task, target: string, seen: Set<string> = new Set()): boolean =>
+        from.dependsOn.some((d) => {
+          if (d === target) return true;
+          if (seen.has(d)) return false;
+          seen.add(d);
+          const n = pool.find((x) => x.id === d);
+          return n ? reach(n, target, seen) : false;
+        });
+      let answer: string;
+      if (reach(right, left.id)) {
+        answer = `Yes. ${right.title} depends on ${left.title} in ${dest.city}, so do ${left.title} first.${left.deadline ? ` Deadline for ${left.title}: ${left.deadline}.` : ""}`;
+        if (right.id === "tie") answer += " The police page lists only the EX-17 and the fee payment, but the empadronamiento certificate is often requested, so don't book the TIE appointment without it.";
+      } else if (reach(left, right.id)) {
+        answer = `No, it's the other way round: ${left.title} depends on ${right.title}, so ${right.title} comes first.`;
+      } else {
+        answer = `No. In the verified content ${right.title} does not depend on ${left.title}, so you don't have to do ${left.title} first.`;
+      }
+      const missing = [left.id, right.id].filter((id) => !done(id) && taskIds.has(id));
+      if (missing.length) answer += "\n\nI've marked what's missing in your checklist.";
+      return {
+        answer,
+        covered: left.verificationStatus === "verified" && right.verificationStatus === "verified",
+        sources: sourcesFor([right.id, left.id], pool),
+        missingTaskIds: missing,
+        suggestAdvisor: false,
+        offline: true,
+      };
+    }
+  }
+
+  const top = rank(q2)[0]?.t;
   if (!top)
     return { answer: `${NO_SOURCE} I can connect you with an advisor or the international office.`, covered: false, sources: [], missingTaskIds: [], suggestAdvisor: true, offline: true };
-  const needs = top.dependsOn.map((d) => tasks.find((t) => t.id === d)?.title).filter(Boolean);
-  const missing = [top.id, ...top.dependsOn].filter((id) => req.statuses?.[id] !== "completed");
+  const afterStudies = extraIds.has(top.id);
+  const needs = top.dependsOn.map((d) => pool.find((t) => t.id === d)?.title).filter(Boolean);
+  const missing = afterStudies ? [] : [top.id, ...top.dependsOn].filter((id) => req.statuses?.[id] !== "completed");
   let answer = `${top.title}${top.localName ? ` (${top.localName})` : ""}. ${top.description}`;
+  if (afterStudies) answer = `${top.id === "study-to-work" ? "This applies after you finish your studies, not now." : "This is for people who are still studying."} ${answer}`;
   if (needs.length) answer += `\n\nDo this first: ${needs.join(", ")}.`;
   if (top.deadline) answer += `\nDeadline: ${top.deadline}.`;
-  answer += `\n\nYou'll need: ${top.documentsNeeded.join(" · ")}.`;
+  if (top.documentsNeeded.length) answer += `\n\nHave ready: ${top.documentsNeeded.join(" · ")}.`;
   if (top.category === "Accommodation") answer += `\n\nScam check for ${dest.city}: ${dest.housingAlert[0]}`;
   if (top.verificationStatus === "todo") answer = `${NO_SOURCE} What the app has so far:\n\n${answer}`;
   if (missing.length) answer += "\n\nI've marked what's missing in your checklist.";
   return {
     answer,
     covered: top.verificationStatus === "verified",
-    sources: sourcesFor([top.id], tasks),
+    sources: sourcesFor([top.id], pool),
     missingTaskIds: missing,
     suggestAdvisor: top.verificationStatus === "todo",
     offline: true,

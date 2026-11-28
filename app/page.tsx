@@ -73,7 +73,7 @@ export default function Landing() {
           <figure className="card overflow-hidden" aria-label="Example of an Autopilot procedure">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <span className="eyebrow">Autopilot · Madrid</span>
-              <span className="chip border-stamp/30 bg-stamp-soft text-stamp">Waiting for your OK</span>
+              <span className="chip border-accent/25 bg-accent-soft text-accent">Waiting for your OK</span>
             </div>
             <div className="p-5">
               <p className="font-display text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink">TIE: foreigner identity card</p>
@@ -86,7 +86,7 @@ export default function Landing() {
                   ["Passport, photo, empadronamiento", "documents attached"],
                 ].map(([k, v]) => (
                   <li key={k} className="flex items-center gap-3">
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ok-soft text-ok">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
                       <Check size={12} strokeWidth={3} />
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium text-ink">{k}</span>
@@ -95,7 +95,7 @@ export default function Landing() {
                 ))}
               </ul>
               <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-line bg-bg-2 p-2.5 text-[12.5px]">
-                <BadgeCheck size={16} className="shrink-0 text-ok" />
+                <BadgeCheck size={16} className="shrink-0 text-muted" />
                 <span className="min-w-0 truncate text-ink-2">Official source and last-verified date on every step</span>
               </div>
               <div className="mt-4 flex gap-2.5">
@@ -103,7 +103,7 @@ export default function Landing() {
                 <span className="btn-ghost cursor-default select-none">Not yet</span>
               </div>
             </div>
-            <figcaption className="border-t border-line bg-bg-2 px-5 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-faint">Example · demo sandbox, nothing is sent to any authority</figcaption>
+            <figcaption className="border-t border-line bg-bg-2 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Example · demo sandbox, nothing is sent to any authority</figcaption>
           </figure>
         </div>
       </section>
@@ -162,9 +162,9 @@ export default function Landing() {
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-baseline justify-between gap-3">
                       <dt className="text-[13px] text-muted">{k}</dt>
-                      <dd className="tnum font-mono text-[15px] font-medium text-ink">
+                      <dd className="fig text-[17px]">
                         {v}
-                        {!p.free && <span className="text-[11px] text-muted"> / quarter</span>}
+                        {!p.free && <span className="font-sans text-[12px] font-normal tracking-normal text-muted"> / quarter</span>}
                       </dd>
                     </div>
                   ))}
@@ -187,7 +187,7 @@ export default function Landing() {
           <Link href="/employer" className="card group block p-6">
             <p className="eyebrow">For employers</p>
             <h3 className="mt-3 font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Hire from abroad. We keep the permits in order.</h3>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">Permit, renewals and deadlines for each foreign employee. <span className="tnum font-mono text-[13px] text-ink">€39.99</span> per foreign employee per quarter.</p>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">Permit, renewals and deadlines for each foreign employee. <span className="tnum font-semibold text-ink">€39.99</span> per foreign employee per quarter.</p>
             <span className="mt-5 inline-flex items-center gap-1 text-[13.5px] font-semibold text-accent">Employer workspace <ArrowUpRight size={14} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
           </Link>
         </div>
@@ -204,7 +204,7 @@ export default function Landing() {
             </Link>
             <Link href="/expert" className="text-[13.5px] font-medium text-muted transition hover:text-ink">Expert console</Link>
           </div>
-          <p className="mt-12 text-[12px] text-faint">Nomad is a pilot. Procedures show their official source and last-verified date; anything simulated is labelled as such.</p>
+          <p className="mt-12 text-[12px] text-muted">Nomad is a pilot. Procedures show their official source and last-verified date; anything simulated is labelled as such.</p>
         </div>
       </footer>
     </div>

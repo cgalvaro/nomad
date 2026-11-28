@@ -32,23 +32,26 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
   const unlocks = unlocksOf(task, checklist);
   const n = checklist.indexOf(task) + 1;
   const run = runs[task.id];
+  const missing = needs.filter((x) => statusOf(statuses, x.id) !== "completed");
+  const blockedNow = st !== "completed" && missing.length > 0;
+  const first = missing[0];
 
   return (
     <main>
-      <Header back="/tasks" eyebrow={`Step ${String(n).padStart(2, "0")} · ${task.category}`} title={task.title} right={<StatusBadge status={st} blocked={blocked && st === "pending"} />} />
+      <Header back="/tasks" eyebrow={`Step ${String(n).padStart(2, "0")} · ${task.category}`} title={task.title} right={st === "completed" ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2"><Check size={13} strokeWidth={2.6} /> Done</span> : <StatusBadge status={st} blocked={blockedNow && st === "pending"} />} />
       {/* Mobile: one column in the order below. Desktop: content left, ticket + sources right (sticky). */}
       <div className="flex flex-col gap-5 px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-12">
         <div className="contents lg:flex lg:flex-col lg:gap-5">
-          {task.localName && <p className="order-1 -mt-3 font-mono text-[12px] text-ink-3 lg:order-none">{task.localName}</p>}
+          {task.localName && <p className="order-1 -mt-3 text-[13.5px] text-muted lg:order-none">{task.localName}</p>}
 
           {st === "completed" && (
-            <div className="order-2 flex items-center gap-3 rounded-[22px] bg-ok p-4 text-white lg:order-none">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20">
-                <Check size={18} strokeWidth={3} />
+            <div className="card order-2 flex items-center gap-3 p-4 lg:order-none">
+              <span className="grid h-8 w-8 place-items-center rounded-full border border-line-2 text-ink">
+                <Check size={16} strokeWidth={2.6} />
               </span>
               <div>
-                <p className="font-serif text-[22px] leading-tight">Done. One less thing.</p>
-                {completedOn[task.id] && <p className="font-mono text-[11px] uppercase tracking-wider text-white/75">Completed on {formatDate(completedOn[task.id])}</p>}
+                <p className="text-[15px] font-semibold text-ink">Done. One less thing.</p>
+                {completedOn[task.id] && <p className="tnum font-mono text-[11.5px] text-muted">Completed on {formatDate(completedOn[task.id])}</p>}
               </div>
             </div>
           )}
@@ -66,7 +69,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
           <div className="order-7 lg:order-none">
             {tab === "Summary" && (
               <section className="space-y-5">
-                <p className="font-serif text-[21px] leading-[1.35] text-ink lg:text-[26px]">{task.description}</p>
+                <p className="display text-[19px] font-medium leading-[1.4] tracking-[-0.01em] text-ink lg:text-[22px]">{task.description}</p>
                 <div>
                   <p className="eyebrow mb-3">Next steps</p>
                   <ol className="space-y-3">
@@ -128,11 +131,16 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
             {st !== "completed" ? (
               <>
                 {st === "pending" && (
-                  <button className="btn-ghost flex-1" onClick={() => setStatus(task.id, "in_progress")} disabled={blocked}>
+                  <button className="btn-ghost flex-1" onClick={() => setStatus(task.id, "in_progress")} disabled={blockedNow}>
                     Start
                   </button>
                 )}
-                <button className="btn-primary flex-1" onClick={() => setStatus(task.id, "completed")}>
+                {blockedNow && first && (
+                  <Link href={`/tasks/${first.id}`} className="btn-primary flex-1">
+                    Go to {first.title} <ArrowRight size={16} />
+                  </Link>
+                )}
+                <button className={`${blockedNow ? "btn-ghost" : "btn-primary"} flex-1`} onClick={() => setStatus(task.id, "completed")} disabled={blockedNow} aria-describedby={blockedNow ? "blocked-why" : undefined}>
                   <Check size={16} /> Mark as done
                 </button>
               </>
@@ -142,9 +150,9 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
               </button>
             )}
           </div>
-          {blocked && st === "pending" && (
-            <p className="order-9 flex items-center justify-center gap-1.5 font-mono text-[11px] text-ink-3 lg:order-none lg:justify-start">
-              <Lock size={11} /> Finish “Needs first” before starting
+          {blockedNow && (
+            <p id="blocked-why" className="order-9 flex items-center gap-1.5 text-[12.5px] text-muted lg:order-none">
+              <Lock size={12} className="shrink-0" /> Locked until you finish {missing.map((m) => m.title).join(" and ")}.
             </p>
           )}
         </div>
@@ -215,13 +223,31 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                 </>
               ) : st === "completed" ? (
                 <p className="mt-2 text-[13.5px] text-ink-2">This step is already done.</p>
+              ) : blockedNow ? (
+                <div className="mt-2">
+                  <p className="flex items-center gap-1.5 text-[15px] font-semibold text-muted">
+                    <Lock size={14} /> Unavailable for now
+                  </p>
+                  <p className="mt-1 text-[13px] text-ink-2">
+                    Autopilot can start once you finish{" "}
+                    {missing.map((m, i) => (
+                      <span key={m.id}>
+                        {i > 0 && " and "}
+                        <Link href={`/tasks/${m.id}`} className="font-semibold text-accent underline underline-offset-2">
+                          {m.title}
+                        </Link>
+                      </span>
+                    ))}
+                    .
+                  </p>
+                </div>
               ) : (
                 <>
                   <p className="mt-2 text-[15px] font-semibold">Let Nomad handle it</p>
                   <p className="mt-1 text-[13px] text-ink-2">The agent pre-fills the form, checks your documents and finds an appointment. You review and sign. Nothing is submitted without you.</p>
                   <button
                     className="btn-primary mt-4 w-full"
-                    disabled={blocked}
+                    disabled={blockedNow}
                     onClick={() => {
                       if (plan === "compass") startTrial();
                       startRun(task.id);
@@ -230,7 +256,6 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                   >
                     {plan === "compass" ? "Start 14-day trial and begin" : "Let Nomad handle it"}
                   </button>
-                  {blocked && <p className="mt-2 font-mono text-[11px] text-ink-3">Finish the steps this one needs first.</p>}
                   {plan === "compass" && (
                     <Link href="/plans" className="mt-3 block font-mono text-[11px] text-ink-3 underline underline-offset-4">
                       See plans · demo, no payment

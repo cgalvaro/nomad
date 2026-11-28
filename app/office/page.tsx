@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { buildChecklist, destinations } from "@/lib/content";
 import { downloadText, eur } from "@/lib/b2b";
 import PublicHeader from "@/components/b2b/PublicHeader";
+import { Note } from "@/components/ui";
 
 /** Deterministic pseudo-random generator so the demo cohort is identical on every load. */
 function rng(seed: number) {
@@ -130,8 +131,8 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
   return (
     <div className="bg-card p-4">
       <p className="eyebrow">{label}</p>
-      <p className="mt-2 font-mono text-[28px] font-medium leading-none tracking-tight tabular-nums">{value}</p>
-      <p className="mt-1.5 font-mono text-[11px] text-ink-3">{note}</p>
+      <p className="fig mt-2 text-[30px] leading-none">{value}</p>
+      <p className="mt-1.5 text-[12px] text-ink-3">{note}</p>
     </div>
   );
 }
@@ -183,11 +184,25 @@ ${UNIVERSITY} gives you free access to Nomad, which turns that into one ordered 
 Questions? Reply to this email and the International Office will help.`;
 
   const copy = async (key: string, text: string) => {
+    let ok = false;
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(key);
-      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1800);
-    } catch {}
+      ok = true;
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch {}
+    }
+    setCopied(ok ? key : key + "-fail");
+    setTimeout(() => setCopied((c) => (c === key || c === key + "-fail" ? null : c)), 2000);
   };
 
   const exportCsv = () => {
@@ -199,16 +214,16 @@ Questions? Reply to this email and the International Office will help.`;
   return (
     <div className="min-h-dvh bg-paper">
       <PublicHeader current="office" />
-      <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 lg:px-8 lg:py-12">
+      <main className="mx-auto w-full min-w-0 max-w-6xl space-y-10 px-4 py-8 lg:px-8 lg:py-12">
         <section className="space-y-3">
           <p className="eyebrow">International office · University panel</p>
           <h1 className="display text-[34px] lg:text-[48px]">{UNIVERSITY}</h1>
           <p className="max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
             {INTAKE}. See which incoming non-EU students have activated Nomad, where their procedures stall and who is about to miss the TIE window, without reading anyone's documents.
           </p>
-          <p className="rounded-lg border border-dashed border-stamp/40 bg-stamp-soft px-3.5 py-2.5 font-mono text-[11.5px] leading-relaxed text-stamp">
+          <Note className="max-w-[72ch]">
             <b>Demo cohort.</b> {n} fictional students, generated deterministically. Snapshot as of {fmt(AS_OF)} 2027. Every figure below is computed from this cohort; none is a measured result.
-          </p>
+          </Note>
         </section>
 
         <section aria-label="Key figures">
@@ -220,7 +235,7 @@ Questions? Reply to this email and the International Office will help.`;
           </div>
         </section>
 
-        <section className="grid gap-8 lg:grid-cols-2">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
           <div>
             <h2 className="eyebrow mb-3">Activation funnel</h2>
             <ul className="space-y-3">
@@ -265,7 +280,7 @@ Questions? Reply to this email and the International Office will help.`;
           <p className="mb-3 max-w-[70ch] text-[13.5px] text-ink-2">
             The TIE application must be filed within {TIE_WINDOW_DAYS} days of arrival. Listed here: arrived, TIE not done, 14 days or fewer left.
           </p>
-          <div className="overflow-x-auto rounded-xl border border-line bg-card">
+          <div className="fade-x rounded-xl border border-line bg-card"><div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[13.5px]">
               <thead className="border-b border-line text-ink-3">
                 <tr>
@@ -296,20 +311,20 @@ Questions? Reply to this email and the International Office will help.`;
                 )}
               </tbody>
             </table>
-          </div>
+          </div></div>
         </section>
 
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <h2 className="eyebrow">Students</h2>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search name, origin, programme"
                 aria-label="Search students"
-                className="w-56 rounded-lg border border-line bg-card px-3 py-2 text-[13.5px] outline-none focus:border-accent"
+                className="w-full rounded-lg sm:w-56 border border-line bg-card px-3 py-2 text-[13.5px] outline-none focus:border-accent"
               />
               <select value={fStatus} onChange={(e) => setFStatus(e.target.value as "All" | Status)} aria-label="Filter by status" className="rounded-lg border border-line bg-card px-3 py-2 text-[13.5px] outline-none focus:border-accent">
                 {(["All", "At risk", "In progress", "Plan ready", "Not activated", "All done"] as const).map((s) => (
@@ -319,7 +334,7 @@ Questions? Reply to this email and the International Office will help.`;
               <button onClick={exportCsv} className="btn-ghost">Export CSV</button>
             </div>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-line bg-card">
+          <div className="fade-x rounded-xl border border-line bg-card"><div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-[13.5px]">
               <thead className="border-b border-line text-ink-3">
                 <tr>
@@ -344,7 +359,7 @@ Questions? Reply to this email and the International Office will help.`;
                         <span className="font-mono text-[12px] tabular-nums text-ink-2">{s.done}/{PROCS.length}</span>
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-ink-2">{current(s)}{s.stuck && <span className="ml-1.5 font-mono text-[11px] text-stamp">stuck</span>}</td>
+                    <td className="px-4 py-2.5 text-ink-2">{current(s)}{s.stuck && <span className="ml-1.5 text-[12px] font-medium text-stamp">stuck</span>}</td>
                     <td className="px-4 py-2.5">
                       <span className={`chip ${STATUS_STYLE[s.status]}`}>{s.status}</span>
                     </td>
@@ -357,11 +372,11 @@ Questions? Reply to this email and the International Office will help.`;
                 )}
               </tbody>
             </table>
-          </div>
+          </div></div>
           <p className="mt-2 font-mono text-[11px] text-ink-3">{rows.length} of {n} · Demo cohort · CSV exports the rows shown.</p>
         </section>
 
-        <section className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div>
             <h2 className="eyebrow mb-3">Invite your students</h2>
             <div className="card space-y-3 p-4">
@@ -370,9 +385,9 @@ Questions? Reply to this email and the International Office will help.`;
                   <p className="font-mono text-[11px] uppercase tracking-wider text-ink-3">Invite code</p>
                   <p className="font-mono text-[20px] font-medium tracking-wide">{CODE}</p>
                 </div>
-                <div className="flex gap-2">
-                  <button className="btn-ghost" onClick={() => copy("link", `https://nomad.app/join?code=${CODE}`)}>{copied === "link" ? "Copied" : "Copy link"}</button>
-                  <button className="btn-primary" onClick={() => copy("email", snippet)}>{copied === "email" ? "Copied" : "Copy email text"}</button>
+                <div className="flex gap-2" aria-live="polite">
+                  <button className="btn-ghost" onClick={() => copy("link", `https://nomad.app/join?code=${CODE}`)}>{copied === "link" ? "Copied ✓" : copied === "link-fail" ? "Select and copy" : "Copy link"}</button>
+                  <button className="btn-primary" onClick={() => copy("email", snippet)}>{copied === "email" ? "Copied ✓" : copied === "email-fail" ? "Select and copy" : "Copy email text"}</button>
                 </div>
               </div>
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-paper-2 p-3 font-mono text-[11.5px] leading-relaxed text-ink-2">{snippet}</pre>
@@ -386,15 +401,15 @@ Questions? Reply to this email and the International Office will help.`;
               <p className="text-[15px] font-semibold tracking-tight">Free pilot this semester</p>
               <p className="text-[13.5px] leading-relaxed text-ink-2">Then about €1 per student per month, billed yearly. Students keep the free Compass plan; the office can also cover Autopilot or First Class for them.</p>
               <dl className="divide-y divide-line border-t border-line text-[13.5px]">
-                <div className="flex justify-between py-2">
+                <div className="flex flex-wrap justify-between gap-x-3 py-2">
                   <dt className="text-ink-3">This cohort</dt>
                   <dd className="font-mono tabular-nums">{n} students</dd>
                 </div>
-                <div className="flex justify-between py-2">
+                <div className="flex flex-wrap justify-between gap-x-3 py-2">
                   <dt className="text-ink-3">After the pilot (est.)</dt>
                   <dd className="font-mono tabular-nums">{n} × €1 × 12 = {eur(n * 12)} / year</dd>
                 </div>
-                <div className="flex justify-between py-2">
+                <div className="flex flex-wrap justify-between gap-x-3 py-2">
                   <dt className="text-ink-3">Pilot</dt>
                   <dd className="font-mono tabular-nums">{eur(0)}</dd>
                 </div>

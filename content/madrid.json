@@ -277,7 +277,11 @@
       "description": "Under art. 57 of the Reglamento de Extranjería (Real Decreto 1155/2024), a stay authorisation for higher studies also authorises you to work as an employee or self-employed, automatically and without an extra procedure, as long as the work is compatible with your studies. Generally the work cannot exceed 30 hours per week, and exceeding that limit is a cause for extinction of the stay authorisation. The authorisation is geographically limited to the autonomous community that granted the stay, plus bordering localities, with some exceptions.",
       "order": 2,
       "dependsOn": ["tie"],
-      "documentsNeeded": ["TIE", "Employment contract", "Proof that the job is compatible with your studies (enrolment and timetable)"],
+      "documentsNeeded": [
+        "No application to file. Have ready to show your employer: your TIE",
+        "Employment contract signed with your employer",
+        "Enrolment and timetable, to show the job is compatible with your studies"
+      ],
       "steps": ["Check that the job is compatible with your studies and stays within 30 hours a week", "Check that the workplace is in your autonomous community or a bordering locality", "Ask your employer to register you in Social Security and sign a contract"],
       "officialSourceName": "BOE – Real Decreto 1155/2024, Reglamento de Extranjería (art. 57, acceso al empleo)",
       "officialSourceUrl": "https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099",
