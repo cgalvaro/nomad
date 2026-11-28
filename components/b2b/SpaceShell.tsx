@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ComponentType, ReactNode } from "react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
 import { BookOpenCheck, CalendarClock, CheckCheck, CreditCard, GraduationCap, Inbox, LayoutDashboard, LineChart, LogOut, Mail, Scale, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { ThemeCycle, useTheme } from "@/components/AppShell";
@@ -63,31 +63,31 @@ const SPACE_CSS = `
 }
 `;
 
-const COPY: Record<PartnerSpace, { kicker: string; gateTitle: string; gateLead: string; cta: string }> = {
+const COPY: Record<PartnerSpace, { kicker: string; gateTitle: string; gateLead: string; landing: string }> = {
   university: {
     kicker: "Nomad for universities",
-    gateTitle: "Sign in to the University space",
+    gateTitle: "The University space is private",
     gateLead: "This is where the international office follows incoming students: who activated Nomad, who is stuck and who is about to miss the TIE window.",
-    cta: "Continue as the International Office",
+    landing: "/universities",
   },
   company: {
     kicker: "Nomad for companies",
-    gateTitle: "Sign in to the Company space",
+    gateTitle: "The Company space is private",
     gateLead: "This is where HR and mobility teams follow every foreign employee: permits, documents, renewals and the files HR signs.",
-    cta: "Continue as HR at Lumen Labs Madrid",
+    landing: "/business",
   },
   expert: {
     kicker: "Nomad Expert Console",
-    gateTitle: "Sign in to the Expert console",
+    gateTitle: "The Expert console is private",
     gateLead: "Internal to Nomad. Lawyers and gestores review the work Autopilot prepared before a traveller signs.",
-    cta: "Continue as an expert reviewer",
+    landing: "/experts",
   },
 };
 
+/** Shown to anyone without a session for this space. No shortcuts: you sign in or sign up. */
 function Gate({ space }: { space: PartnerSpace }) {
-  const { session, signIn } = useSession();
+  const { session } = useSession();
   const { theme, set } = useTheme();
-  const info = spaceInfo(space);
   const c = COPY[space];
   const other = session && session.space !== space ? spaceInfo(session.space) : null;
   const dark = space === "expert";
@@ -95,62 +95,35 @@ function Gate({ space }: { space: PartnerSpace }) {
     <div className={`min-h-dvh bg-paper ${dark ? "navy space-expert" : `space-${space}`}`}>
       <style>{SPACE_CSS}</style>
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 lg:px-8">
-        <Link href="/" aria-label="Nomad home">
+        <Link href={c.landing} aria-label="Nomad home">
           <Logo size={19} />
         </Link>
         {!dark && <ThemeCycle theme={theme} set={set} />}
       </header>
-      <main className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-24 pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-20 lg:px-8 lg:pt-20">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.2, 0.7, 0.2, 1] }}>
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 lg:px-8 lg:pt-20">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.2, 0.7, 0.2, 1] }} className="max-w-[640px]">
           <p className="flex items-center gap-2 text-[14px] font-medium text-accent">
             {dark && <ShieldCheck size={16} />}
             {c.kicker}
           </p>
           <h1 className="display mt-3 text-[40px] sm:text-[54px]">{c.gateTitle}</h1>
           <p className="mt-5 max-w-[52ch] text-[16.5px] leading-relaxed text-ink-2">{c.gateLead}</p>
-          {other && (
-            <p className="mt-4 max-w-[52ch] text-[14.5px] text-muted">
-              You are currently signed in to the {other.label} space as {session?.userName}. Signing in here replaces that session.
-            </p>
-          )}
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1, ease: [0.2, 0.7, 0.2, 1] }}
-          className="rounded-[28px] bg-card p-7 shadow-[var(--shadow-lift)] sm:p-9"
-        >
-          <p className="text-[14px] text-muted">Demo account</p>
-          <div className="mt-4 space-y-4">
-            {info.accounts.map((a) => (
-              <div key={a.userName} className="flex items-center gap-4">
-                <Mono name={a.userName} size={48} />
-                <div className="min-w-0">
-                  <p className="truncate text-[16px] font-semibold text-ink">{a.userName}</p>
-                  <p className="truncate text-[14px] text-muted">
-                    {a.role}, {a.orgName}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button type="button" className="btn btn-primary mt-8 w-full" onClick={() => signIn({ space, orgName: info.accounts[0].orgName, userName: info.accounts[0].userName })}>
-            {c.cta}
-          </button>
-          <p className="mt-4 text-[13.5px] leading-relaxed text-muted">There are no passwords in this demo. The session lives in this browser only.</p>
-          <p className="mt-5 text-[14px] text-ink-2">
-            Not your space?{" "}
-            <Link href={`/signin?space=${space}`} className="font-semibold text-ink underline underline-offset-4">
-              See all spaces
+          {other && <p className="mt-4 max-w-[52ch] text-[14.5px] text-muted">You are currently signed in to the {other.label} space as {session?.userName}. Signing in here replaces that session.</p>}
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <Link href={`/signin?space=${space}`} className="btn btn-primary !px-7 !py-3.5 text-[16px]">
+              Sign in
             </Link>
-          </p>
+            <Link href={`/signup?space=${space}`} className="px-4 py-3.5 text-[15px] font-semibold text-ink-2 transition hover:text-ink">
+              Sign up
+            </Link>
+          </div>
         </motion.div>
       </main>
     </div>
   );
 }
 
-function SignOut({ className = "", label = "Sign out" }: { className?: string; label?: string }) {
+function SignOut({ space, className = "", label = "Sign out" }: { space: PartnerSpace; className?: string; label?: string }) {
   const router = useRouter();
   const { signOut } = useSession();
   return (
@@ -158,7 +131,7 @@ function SignOut({ className = "", label = "Sign out" }: { className?: string; l
       type="button"
       onClick={() => {
         signOut();
-        router.push("/");
+        router.push(COPY[space].landing);
       }}
       className={`inline-flex items-center gap-2 text-[13.5px] font-medium transition-colors hover:text-ink ${className}`}
     >
@@ -225,22 +198,28 @@ function MobileNav({ nav }: { nav: ShellNav[] }) {
 }
 
 /**
- * Chrome for a private partner space. Without a session of this space it shows a gate (one-click demo sign-in);
+ * Chrome for a private partner space. Without a session of this space it shows a gate (Sign in / Sign up);
  * with one it shows that space's own identity: calm top bar with tabs (university), workspace sidebar (company), dark console rail (expert).
  * Lives in the space's layout.tsx, so it persists while the visitor moves between sections.
  */
 export default function SpaceShell({ space, children }: { space: PartnerSpace; children: ReactNode }) {
   const nav = NAVS[space];
   const path = usePathname();
+  const router = useRouter();
   const { session, ready } = useSession();
   const { theme, set } = useTheme();
+  const pending = !!session && session.space === space && !!session.needsSetup;
+  useEffect(() => {
+    if (ready && pending) router.replace("/setup");
+  }, [ready, pending, router]);
 
-  if (!ready) return <div className="min-h-dvh bg-paper" />;
+  if (!ready || pending) return <div className="min-h-dvh bg-paper" />;
   if (!session || session.space !== space) return <Gate space={space} />;
 
   const info = spaceInfo(space);
   const c = COPY[space];
-  const role = info.accounts.find((a) => a.userName === session.userName)?.role ?? info.accounts[0].role;
+  const role = session.role ?? info.accounts.find((a) => a.userName === session.userName)?.role ?? info.accounts[0].role;
+  const initials = session.orgName.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "N";
 
   const body = (
     <motion.div key={path} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}>
@@ -265,7 +244,7 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
               <span className="hidden sm:block">
                 <Who s={{ ...session, orgName: role }} size={32} />
               </span>
-              <SignOut className="text-muted" />
+              <SignOut space={space} className="text-muted" />
               <ThemeCycle theme={theme} set={set} />
             </div>
           </div>
@@ -299,7 +278,7 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
               <Logo size={16} />
             </Link>
             <div className="mt-7 flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#1a26c9] to-[#2f6bff] font-display text-[16px] font-semibold text-white">LL</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#1a26c9] to-[#2f6bff] font-display text-[16px] font-semibold text-white">{initials}</span>
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-[15px] font-semibold text-ink">{session.orgName}</p>
                 <p className="text-[12.5px] text-muted">HR workspace</p>
@@ -317,7 +296,7 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
           <div className="space-y-3 p-4">
             <Who s={{ ...session, orgName: role }} />
             <div className="flex items-center justify-between">
-              <SignOut className="text-muted" />
+              <SignOut space={space} className="text-muted" />
               <ThemeCycle theme={theme} set={set} />
             </div>
           </div>
@@ -328,7 +307,7 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
               <LogoMark size={28} />
             </Link>
             <p className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-ink">{session.orgName}</p>
-            <SignOut label="" className="text-muted" />
+            <SignOut space={space} label="" className="text-muted" />
           </div>
           <MobileNav nav={nav} />
         </header>
@@ -356,14 +335,14 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
         </div>
         <div className="space-y-3 p-4">
           <Who s={{ ...session, orgName: role }} />
-          <SignOut className="text-muted" />
+          <SignOut space={space} className="text-muted" />
         </div>
       </aside>
       <header className="sticky top-0 z-30 bg-[var(--blur-bg)] backdrop-blur-md lg:hidden">
         <div className="flex h-14 items-center gap-3 px-4">
           <ShieldCheck size={18} className="text-accent" />
           <p className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-ink">Nomad Expert Console</p>
-          <SignOut label="" className="text-muted" />
+          <SignOut space={space} label="" className="text-muted" />
         </div>
         <MobileNav nav={nav} />
       </header>

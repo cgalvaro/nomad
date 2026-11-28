@@ -21,7 +21,7 @@ const STEPS = [
 export default function Universities() {
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <PublicHeader active="universities" cta={{ label: "Sign in to the office", href: "/signin?space=university" }} />
+      <PublicHeader active="universities" />
 
       <HeroShell
         visual={
@@ -51,8 +51,8 @@ export default function Universities() {
         <Reveal delay={0.2}>
           <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Invite students from the admission email and see where each one stands, without answering the same visa question a hundred times.</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link href="/signin?space=university" className="btn-light !px-7 !py-4 text-[16px]">
-              Sign in to the office <ArrowRight size={18} />
+            <Link href="/signup?space=university" className="btn-light !px-7 !py-4 text-[16px]">
+              Start the pilot <ArrowRight size={18} />
             </Link>
             <a href="#pricing" className="rounded-full px-5 py-4 text-[15px] font-semibold text-white/90 transition hover:text-white">
               See pricing
@@ -99,7 +99,7 @@ export default function Universities() {
             <p className="mt-5 max-w-[48ch] text-[17px] leading-relaxed text-ink-2">
               Start with a free pilot for one intake. After that it is about <CountUp to={1} prefix="€" className="font-semibold text-ink" /> per student per month, billed yearly. Students can still upgrade to a person-led plan, and you can cover it for them.
             </p>
-            <Link href="/signin?space=university" className="btn-primary mt-8">
+            <Link href="/signup?space=university" className="btn-primary mt-8">
               Start the pilot <ArrowRight size={16} />
             </Link>
           </Reveal>
@@ -111,7 +111,7 @@ export default function Universities() {
         </div>
       </section>
 
-      <Closing title="A calmer September." line="Let the paperwork arrive before the students do." primary={{ label: "Sign in to the office", href: "/signin?space=university" }} />
+      <Closing title="A calmer September." line="Let the paperwork arrive before the students do." primary={{ label: "Start the pilot", href: "/signup?space=university" }} secondary={{ label: "Sign in", href: "/signin?space=university" }} />
       <PublicFooter />
     </div>
   );

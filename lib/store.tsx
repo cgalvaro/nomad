@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { readSession } from "./session";
 import { buildChecklist, getDestination, initialWallet, isBlocked, personas } from "./content";
 import type { Task, TaskStatus, UserProfile } from "./types";
 import { ASSIGNED_EXPERT, docState, feeRequired, getPlaybook, prefill, runBlockers } from "./autopilot";
@@ -44,6 +45,8 @@ interface State {
 
 const KEY = "nomad-v1";
 const OLD_KEY = "arrival-demo-v1";
+/** Each account keeps its own traveller data under its own key. */
+const keyFor = (email?: string | null) => (email ? `${KEY}:${email}` : KEY);
 const empty: State = { profile: null, statuses: {}, completedOn: {}, events: [], assistant: [], highlighted: [], docs: [], plan: "compass", runs: {} };
 
 const nowIso = () => new Date().toISOString();
@@ -112,6 +115,8 @@ interface Ctx extends State {
   setHighlighted: (ids: string[]) => void;
   rate: (n: number) => void;
   reset: () => void;
+  /** Points the store at an account's data: load the demo traveller, start clean, or restore what that account saved. */
+  switchAccount: (email: string, mode: "valentina" | "fresh" | "restore") => void;
   toggleDoc: (doc: string) => void;
   setFeedback: (index: number, f: "up" | "down") => void;
   clearAssistant: () => void;
@@ -135,11 +140,13 @@ const AppCtx = createContext<Ctx | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<State>(empty);
   const [ready, setReady] = useState(false);
+  const keyRef = useRef(KEY);
 
   useEffect(() => {
     try {
-      // One-time migration from the old "Arrival" storage key.
-      const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
+      const email = readSession()?.email;
+      keyRef.current = keyFor(email);
+      const raw = email ? localStorage.getItem(keyRef.current) : null;
       if (raw) setState({ ...empty, ...JSON.parse(raw) });
     } catch {}
     setReady(true);
@@ -148,7 +155,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(keyRef.current, JSON.stringify(state));
     } catch {}
   }, [state, ready]);
 
@@ -186,6 +193,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const switchAccount = useCallback(
+    (email: string, mode: "valentina" | "fresh" | "restore") => {
+      keyRef.current = keyFor(email);
+      if (mode === "valentina") return startPersona("valentina");
+      let next: State = empty;
+      if (mode === "restore") {
+        try {
+          const raw = localStorage.getItem(keyRef.current);
+          if (raw) next = { ...empty, ...JSON.parse(raw) };
+        } catch {}
+      }
+      setState(next);
+    },
+    [startPersona],
+  );
+
   const startCustom = useCallback((profile: UserProfile) => {
     setState({ ...empty, profile, events: [{ type: "onboarding_completed", ts: new Date().toISOString(), data: { destination: profile.destinationId } }] });
   }, []);
@@ -215,7 +238,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const keys: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && ((k.startsWith("nomad-") && k !== "nomad-theme") || k === OLD_KEY)) keys.push(k);
+        if (k && ((k.startsWith("nomad-") && !["nomad-theme", "nomad-session", "nomad-accounts"].includes(k)) || k === OLD_KEY)) keys.push(k);
       }
       keys.forEach((k) => localStorage.removeItem(k));
     } catch {}
@@ -437,6 +460,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ready,
     checklist,
     startPersona,
+    switchAccount,
     startCustom,
     setStatus,
     log,

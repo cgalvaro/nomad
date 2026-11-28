@@ -31,7 +31,7 @@ const TEAM = [
 export default function Business() {
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <PublicHeader active="business" cta={{ label: "Sign in to your workspace", href: "/signin?space=employer" }} />
+      <PublicHeader active="business" />
 
       <HeroShell
         visual={
@@ -49,11 +49,11 @@ export default function Business() {
         <Reveal delay={0.2}>
           <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Nomad prepares the permit file for each foreign employee and watches the renewals. Your HR team reviews and signs.</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link href="/signin?space=employer" className="btn-light !px-7 !py-4 text-[16px]">
-              Sign in to your workspace <ArrowRight size={18} />
+            <Link href="/signup?space=company" className="btn-light !px-7 !py-4 text-[16px]">
+              Create your workspace <ArrowRight size={18} />
             </Link>
-            <Link href="/signin?space=employer" className="rounded-full px-5 py-4 text-[15px] font-semibold text-white/90 transition hover:text-white">
-              Book a demo
+            <Link href="/signin?space=company" className="rounded-full px-5 py-4 text-[15px] font-semibold text-white/90 transition hover:text-white">
+              Sign in
             </Link>
           </div>
         </Reveal>
@@ -99,8 +99,8 @@ export default function Business() {
           <Reveal>
             <h2 className="display text-[38px] sm:text-[56px]">Every foreign employee, one clear line.</h2>
             <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">See who is ready, who is waiting for a document and whose permit renews next, without chasing anyone by email.</p>
-            <Link href="/signin?space=employer" className="btn-primary mt-8">
-              Open the workspace <ArrowRight size={16} />
+            <Link href="/signup?space=company" className="btn-primary mt-8">
+              Create your workspace <ArrowRight size={16} />
             </Link>
           </Reveal>
           <Reveal delay={0.1}>
@@ -140,7 +140,7 @@ export default function Business() {
         </div>
       </section>
 
-      <Closing title="Make permits the quiet part." line="Your next hire shouldn't wait on paperwork." primary={{ label: "Sign in to your workspace", href: "/signin?space=employer" }} secondary={{ label: "Book a demo", href: "/signin?space=employer" }} />
+      <Closing title="Make permits the quiet part." line="Your next hire shouldn't wait on paperwork." primary={{ label: "Create your workspace", href: "/signup?space=company" }} secondary={{ label: "Sign in", href: "/signin?space=company" }} />
       <PublicFooter />
     </div>
   );

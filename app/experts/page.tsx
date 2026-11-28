@@ -18,7 +18,7 @@ const POINTS = [
 export default function Experts() {
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <PublicHeader active="experts" cta={{ label: "Join as an expert", href: "/signin?space=expert" }} />
+      <PublicHeader active="experts" />
 
       <HeroShell aside={<FloatingCard amplitude={7} duration={7}><ExpertConsole /></FloatingCard>}>
         <Reveal>
@@ -30,8 +30,8 @@ export default function Experts() {
         <Reveal delay={0.2}>
           <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Nomad prepares each case. You review it, fix what needs fixing and approve it, for clients who arrive with their documents in order.</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link href="/signin?space=expert" className="btn-light !px-7 !py-4 text-[16px]">
-              Sign in to the console <ArrowRight size={18} />
+            <Link href="/signup?space=expert" className="btn-light !px-7 !py-4 text-[16px]">
+              Apply as an expert <ArrowRight size={18} />
             </Link>
             <a href="#mentors" className="rounded-full px-5 py-4 text-[15px] font-semibold text-white/90 transition hover:text-white">
               Or become a mentor
@@ -68,8 +68,8 @@ export default function Experts() {
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2">
           <Reveal>
             <h2 className="display text-[38px] sm:text-[56px]">Already moved? Help the next one.</h2>
-            <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">Sign in, tell us your route and the cities you know, and we match you with people about to make it.</p>
-            <Link href="/signin?space=expert" className="btn-primary mt-8">
+            <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">Sign up, tell us your route and the cities you know, and we match you with people about to make it.</p>
+            <Link href="/signup?space=expert" className="btn-primary mt-8">
               Join as a mentor <ArrowRight size={16} />
             </Link>
           </Reveal>
@@ -81,7 +81,7 @@ export default function Experts() {
         </div>
       </section>
 
-      <Closing title="Bring your expertise." line="We bring the paperwork." primary={{ label: "Sign in to the console", href: "/signin?space=expert" }} />
+      <Closing title="Bring your expertise." line="We bring the paperwork." primary={{ label: "Apply as an expert", href: "/signup?space=expert" }} secondary={{ label: "Sign in", href: "/signin?space=expert" }} />
       <PublicFooter />
     </div>
   );

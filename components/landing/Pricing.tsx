@@ -38,7 +38,7 @@ function Price({ value }: { value: number }) {
 }
 
 /** One comparison, a smooth Studying / Working toggle, the recommended plan lifted on a gradient panel. */
-export default function Pricing({ cta = "/onboarding" }: { cta?: string }) {
+export default function Pricing({ cta = "/signup?space=traveller" }: { cta?: string }) {
   const [mode, setMode] = useState<Mode>("study");
   const reduce = useReducedMotion();
   return (

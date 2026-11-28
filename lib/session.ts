@@ -2,13 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-/** The four private spaces of Nomad. A demo session lives in localStorage; there are no passwords. */
+/** The four private spaces of Nomad. A demo session lives in localStorage; credentials are checked client-side (demo only). */
 export type Space = "traveller" | "university" | "company" | "expert";
 
 export interface Session {
   space: Space;
+  email: string;
   orgName: string;
   userName: string;
+  /** Job title or speciality, shown under the name in the partner shells. */
+  role?: string;
+  /** Number of foreign employees, optional company setup answer. */
+  foreignEmployees?: number;
+  /** True until the short setup screen (organisation, name, role) has been completed. */
+  needsSetup?: boolean;
 }
 
 export interface DemoAccount {
@@ -76,9 +83,16 @@ export function readSession(): Session | null {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as Session;
-    if (s && SPACES.some((x) => x.id === s.space) && typeof s.userName === "string" && typeof s.orgName === "string") return s;
+    if (s && SPACES.some((x) => x.id === s.space) && typeof s.userName === "string" && typeof s.orgName === "string" && typeof s.email === "string") return s;
   } catch {}
   return null;
+}
+
+/** Space name aliases accepted in `?space=`. */
+export function parseSpace(raw: string | null | undefined): Space {
+  const q = (raw ?? "").toLowerCase();
+  const alias = q === "employer" || q === "business" ? "company" : q === "office" || q === "universities" ? "university" : q === "experts" ? "expert" : q === "travellers" ? "traveller" : q;
+  return SPACES.some((x) => x.id === alias) ? (alias as Space) : "traveller";
 }
 
 export function writeSession(s: Session | null) {
@@ -107,4 +121,130 @@ export function useSession() {
   const signIn = useCallback((s: Session) => writeSession(s), []);
   const signOut = useCallback(() => writeSession(null), []);
   return { session, ready, signIn, signOut };
+}
+
+export function updateSession(patch: Partial<Session>) {
+  const cur = readSession();
+  if (cur) writeSession({ ...cur, ...patch });
+}
+
+/* ------------------------------------------------------------------ */
+/* Demo authentication.                                                */
+/* This is a static site, so credentials are checked in the browser.   */
+/* Hashing the password only keeps the plaintext out of the code and   */
+/* out of localStorage. It is demo-only and NOT real security.         */
+/* ------------------------------------------------------------------ */
+
+export const DEMO_EMAIL = "demo@nomad.es";
+export const FRESH_EMAIL = "onboarding@nomad.es";
+/** SHA-256 of the shared demo password. */
+const DEMO_HASH = "8f36472b6d1939c97fc5e03573674156040dd643273804b3ca8c09bfa11f2753";
+export const ACCOUNTS_KEY = "nomad-accounts";
+
+export async function sha256(text: string): Promise<string> {
+  if (typeof crypto === "undefined" || !crypto.subtle) throw new Error("no-crypto");
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export interface SpaceProfile {
+  orgName: string;
+  userName: string;
+  role?: string;
+  foreignEmployees?: number;
+}
+
+export interface LocalAccount {
+  name: string;
+  hash: string;
+  createdAt: string;
+  /** Result of each space's setup, so signing in again goes straight in. */
+  profiles: Partial<Record<Space, SpaceProfile>>;
+}
+
+function readAccounts(): Record<string, LocalAccount> {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
+    if (raw) return JSON.parse(raw) as Record<string, LocalAccount>;
+  } catch {}
+  return {};
+}
+
+function writeAccounts(a: Record<string, LocalAccount>) {
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a));
+  } catch {}
+}
+
+export const normEmail = (e: string) => e.trim().toLowerCase();
+
+export type AuthKind = "demo" | "fresh" | "account";
+export interface Auth {
+  kind: AuthKind;
+  email: string;
+  name: string;
+}
+
+/** Returns who the credentials belong to, or null when they are wrong. */
+export async function authenticate(emailRaw: string, password: string): Promise<Auth | null> {
+  const email = normEmail(emailRaw);
+  const hash = await sha256(password);
+  if (email === DEMO_EMAIL || email === FRESH_EMAIL) {
+    if (hash !== DEMO_HASH) return null;
+    return email === DEMO_EMAIL ? { kind: "demo", email, name: "Demo" } : { kind: "fresh", email, name: "Onboarding" };
+  }
+  const acc = readAccounts()[email];
+  if (acc && acc.hash === hash) return { kind: "account", email, name: acc.name };
+  return null;
+}
+
+export async function createAccount(name: string, emailRaw: string, password: string): Promise<{ ok: true; auth: Auth } | { ok: false; error: string }> {
+  const email = normEmail(emailRaw);
+  const all = readAccounts();
+  if (email === DEMO_EMAIL || email === FRESH_EMAIL || all[email]) return { ok: false, error: "An account with this email already exists. Sign in instead." };
+  all[email] = { name: name.trim(), hash: await sha256(password), createdAt: new Date().toISOString(), profiles: {} };
+  writeAccounts(all);
+  return { ok: true, auth: { kind: "account", email, name: name.trim() } };
+}
+
+export function saveSpaceProfile(email: string, space: Space, p: SpaceProfile) {
+  const all = readAccounts();
+  const acc = all[normEmail(email)];
+  if (!acc) return;
+  acc.profiles[space] = p;
+  writeAccounts(all);
+}
+
+/** What the traveller store should do when someone signs in. */
+export type StoreMode = "valentina" | "fresh" | "restore";
+
+export interface Entry {
+  session: Session;
+  /** Where to go right after signing in. */
+  dest: string;
+  store: StoreMode;
+}
+
+/** Decides session, destination and traveller data for an authenticated person entering a space. */
+export function enter(auth: Auth, space: Space, isNew = false): Entry {
+  const info = spaceInfo(space);
+  const base = { space, email: auth.email };
+  if (auth.kind === "demo") {
+    const a = info.accounts[0];
+    return { session: { ...base, orgName: a.orgName, userName: a.userName, role: a.role }, dest: info.href, store: space === "traveller" ? "valentina" : "restore" };
+  }
+  if (auth.kind === "fresh") {
+    if (space === "traveller") return { session: { ...base, orgName: "Nomad", userName: auth.name }, dest: "/onboarding", store: "fresh" };
+    return { session: { ...base, orgName: "", userName: "", needsSetup: true }, dest: "/setup", store: "restore" };
+  }
+  const saved = readAccounts()[auth.email]?.profiles[space];
+  if (space === "traveller") {
+    let hasPlan = false;
+    try {
+      hasPlan = !isNew && !!JSON.parse(localStorage.getItem(`nomad-v1:${auth.email}`) ?? "null")?.profile;
+    } catch {}
+    return { session: { ...base, orgName: "Nomad", userName: auth.name }, dest: hasPlan ? "/home" : "/onboarding", store: hasPlan ? "restore" : "fresh" };
+  }
+  if (saved && !isNew) return { session: { ...base, ...saved }, dest: info.href, store: "restore" };
+  return { session: { ...base, orgName: "", userName: auth.name, needsSetup: true }, dest: "/setup", store: "restore" };
 }

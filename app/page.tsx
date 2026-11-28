@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useApp } from "@/lib/store";
 import { StatusText } from "@/components/ui";
 import { FloatingCard, Reveal, RevealGroup } from "@/components/motion";
 import { ApprovedStamp, BankCard, Contract, Documents, Keys, Padron, Passport, ResidenceCard, Visa } from "@/components/illustrations";
@@ -33,14 +32,12 @@ const QUEUE = [
 ];
 
 export default function Landing() {
-  const { ready, profile } = useApp();
-  const hasProfile = ready && !!profile;
-  const start = hasProfile ? "/home" : "/onboarding";
-  const startLabel = hasProfile ? "Continue" : "Start your move";
+  const start = "/signup?space=traveller";
+  const startLabel = "Start your move";
 
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <PublicHeader active="travellers" cta={{ label: startLabel, href: start }} />
+      <PublicHeader active="travellers" />
 
       <HeroShell
         visual={
@@ -68,7 +65,7 @@ export default function Landing() {
         <Reveal delay={0.3}>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link href={start} className="btn-light !px-7 !py-4 text-[16px]">
-              {hasProfile ? "Continue to your plan" : "Start your move"} <ArrowRight size={18} />
+              Start your move <ArrowRight size={18} />
             </Link>
             <a href="#how" className="inline-flex items-center gap-2 rounded-full px-5 py-4 text-[15px] font-semibold text-white/90 transition hover:text-white">
               See how it works
@@ -87,7 +84,7 @@ export default function Landing() {
           <RevealGroup className="mt-16 grid gap-14 md:grid-cols-3 md:gap-10">
             {WHO.map((w, i) => (
               <Reveal key={w.id}>
-                <Link href={`/onboarding?who=${w.id}`} className="group block">
+                <Link href={start} className="group block">
                   <FloatingCard amplitude={5} duration={5 + i} delay={i * 0.5}>
                     <w.Art size={150} />
                   </FloatingCard>
@@ -180,7 +177,7 @@ export default function Landing() {
       <Community />
       <Pricing />
 
-      <Closing title="Want to take this trip?" line="Take a seat. We handle the rest." primary={{ label: startLabel, href: start }} secondary={{ label: "Sign in", href: "/signin" }} />
+      <Closing title="Want to take this trip?" line="Take a seat. We handle the rest." primary={{ label: startLabel, href: start }} secondary={{ label: "Sign in", href: "/signin?space=traveller" }} />
       <PublicFooter />
     </div>
   );

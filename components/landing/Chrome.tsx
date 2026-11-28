@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ArrowRight, LogOut } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeCycle, useTheme } from "@/components/AppShell";
-import { useSession, type Space } from "@/lib/session";
-import { useApp } from "@/lib/store";
+import { spaceInfo, useSession, type Space } from "@/lib/session";
 
 export type Audience = "travellers" | "business" | "universities" | "experts";
 
@@ -17,20 +17,69 @@ export const AUDIENCES: { id: Audience; label: string; href: string }[] = [
   { id: "experts", label: "For experts", href: "/experts" },
 ];
 
-/** Where each audience signs in, gets started and lands once signed in. Same two buttons on every landing. */
-const ACTIONS: Record<Audience, { space: Space; signIn: string; start: string; open: { label: string; href: string } }> = {
-  travellers: { space: "traveller", signIn: "/signin?space=traveller", start: "/onboarding", open: { label: "Open your plan", href: "/home" } },
-  business: { space: "company", signIn: "/signin?space=company", start: "/signin?space=company", open: { label: "Open your workspace", href: "/employer" } },
-  universities: { space: "university", signIn: "/signin?space=university", start: "/signin?space=university", open: { label: "Open your workspace", href: "/office" } },
-  experts: { space: "expert", signIn: "/signin?space=expert", start: "/signin?space=expert", open: { label: "Open the console", href: "/expert" } },
-};
+/** The space each landing belongs to. Sign in and Sign up always point at it. */
+export const AUDIENCE_SPACE: Record<Audience, Space> = { travellers: "traveller", business: "company", universities: "university", experts: "expert" };
 
-/** Shared public header: audience switcher, then always "Sign in" + "Get started" (or one "Open…" button when already signed in to that space). */
-export function PublicHeader({ active, anchors = [] }: { active: Audience; cta?: { label: string; href: string }; anchors?: { label: string; href: string }[] }) {
-  const actions = ACTIONS[active];
-  const { session } = useSession();
-  const { profile } = useApp();
-  const signedIn = active === "travellers" ? !!profile : session?.space === actions.space;
+const OPEN_LABEL: Record<Space, string> = { traveller: "Open your plan", university: "Open the University space", company: "Open the Company space", expert: "Open the Expert console" };
+
+/** Avatar with a small menu, shown instead of Sign in / Sign up once someone is signed in. */
+function AccountMenu({ scrolled }: { scrolled: boolean }) {
+  const { session, signOut } = useSession();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  if (!session) return null;
+  const info = spaceInfo(session.space);
+  const initials = (session.userName || session.email).replace(/[^A-Za-zÀ-ÿ ]/g, "").split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "N";
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu" className={`grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-blue to-violet font-display text-[14px] font-semibold text-white transition hover:-translate-y-px ${scrolled ? "" : "ring-2 ring-white/60"}`}>
+        {initials}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div role="menu" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.97 }} transition={{ duration: 0.16 }} className="absolute right-0 top-[calc(100%+10px)] z-50 w-[260px] origin-top-right rounded-3xl bg-card p-2 text-ink shadow-[var(--shadow-lift)]">
+            <div className="px-3.5 pb-2.5 pt-3">
+              <p className="truncate text-[14.5px] font-semibold">{session.userName || session.email}</p>
+              <p className="truncate text-[12.5px] text-muted">{session.email}</p>
+            </div>
+            <Link role="menuitem" href={info.href} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-[14px] font-medium text-ink transition hover:bg-hover">
+              <ArrowRight size={15} /> {OPEN_LABEL[session.space]}
+            </Link>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                signOut();
+                setOpen(false);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-[14px] font-medium text-ink-2 transition hover:bg-hover hover:text-ink"
+            >
+              <LogOut size={15} /> Sign out
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Shared public header: audience switcher, then always "Sign in" + "Sign up" (or the account menu when signed in). */
+export function PublicHeader({ active }: { active: Audience; cta?: { label: string; href: string }; anchors?: { label: string; href: string }[] }) {
+  const space = AUDIENCE_SPACE[active];
+  const { session, ready: sessionReady } = useSession();
   const [scrolled, setScrolled] = useState(false);
   const { theme, set } = useTheme();
   const reduce = useReducedMotion();
@@ -64,24 +113,23 @@ export function PublicHeader({ active, anchors = [] }: { active: Audience; cta?:
           <span className="hidden sm:block">
             <ThemeCycle theme={theme} set={set} />
           </span>
-          {signedIn ? (
-            <Link href={actions.open.href} className={`${scrolled ? "btn-primary" : "btn-light"} !py-2.5`}>
-              {actions.open.label}
-            </Link>
+          {!sessionReady ? (
+            <span className="block h-10 w-[150px]" aria-hidden />
+          ) : session ? (
+            <AccountMenu scrolled={scrolled} />
           ) : (
             <>
-              <Link href={actions.signIn} className={`rounded-full px-3 py-2 text-[14px] font-semibold transition ${scrolled ? "text-ink-2 hover:text-ink" : "text-white/90 hover:text-white"}`}>
+              <Link href={`/signin?space=${space}`} className={`rounded-full px-3 py-2 text-[14px] font-semibold transition ${scrolled ? "text-ink-2 hover:text-ink" : "text-white/90 hover:text-white"}`}>
                 Sign in
               </Link>
-              <Link href={actions.start} className={`${scrolled ? "btn-primary" : "btn-light"} !py-2.5`}>
-                Get started
+              <Link href={`/signup?space=${space}`} className={`${scrolled ? "btn-primary" : "btn-light"} !py-2.5`}>
+                Sign up
               </Link>
             </>
           )}
         </div>
       </div>
       <div className="mx-auto max-w-[1200px] px-3 pb-2 md:hidden">{switcher}</div>
-      {anchors.length > 0 && <span className="sr-only">{anchors.map((a) => a.label).join(", ")}</span>}
     </header>
   );
 }
@@ -112,8 +160,8 @@ export function PublicFooter() {
             </Link>
           </li>
           <li>
-            <Link href="/onboarding" className="text-ink-2 transition hover:text-ink">
-              Get started
+            <Link href="/signup" className="text-ink-2 transition hover:text-ink">
+              Sign up
             </Link>
           </li>
         </ul>

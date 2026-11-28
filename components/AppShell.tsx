@@ -26,7 +26,7 @@ import { useApp } from "@/lib/store";
 import { motion } from "motion/react";
 import { Meter } from "./ui";
 import { Logo } from "./brand/Logo";
-import { writeSession } from "@/lib/session";
+import { useSession, writeSession } from "@/lib/session";
 import { PageTransition } from "./motion";
 
 type IconType = React.ComponentType<{ size?: number; strokeWidth?: number }>;
@@ -56,7 +56,7 @@ const MOBILE_TABS: { href: string; label: string; Icon: IconType }[] = [
 ];
 
 const PUBLIC_EXACT = ["/"];
-const WIDE_PUBLIC = ["/onboarding", "/signin", "/business", "/universities", "/experts", "/office", "/employer", "/expert"];
+const WIDE_PUBLIC = ["/onboarding", "/signin", "/signup", "/setup", "/business", "/universities", "/experts", "/office", "/employer", "/expert"];
 
 const PLAN_LABEL: Record<string, string> = { compass: "Compass", autopilot: "Autopilot", "first-class": "First Class" };
 
@@ -153,7 +153,7 @@ export function ThemeCycle({ theme, set }: { theme: Theme; set: (t: Theme) => vo
   );
 }
 
-/** Ends the demo session and goes back to the public site. The traveller's plan stays saved in this browser. */
+/** Ends the session and goes back to the traveller landing. The plan stays saved in this browser, under the account. */
 function useSignOut() {
   const router = useRouter();
   return useCallback(() => {
@@ -320,15 +320,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const { ready, profile } = useApp();
+  const { session, ready: sessionReady } = useSession();
   const { theme, set: setTheme } = useTheme();
   const widePublic = WIDE_PUBLIC.some((p) => inSection(path, p));
   const isPublic = PUBLIC_EXACT.includes(path) || widePublic;
+  const signedIn = session?.space === "traveller";
 
+  // Traveller area: credentials first (no session -> sign in), then the plan (no plan -> onboarding).
   useEffect(() => {
-    if (ready && !profile && !isPublic) router.replace("/onboarding");
-  }, [ready, profile, isPublic, router]);
+    if (!ready || !sessionReady || isPublic) return;
+    if (!signedIn) router.replace("/signin?space=traveller");
+    else if (!profile) router.replace("/onboarding");
+  }, [ready, sessionReady, signedIn, profile, isPublic, router]);
 
-  const showNav = !isPublic && !!profile;
+  const showNav = !isPublic && signedIn && !!profile;
 
   if (isPublic) {
     // Public routes bring their own chrome: full-bleed, no sidebar.
@@ -341,7 +346,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {showNav && <MobileTopBar theme={theme} setTheme={setTheme} />}
       <div className={showNav ? "lg:pl-[264px]" : ""}>
         <div className={`mx-auto min-h-dvh max-w-[640px] lg:max-w-[1120px] lg:px-6 ${showNav ? "pb-tabbar lg:pb-16" : ""}`}>
-          {ready ? <PageTransition>{children}</PageTransition> : <div className="eyebrow p-10 text-center">Loading…</div>}
+          {ready && sessionReady && signedIn && profile ? <PageTransition>{children}</PageTransition> : <div className="eyebrow p-10 text-center">Loading…</div>}
         </div>
       </div>
       {showNav && <MobileTabBar path={path} />}

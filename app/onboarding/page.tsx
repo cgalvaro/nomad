@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { destinations, getDestination, personas } from "@/lib/content";
+import { destinations, getDestination } from "@/lib/content";
+import { useSession } from "@/lib/session";
 import { useApp } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
 import { FloatingCard } from "@/components/motion";
 import { Company, Contract, HeroScene, MadridSkyline, Passport, PlaneRoute, ResidenceCard, University, Visa } from "@/components/illustrations";
-import { FaceAvatar } from "@/components/illustrations/faces";
 import type { Nationality } from "@/lib/types";
 import BuildingPlan from "./BuildingPlan";
 
@@ -70,7 +70,8 @@ function Dots({ n, i }: { n: number; i: number }) {
 export default function Onboarding() {
   const router = useRouter();
   const reduce = useReducedMotion();
-  const { startPersona, startCustom, log } = useApp();
+  const { startCustom, log } = useApp();
+  const { session, ready: sessionReady } = useSession();
   const [mode, setMode] = useState<Mode | null>(null);
   const [idx, setIdx] = useState(0);
   const [dir, setDir] = useState(1);
@@ -91,6 +92,15 @@ export default function Onboarding() {
   const today = new Date().toISOString().slice(0, 10);
   const maxArrival = `${new Date().getFullYear() + 2}-12-31`;
 
+  // Onboarding belongs to a signed-in traveller: no session, no onboarding.
+  const allowed = sessionReady && session?.space === "traveller";
+  useEffect(() => {
+    if (sessionReady && !allowed) router.replace("/signin?space=traveller");
+  }, [sessionReady, allowed, router]);
+  useEffect(() => {
+    if (session?.space === "traveller" && session.userName && session.userName !== "Onboarding") setName((n) => n || session.userName);
+  }, [session]);
+
   useEffect(() => {
     const w = new URLSearchParams(window.location.search).get("who");
     if (w === "student" || w === "firstjob" || w === "worker") setMode(w);
@@ -107,10 +117,6 @@ export default function Onboarding() {
   const show = (k: string) => (touched[k] ? errors[k] : undefined);
 
   const dests = useMemo(() => [...destinations].sort((a, b) => Number(b.id === "madrid") - Number(a.id === "madrid")), []);
-  const people = useMemo(() => {
-    const rank = (id: string) => (id === "valentina" ? 0 : id === "wei" ? 1 : 2);
-    return [...personas].sort((a, b) => rank(a.id) - rank(b.id));
-  }, []);
 
   const steps = mode ? FLOWS[mode] : [];
   const key = steps[idx];
@@ -157,6 +163,7 @@ export default function Onboarding() {
     router.push("/home");
   }
 
+  if (!allowed) return <div className="min-h-dvh bg-paper" />;
   if (building) return <BuildingPlan city={building.city} onDone={done} />;
 
   const sceneFor = (): { k: string; Art: typeof Visa; caption: string } => {
@@ -195,8 +202,8 @@ export default function Onboarding() {
             <Link href="/" aria-label="Nomad">
               <Logo size={20} />
             </Link>
-            <Link href="/signin" className="text-[14px] font-semibold text-ink-2 transition hover:text-ink">
-              Sign in
+            <Link href="/" className="text-[14px] font-semibold text-ink-2 transition hover:text-ink">
+              Back to the site
             </Link>
           </div>
           <div className="mt-12 lg:mt-16 lg:max-w-[560px]">
@@ -218,7 +225,7 @@ export default function Onboarding() {
                 return (
                   <motion.li key={w.mode} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.06, duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}>
                     {w.mode === "company" || w.mode === "university" ? (
-                      <Link href={w.mode === "company" ? "/signin?space=employer" : "/signin?space=university"} className={cls}>
+                      <Link href={w.mode === "company" ? "/signup?space=company" : "/signup?space=university"} className={cls}>
                         {inner}
                       </Link>
                     ) : (
@@ -239,27 +246,6 @@ export default function Onboarding() {
               })}
             </ul>
 
-            <section className="mt-14">
-              <h2 className="font-display text-[20px] font-semibold tracking-[-0.03em] text-ink">Or explore with a demo traveller</h2>
-              <p className="mb-4 mt-1 text-[14px] text-muted">Fictional profiles based on real interview cases. Your data stays in your browser.</p>
-              <ul className="flex flex-wrap gap-2.5">
-                {people.map((p, i) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      className="flex items-center gap-2.5 rounded-full bg-sunk py-1.5 pl-1.5 pr-4 text-[14px] font-medium text-ink transition hover:bg-hover"
-                      onClick={() => {
-                        pending.current = () => startPersona(p.id);
-                        setBuilding({ city: getDestination(p.destinationId).city });
-                      }}
-                    >
-                      <FaceAvatar idx={i * 3 + 1} size={32} />
-                      {p.name.split(" ")[0]}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
           </div>
         </div>
         {artPanel}
