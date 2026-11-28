@@ -3,24 +3,42 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Bus, Building2, GraduationCap, Search, ShieldAlert, Star, TreePine, UtensilsCrossed } from "lucide-react";
-import { getDestination } from "@/lib/content";
+import { cityCode, getDestination } from "@/lib/content";
 import { useApp } from "@/lib/store";
-import { Header, Tabs } from "@/components/ui";
+import { Header, Section, Tabs } from "@/components/ui";
 import type { Place } from "@/lib/types";
 
+// Leaflet touches `window`: keep it client-only.
 const CityMap = dynamic(() => import("@/components/CityMap"), {
   ssr: false,
-  loading: () => <div className="h-64 animate-pulse rounded-[22px] bg-paper-2" />,
+  loading: () => <div className="h-72 animate-pulse bg-sunk lg:h-[520px]" />,
 });
 
 type F = "All" | "Housing" | "Transport" | "Leisure" | "Food";
-const ICON: Record<Place["type"], React.ComponentType<{ size?: number; className?: string }>> = {
+type Icon = React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
+
+const ICON: Record<Place["type"], Icon> = {
   University: GraduationCap,
   Housing: Building2,
   Transport: Bus,
   Leisure: TreePine,
   Food: UtensilsCrossed,
 };
+const DOT: Record<Place["type"], string> = {
+  University: "bg-accent",
+  Housing: "bg-stamp",
+  Transport: "bg-ink",
+  Leisure: "bg-ok",
+  Food: "bg-faint",
+};
+const TYPE_LABEL: Record<Place["type"], string> = {
+  University: "Campus",
+  Housing: "Neighbourhoods",
+  Transport: "Offices & transport",
+  Leisure: "Leisure",
+  Food: "Food",
+};
+const ORDER: Place["type"][] = ["University", "Transport", "Housing", "Leisure", "Food"];
 
 export default function City() {
   const { profile, log } = useApp();
@@ -30,101 +48,106 @@ export default function City() {
   if (!profile) return null;
   const dest = getDestination(profile.destinationId);
   const places = dest.places.filter((p) => (f === "All" || p.type === f || p.type === "University") && (p.name + p.note).toLowerCase().includes(q.toLowerCase()));
+  const groups = ORDER.map((t) => ({ type: t, items: places.filter((p) => p.type === t) })).filter((g) => g.items.length);
   const recommended = dest.places.filter((p) => p.rating).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  const [headline, ...rest] = dest.housingAlert;
 
   return (
     <main>
       <Header
-        eyebrow={`${dest.country} · ${profile.neighbourhood !== "—" ? profile.neighbourhood : "City guide"}`}
-        title={
-          <>
-            Explore <em>{dest.city}</em>
-          </>
-        }
+        eyebrow={`${cityCode[dest.id] ?? dest.city} · ${dest.country}`}
+        title={`${dest.city} city guide`}
+        subtitle={`Where the offices, campuses and neighbourhoods are${profile.neighbourhood && profile.neighbourhood !== "—" ? `. You are looking at ${profile.neighbourhood}` : ""}. Approximate travel times by public transport.`}
       />
-      <div className="space-y-6 px-5 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0">
-        <div className="space-y-6 lg:sticky lg:top-6">
-        <label className="flex items-center gap-2 rounded-full border border-line bg-card px-4 py-3 focus-within:border-ink">
-          <Search size={16} className="text-ink-3" />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search places" aria-label="Search places" className="flex-1 bg-transparent text-[14px] outline-none" />
-        </label>
-        <Tabs<F> options={["All", "Housing", "Transport", "Leisure", "Food"]} value={f} onChange={setF} />
 
-        <div className="overflow-hidden rounded-[22px] border border-line">
-          <CityMap center={dest.center} places={places} className="h-64 w-full lg:h-[560px]" />
-        </div>
-        </div>
+      <div className="space-y-6 px-4 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0">
+        <div className="space-y-4 lg:sticky lg:top-6">
+          <label className="flex items-center gap-2 rounded-[10px] border border-line-2 bg-card px-3.5 py-2.5 focus-within:border-accent">
+            <Search size={15} className="text-faint" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search places" aria-label="Search places" className="flex-1 bg-transparent text-[14px] outline-none" />
+          </label>
+          <Tabs<F> options={["All", "Housing", "Transport", "Leisure", "Food"]} value={f} onChange={setF} />
 
-        <div className="space-y-6">
-
-        {(f === "All" || f === "Housing") && (
-          <section className="rounded-[26px] bg-stamp p-5 text-white" aria-label="Housing scam alert">
-            <div className="flex items-center gap-2">
-              <ShieldAlert size={16} />
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.16em]">Housing scam alert</p>
-            </div>
-            <p className="mt-3 font-serif text-[26px] leading-[1.05]">Never pay before you’ve seen it and signed.</p>
-            <ul className="mt-4 space-y-2 text-[13px] text-white/90">
-              {dest.housingAlert.slice(1).map((a) => (
-                <li key={a} className="flex gap-2">
-                  <span>—</span>
-                  {a}
+          <div className="card overflow-hidden">
+            <CityMap center={dest.center} places={places} className="h-72 w-full lg:h-[520px]" />
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line bg-bg-2 px-4 py-2.5" aria-label="Map legend">
+              {ORDER.filter((t) => dest.places.some((p) => p.type === t)).map((t) => (
+                <li key={t} className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted">
+                  <span className={`h-2 w-2 rounded-full ${DOT[t]}`} />
+                  {TYPE_LABEL[t]}
                 </li>
               ))}
             </ul>
-            <button
-              className="mt-4 rounded-full bg-white/15 px-4 py-2 text-[12.5px] font-semibold transition hover:bg-white/25"
-              onClick={() => {
-                setReported(true);
-                log("scam_report_click", { city: dest.id });
-              }}
-            >
-              {reported ? "Thanks — the community will review it (demo)" : "Report a suspicious offer"}
-            </button>
-          </section>
-        )}
-
-        <section>
-          <p className="eyebrow mb-2">Key places · approx. travel time</p>
-          <ul className="divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-card">
-            {places.map((p) => {
-              const I = ICON[p.type];
-              return (
-                <li key={p.id} className="flex items-center gap-3 px-4 py-3.5">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper">
-                    <I size={17} className="text-ink" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14.5px] font-semibold">{p.name}</span>
-                    <span className="block truncate text-[12.5px] text-ink-3">{p.note}</span>
-                  </span>
-                  {p.transit && <span className="max-w-[110px] text-right font-mono text-[10.5px] leading-tight text-accent">{p.transit}</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section>
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="font-serif text-[26px]">Recommended for you</h2>
           </div>
-          <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2">
-            {recommended.map((p, i) => {
-              const I = ICON[p.type];
-              return (
-                <article key={p.id} className={`w-44 shrink-0 rounded-[22px] p-4 ${i % 2 ? "bg-accent text-white" : "bg-ink text-paper"}`}>
-                  <I size={20} />
-                  <p className="mt-10 font-serif text-[22px] leading-[1.05]">{p.name}</p>
-                  <p className="mt-2 flex items-center gap-1 font-mono text-[11px] opacity-75">
-                    <Star size={11} fill="currentColor" /> {p.rating?.toFixed(1)} · community
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-          <p className="mt-2 font-mono text-[10.5px] text-ink-3">Ratings are sample community data for the demo.</p>
-        </section>
+        </div>
+
+        <div className="space-y-8">
+          {(f === "All" || f === "Housing") && (
+            <section className="rounded-2xl border border-stamp/30 bg-stamp-soft p-4 sm:p-5" aria-label="Housing scam alert">
+              <div className="flex items-center gap-2 text-stamp">
+                <ShieldAlert size={15} />
+                <p className="eyebrow !text-stamp">Housing scam alert</p>
+              </div>
+              <p className="mt-2.5 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">{headline}</p>
+              <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-ink-2">
+                {rest.map((a) => (
+                  <li key={a} className="flex gap-2.5">
+                    <span className="mt-[9px] h-px w-3 shrink-0 bg-stamp/60" aria-hidden />
+                    {a}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="btn-ghost mt-4 !px-3 !py-2 !text-[13px]"
+                onClick={() => {
+                  setReported(true);
+                  log("scam_report_click", { city: dest.id });
+                }}
+              >
+                {reported ? "Noted. This is a demo, nothing was sent." : "Report a suspicious offer"}
+              </button>
+            </section>
+          )}
+
+          {groups.map((g) => {
+            const I = ICON[g.type];
+            return (
+              <Section key={g.type} title={TYPE_LABEL[g.type]} aside={<span className="tnum font-mono text-[11px] text-faint">{g.items.length}</span>}>
+                <ul className="card divide-y divide-line overflow-hidden">
+                  {g.items.map((p) => (
+                    <li key={p.id} className="flex items-start gap-3 px-4 py-3.5">
+                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sunk text-ink-2">
+                        <I size={15} strokeWidth={1.8} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-semibold leading-snug text-ink">{p.name}</span>
+                        <span className="mt-0.5 block text-[12.5px] leading-relaxed text-muted">{p.note}</span>
+                        {p.transit && <span className="mt-1.5 block font-mono text-[11px] leading-snug text-accent">{p.transit}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            );
+          })}
+          {groups.length === 0 && <p className="card p-5 text-[14px] text-muted">No places match your search.</p>}
+
+          {recommended.length > 0 && (
+            <Section title="Recommended by students">
+              <ul className="card divide-y divide-line overflow-hidden">
+                {recommended.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{p.name}</span>
+                    <span className="tnum flex items-center gap-1 font-mono text-[12px] text-ink-2">
+                      <Star size={11} className="text-accent" fill="currentColor" /> {p.rating?.toFixed(1)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 px-1 font-mono text-[10.5px] text-faint">Sample community ratings for the demo.</p>
+            </Section>
+          )}
         </div>
       </div>
     </main>

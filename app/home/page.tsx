@@ -1,138 +1,226 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, ArrowUpRight, CalendarClock, Clock3, FolderCheck, LayoutGrid, MapPinned, Mic } from "lucide-react";
-import QuickMenu from "@/components/QuickMenu";
-import { getDestination, isBlocked } from "@/lib/content";
+import { ArrowRight, ArrowUpRight, BadgeCheck, CircleAlert, FolderCheck, MessageCircle } from "lucide-react";
+import { cityCode, estimateDue, formatDate, getDestination, isBlocked, originCode, progressOf, purposeLabel } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
-import { StatusBadge, StepMarker } from "@/components/ui";
-import BoardingPass from "@/components/BoardingPass";
+import { STAGE_META } from "@/lib/autopilot";
+import { rankMentors } from "@/lib/mentors";
+import { Header, Meter, Pill, Section } from "@/components/ui";
+
+const PLAN_LABEL = { compass: "Compass", autopilot: "Autopilot", "first-class": "First Class" } as const;
+const PLAN_LINE = {
+  compass: "Every procedure in order, with source and date.",
+  autopilot: "The AI prepares your procedures; you approve and sign.",
+  "first-class": "A mentor and an expert handle it with you.",
+} as const;
+
+function daysBetween(iso: string) {
+  const a = new Date(iso + "T12:00:00").getTime();
+  const b = new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime();
+  return Math.round((a - b) / 86400000);
+}
 
 export default function Home() {
-  const { profile, checklist, statuses, highlighted, docs } = useApp();
-  const [menu, setMenu] = useState(false);
+  const { profile, checklist, statuses, runs, plan, docs } = useApp();
   if (!profile) return null;
+
   const dest = getDestination(profile.destinationId);
-  const main = checklist.filter((t) => t.phase !== "return");
-  const next = main.find((t) => statusOf(statuses, t.id) !== "completed" && !isBlocked(t, statuses));
   const firstName = profile.name.split(" ")[0];
-  const initials = profile.name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2);
-  const today = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const main = checklist.filter((t) => t.phase !== "return");
+  const prog = progressOf(checklist, statuses);
+  const delta = daysBetween(profile.arrivalDate);
+  const arrivalNote = delta > 0 ? `${delta} days to arrival` : delta === 0 ? "Arriving today" : `${-delta} days since arrival`;
+
+  const needsYou = Object.values(runs).filter((r) => STAGE_META[r.stage].group === "you");
+  const next = main.find((t) => statusOf(statuses, t.id) !== "completed" && !isBlocked(t, statuses));
+  const nextRun = next ? runs[next.id] : undefined;
+
+  const upcoming = checklist
+    .filter((t) => t.deadline && statusOf(statuses, t.id) !== "completed")
+    .map((t) => ({ t, due: estimateDue(profile.arrivalDate, t.deadlineRule) }))
+    .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))
+    .slice(0, 3);
+
+  const top = rankMentors(profile, checklist, statuses)[0];
 
   return (
-    <main className="px-5 pt-6 lg:px-4 lg:pt-10">
-      <div className="mb-7 flex items-center justify-between lg:mb-10">
-        <span className="eyebrow">{today}</span>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setMenu(true)} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card transition hover:border-ink" aria-label="Open quick menu">
-            <LayoutGrid size={16} />
-          </button>
-          <Link href="/profile" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[12px] font-bold text-white" aria-label="Profile">
-            {initials}
-          </Link>
-        </div>
-      </div>
-      <QuickMenu open={menu} onClose={() => setMenu(false)} />
+    <main className="pb-6">
+      <Header
+        eyebrow={new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+        title={`Hi, ${firstName}.`}
+        subtitle={`${dest.city} is ${delta > 0 ? "getting closer" : "home base now"}. Here is what needs you, and what Nomad can take off your plate.`}
+      />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12">
-      <div>
-      <h1 className="display rise text-[46px] lg:text-[72px]">
-        Hi, <em className="text-accent">{firstName}</em>.
-      </h1>
-      <p className="rise mb-6 mt-2 text-[15px] text-ink-2" style={{ animationDelay: "60ms" }}>
-        Your adventure in {dest.city} starts here.
-      </p>
+      <div className="space-y-6 px-4 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8 lg:space-y-0">
+        {/* ---------------- main column ---------------- */}
+        <div className="space-y-6">
+          {/* move summary */}
+          <section className="card p-5" aria-label="Your move">
+            <div className="flex items-center gap-3">
+              <span className="tnum font-mono text-[26px] font-medium tracking-tight text-ink">{originCode(profile.nationalityLabel)}</span>
+              <span className="h-px flex-1 bg-line-2" aria-hidden />
+              <ArrowRight size={14} className="text-faint" aria-hidden />
+              <span className="tnum font-mono text-[26px] font-medium tracking-tight text-ink">{cityCode[dest.id] ?? dest.city.slice(0, 3).toUpperCase()}</span>
+            </div>
+            <p className="mt-3 text-[14px] text-ink-2">
+              {profile.institution} · {purposeLabel[profile.purpose]}
+            </p>
+            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4">
+              <div>
+                <dt className="eyebrow">Arrival</dt>
+                <dd className="tnum mt-1 font-mono text-[14px] text-ink">{formatDate(profile.arrivalDate)}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow">{delta > 0 ? "Countdown" : "Since arrival"}</dt>
+                <dd className="tnum mt-1 font-mono text-[14px] text-ink">{arrivalNote}</dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex items-center gap-3">
+              <Meter value={prog.pct} label={`${prog.pct}% of procedures done`} />
+              <span className="tnum shrink-0 font-mono text-[12px] text-muted">
+                {prog.done}/{prog.total} done
+              </span>
+            </div>
+          </section>
 
-      <BoardingPass profile={profile} checklist={checklist} statuses={statuses} />
+          {/* needs you */}
+          {needsYou.length > 0 && (
+            <Section title="Needs you" aside={<Link href="/autopilot" className="text-[12.5px] font-semibold text-accent">Autopilot queue</Link>}>
+              <ul className="card divide-y divide-line overflow-hidden">
+                {needsYou.map((r) => (
+                  <li key={r.taskId}>
+                    <Link href={`/autopilot/${r.taskId}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-hover">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14.5px] font-semibold text-ink">{r.taskTitle}</span>
+                        <span className="tnum block font-mono text-[11px] text-muted">{r.formCode}</span>
+                      </span>
+                      <span className="chip border-stamp/30 bg-stamp-soft text-stamp">{STAGE_META[r.stage].label}</span>
+                      <ArrowRight size={15} className="shrink-0 text-faint" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
 
-      {next && (
-        <Link href={`/tasks/${next.id}`} className="card rise group mt-4 flex items-center gap-4 p-4 transition hover:border-ink" style={{ animationDelay: "120ms" }}>
-          <div className="min-w-0 flex-1">
-            <p className="eyebrow !text-stamp">Next stop</p>
-            <p className="mt-1 font-serif text-[24px] leading-tight">{next.title}</p>
-            {next.deadline && (
-              <p className="mt-2 inline-flex items-center gap-1.5 font-mono text-[11px] text-stamp">
-                <Clock3 size={12} /> {next.deadline}
-              </p>
-            )}
-          </div>
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-paper transition group-hover:bg-accent">
-            <ArrowRight size={18} />
-          </span>
-        </Link>
-      )}
-
-      <nav aria-label="Shortcuts" className="mt-4 grid grid-cols-3 gap-2.5">
-        {[
-          { href: "/documents", label: "Documents", sub: `${docs.length} ready`, Icon: FolderCheck },
-          { href: "/deadlines", label: "Deadlines", sub: `${checklist.filter((t) => t.deadline && statusOf(statuses, t.id) !== "completed").length} open`, Icon: CalendarClock },
-          { href: "/city", label: "City guide", sub: dest.city, Icon: MapPinned },
-        ].map(({ href, label, sub, Icon }) => (
-          <Link key={href} href={href} className="card p-3.5 transition hover:border-ink">
-            <Icon size={18} className="text-accent" />
-            <span className="mt-5 block text-[13.5px] font-semibold">{label}</span>
-            <span className="block font-mono text-[10.5px] text-ink-3">{sub}</span>
-          </Link>
-        ))}
-      </nav>
-      </div>
-
-      <div className="lg:pt-3">
-      <section className="mt-9 lg:mt-0">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-serif text-[28px] leading-none">Your itinerary</h2>
-          <Link href="/tasks" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent">
-            Order & dependencies <ArrowUpRight size={14} />
-          </Link>
-        </div>
-        <ol className="relative">
-          <span className="absolute bottom-6 left-[13.5px] top-6 w-px bg-line" aria-hidden />
-          {main.map((t, i) => {
-            const st = statusOf(statuses, t.id);
-            const blocked = st === "pending" && isBlocked(t, statuses);
-            const hl = highlighted.includes(t.id);
-            return (
-              <li key={t.id}>
-                <Link href={`/tasks/${t.id}`} className="group flex items-center gap-4 py-3">
-                  <StepMarker status={st} n={i + 1} />
-                  <span className={`min-w-0 flex-1 ${st === "completed" ? "opacity-60" : ""}`}>
-                    <span className="block truncate text-[15px] font-semibold group-hover:text-accent">{t.title}</span>
-                    <span className="block truncate font-mono text-[11px] text-ink-3">
-                      {blocked ? `Needs ${t.dependsOn.map((d) => checklist.find((c) => c.id === d)?.title).join(" + ")}` : (t.localName ?? t.category)}
-                    </span>
-                    {hl && <span className="mt-1 block font-mono text-[10.5px] uppercase tracking-wider text-stamp">● Flagged by your assistant</span>}
+          {/* next step */}
+          <Section title="Next step">
+            {next ? (
+              <div className="card p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {next.critical && <span className="chip border-stamp/30 text-stamp">Critical</span>}
+                  {nextRun && <span className="chip border-accent/25 bg-accent-soft text-accent">{STAGE_META[nextRun.stage].label}</span>}
+                </div>
+                <h2 className="display mt-2 text-[24px] leading-tight sm:text-[28px]">{next.title}</h2>
+                {next.localName && <p className="tnum mt-1 font-mono text-[12px] text-muted">{next.localName}</p>}
+                <p className="mt-3 max-w-[60ch] text-[14px] leading-relaxed text-ink-2">{next.description}</p>
+                <p className="mt-3 flex items-start gap-2 text-[12.5px] text-muted">
+                  {next.verificationStatus === "verified" ? <BadgeCheck size={15} className="mt-px shrink-0 text-ok" /> : <CircleAlert size={15} className="mt-px shrink-0 text-stamp" />}
+                  <span>
+                    {next.officialSourceName}
+                    {next.verificationStatus === "verified" && next.lastVerified ? (
+                      <>
+                        {" · verified "}
+                        <span className="tnum font-mono">{formatDate(next.lastVerified)}</span>
+                      </>
+                    ) : (
+                      " · source to confirm"
+                    )}
                   </span>
-                  <StatusBadge status={st} blocked={blocked} />
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+                </p>
+                <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+                  {next.doneForYouAvailable && (
+                    <Link href={`/autopilot/${next.id}`} className="btn-primary">
+                      {nextRun ? "Continue with Nomad" : "Let Nomad handle it"} <ArrowRight size={15} />
+                    </Link>
+                  )}
+                  <Link href={`/tasks/${next.id}`} className="btn-ghost">
+                    See the steps
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <p className="card p-5 text-[14px] text-ink-2">Nothing pending. Every procedure unlocked so far is done.</p>
+            )}
+          </Section>
 
-      <Link href="/chat/assistant" className="group mt-8 block overflow-hidden rounded-[26px] bg-accent p-5 text-white">
-        <div className="flex items-start justify-between">
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-white/70">Assistant · 24/7</p>
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15">
-            <Mic size={16} />
-          </span>
+          {/* deadlines */}
+          <Section title="Upcoming deadlines" aside={<Link href="/deadlines" className="text-[12.5px] font-semibold text-accent">All deadlines</Link>}>
+            {upcoming.length ? (
+              <ul className="card divide-y divide-line overflow-hidden">
+                {upcoming.map(({ t, due }) => (
+                  <li key={t.id}>
+                    <Link href={`/tasks/${t.id}`} className="flex items-start gap-4 px-4 py-3.5 transition hover:bg-hover">
+                      <span className="tnum w-[92px] shrink-0 font-mono text-[12.5px] font-medium text-stamp">{due ? `≈ ${formatDate(due)}` : "Date TBC"}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-semibold text-ink">{t.title}</span>
+                        <span className="block text-[12.5px] text-muted">
+                          {t.deadline}
+                          {t.verificationStatus === "todo" && " · confirm the rule on the official page"}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="card p-5 text-[14px] text-ink-2">No open deadlines with a known rule.</p>
+            )}
+            <p className="mt-2 px-1 text-[12px] text-muted">Dates are estimated from your arrival date. The rule on the official page is what counts.</p>
+          </Section>
         </div>
-        <p className="mt-6 font-serif text-[32px] leading-[1.02]">
-          Ask anything.
-          <br />
-          <em>Get the official source.</em>
-        </p>
-        <p className="mt-3 text-[13px] text-white/80">Every answer cites the government page and the date it was last checked.</p>
-        <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-accent transition group-hover:gap-3">
-          Open assistant <ArrowRight size={14} />
-        </span>
-      </Link>
-      </div>
+
+        {/* ---------------- side column ---------------- */}
+        <div className="space-y-6">
+          <Section title="Your plan">
+            <div className="card p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="display text-[20px]">{PLAN_LABEL[plan]}</p>
+                <Pill>
+                  <b className="tnum font-mono">{Object.keys(runs).length}</b> in Autopilot
+                </Pill>
+              </div>
+              <p className="mt-1.5 text-[13.5px] text-ink-2">{PLAN_LINE[plan]}</p>
+              {plan !== "first-class" && (
+                <Link href="/plans" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-accent">
+                  Compare plans <ArrowUpRight size={14} />
+                </Link>
+              )}
+            </div>
+          </Section>
+
+          {top && (
+            <Section title="Your mentor match" aside={<Link href="/mentors" className="text-[12.5px] font-semibold text-accent">All mentors</Link>}>
+              <Link href="/mentors" className="card block p-5">
+                <p className="text-[15px] font-semibold text-ink">{top.mentor.name}</p>
+                <p className="mt-0.5 text-[13px] text-muted">{top.mentor.move}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {top.reasons.slice(0, 3).map((r) => (
+                    <span key={r} className="chip border-line text-ink-2">
+                      {r}
+                    </span>
+                  ))}
+                </div>
+              </Link>
+            </Section>
+          )}
+
+          <Section title="Quick links">
+            <div className="grid grid-cols-2 gap-3">
+              <Link href="/chat/assistant" className="card p-4">
+                <MessageCircle size={18} className="text-accent" />
+                <span className="mt-4 block text-[14px] font-semibold text-ink">Assistant</span>
+                <span className="block text-[12px] text-muted">Answers with the official source</span>
+              </Link>
+              <Link href="/documents" className="card p-4">
+                <FolderCheck size={18} className="text-accent" />
+                <span className="mt-4 block text-[14px] font-semibold text-ink">Documents</span>
+                <span className="tnum block font-mono text-[11.5px] text-muted">{docs.length} in your wallet</span>
+              </Link>
+            </div>
+          </Section>
+        </div>
       </div>
     </main>
   );

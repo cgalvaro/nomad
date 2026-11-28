@@ -3,10 +3,16 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Mic, RotateCcw, ThumbsDown, ThumbsUp, UserRoundCheck } from "lucide-react";
-import { getDestination, isBlocked } from "@/lib/content";
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, Copy, Mic, RotateCcw, ThumbsDown, ThumbsUp, UserRoundCheck, WifiOff } from "lucide-react";
+import { formatDate, getDestination, isBlocked } from "@/lib/content";
 import { statusOf, useApp, type ChatMsg } from "@/lib/store";
-import { SourceBadge } from "@/components/ui";
+
+const MADRID_QUESTIONS = [
+  "How do I get my TIE?",
+  "Do I need the padrón before the TIE?",
+  "Can I work while studying?",
+  "How do I switch to a work permit after my master's?",
+];
 
 /** Reveals the latest answer progressively, like a live reply. */
 function Typewriter({ text, active }: { text: string; active: boolean }) {
@@ -24,6 +30,41 @@ function Typewriter({ text, active }: { text: string; active: boolean }) {
   return <>{text.slice(0, n)}</>;
 }
 
+function Sources({ sources }: { sources: NonNullable<ChatMsg["sources"]> }) {
+  return (
+    <div className="border-t border-line pt-3">
+      <p className="eyebrow mb-1.5">Sources</p>
+      <ul className="divide-y divide-line">
+        {sources.map((s) => {
+          const verified = s.verificationStatus === "verified" && !!s.url;
+          const body = (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium text-ink">{s.name}</span>
+                <span className={`tnum block font-mono text-[10.5px] ${verified ? "text-muted" : "text-stamp"}`}>
+                  {verified ? `Last verified ${s.lastVerified ? formatDate(s.lastVerified) : "date unknown"}` : "Source to confirm"}
+                </span>
+              </span>
+              {s.url && <ArrowUpRight size={14} className="shrink-0 text-faint" />}
+            </>
+          );
+          return (
+            <li key={s.taskId}>
+              {s.url ? (
+                <a href={s.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 py-2 transition hover:text-accent">
+                  {body}
+                </a>
+              ) : (
+                <div className="flex items-center gap-3 py-2">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Assistant() {
   const app = useApp();
   const { profile, statuses, assistant, addAssistant, setHighlighted, log, checklist, setStatus, setFeedback, clearAssistant } = app;
@@ -38,17 +79,16 @@ function Assistant() {
   const dest = profile ? getDestination(profile.destinationId) : null;
   const suggestions = useMemo(() => {
     if (!dest) return [];
+    if (dest.id === "madrid") return MADRID_QUESTIONS;
     const next = checklist.find((t) => t.phase !== "return" && statusOf(statuses, t.id) !== "completed" && !isBlocked(t, statuses));
     const withDeadline = checklist.find((t) => t.deadline && statusOf(statuses, t.id) !== "completed");
     const list = [
-      { k: "Plan", q: "What's my next step, and in what order should I do the rest?" },
-      next && { k: "Step", q: `What do I need for ${next.localName ?? next.title}?` },
-      withDeadline && { k: "Deadline", q: `What is the deadline for ${withDeadline.localName ?? withDeadline.title}?` },
-      { k: "Housing", q: `How do I avoid housing scams in ${dest.city}?` },
-      checklist.some((t) => t.phase === "return") && { k: "Return", q: "What do I have to do before I go back home?" },
-      { k: "Community", q: "Which insurance do other students from my university choose?" },
+      "What's my next step, and in what order should I do the rest?",
+      next && `What do I need for ${next.localName ?? next.title}?`,
+      withDeadline && `What is the deadline for ${withDeadline.localName ?? withDeadline.title}?`,
+      `How do I avoid housing scams in ${dest.city}?`,
     ];
-    return list.filter(Boolean) as { k: string; q: string }[];
+    return list.filter(Boolean) as string[];
   }, [checklist, statuses, dest]);
 
   async function ask(question: string) {
@@ -94,80 +134,88 @@ function Assistant() {
     log("voice_from_chat");
     window.VoiceAgent?.start();
   };
+  const offline = assistant.some((m) => m.offline);
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col">
+    <main className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-3xl flex-col lg:min-h-dvh">
       {/* header */}
-      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-paper/90 px-5 py-3 backdrop-blur">
-        <Link href="/chat" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card" aria-label="Back">
+      <div className="sticky top-14 z-20 flex items-center gap-3 border-b border-line bg-[var(--blur-bg)] px-4 py-3 backdrop-blur-md sm:px-5 lg:top-0">
+        <Link href="/chat" className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line-2 bg-card text-ink transition hover:bg-hover" aria-label="Back to chat">
           <ArrowLeft size={16} />
         </Link>
-        <div className="flex-1">
-          <p className="font-serif text-[22px] leading-none">Assistant</p>
-          <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-3">
-            <span className="h-1.5 w-1.5 rounded-full bg-ok" /> Verified sources · {dest.city}
-          </p>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[18px] font-semibold leading-none tracking-[-0.03em] text-ink">Assistant</p>
+          <p className="mt-1 truncate font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">Official sources · {dest.city}</p>
         </div>
+        {offline && (
+          <span className="chip border-stamp/30 bg-stamp-soft text-stamp" title="Answers come from the checked knowledge base without the AI model">
+            <WifiOff size={11} /> Offline mode
+          </span>
+        )}
         {assistant.length > 0 && (
-          <button onClick={clearAssistant} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card" aria-label="New conversation" title="New conversation">
+          <button type="button" onClick={clearAssistant} className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line-2 bg-card text-ink transition hover:bg-hover" aria-label="New conversation" title="New conversation">
             <RotateCcw size={15} />
           </button>
         )}
-        <button onClick={startVoice} className="grid h-9 w-9 place-items-center rounded-full bg-accent text-white" aria-label="Talk by voice" title="Talk by voice">
-          <Mic size={15} />
-        </button>
       </div>
 
-      <div className="flex-1 space-y-4 px-5 pt-5">
+      <div className="flex-1 space-y-7 px-4 pt-6 sm:px-5">
         {assistant.length === 0 && (
           <section className="rise">
             <p className="eyebrow">Hi {profile.name.split(" ")[0]}</p>
-            <h1 className="display mt-2 text-[40px]">
-              Ask about your move.
-              <br />
-              <em className="text-accent">I’ll show my sources.</em>
-            </h1>
-            <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
-              I only answer from official pages our team has checked, and I tell you when they were last verified. If I don’t have one, I’ll say so and connect you with an advisor.
+            <h1 className="display mt-2 text-[30px] sm:text-[36px]">Ask about your move.</h1>
+            <p className="mt-2.5 max-w-[56ch] text-[14.5px] leading-relaxed text-ink-2">
+              Answers come only from official pages the Nomad team has checked, each with its source and the date it was last verified. When there is no verified source, the assistant says so.
             </p>
-            <div className="mt-6 space-y-2">
-              {suggestions.map((s) => (
-                <button key={s.q} onClick={() => ask(s.q)} className="card group flex w-full items-center gap-3 p-4 text-left transition hover:border-ink">
-                  <span className="w-[72px] shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-accent">{s.k}</span>
-                  <span className="flex-1 text-[14px] font-semibold leading-snug">{s.q}</span>
-                  <ArrowRight size={15} className="shrink-0 text-ink-3 transition group-hover:translate-x-0.5" />
-                </button>
+            <p className="eyebrow mt-8">Try asking</p>
+            <ul className="card mt-2 divide-y divide-line overflow-hidden">
+              {suggestions.map((q) => (
+                <li key={q}>
+                  <button type="button" onClick={() => ask(q)} className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-hover">
+                    <span className="flex-1 text-[14px] font-medium leading-snug text-ink">{q}</span>
+                    <ArrowRight size={14} className="shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-ink" />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
-        {assistant.map((m: ChatMsg, i) =>
-          m.role === "user" ? (
-            <p key={i} className="ml-auto w-fit max-w-[82%] rounded-[20px] rounded-br-md bg-ink px-4 py-2.5 text-[14.5px] text-paper">
-              {m.text}
-            </p>
-          ) : (
-            <article key={i} className="space-y-3">
+        {assistant.map((m: ChatMsg, i) => {
+          if (m.role === "user")
+            return (
+              <p key={i} className="ml-auto w-fit max-w-[85%] rounded-xl bg-sunk px-3.5 py-2.5 text-[14.5px] leading-snug text-ink shadow-[inset_0_0_0_1px_var(--line)]">
+                {m.text}
+              </p>
+            );
+
+          // Tasks Nomad can prepare for the user, from what the answer cites or flags.
+          const ids = Array.from(new Set([...(m.missingTaskIds ?? []), ...(m.sources?.map((s) => s.taskId) ?? [])]));
+          const handle = ids
+            .map((id) => checklist.find((t) => t.id === id))
+            .filter((t): t is NonNullable<typeof t> => !!t && t.doneForYouAvailable && statusOf(statuses, t.id) !== "completed")
+            .slice(0, 2);
+
+          return (
+            <article key={i} className="space-y-3.5">
               <div className="flex items-center gap-2">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-accent font-serif text-[13px] text-white">A</span>
-                <span className="eyebrow">{m.covered === false ? "No verified source" : "Answer"}</span>
+                <span className="eyebrow !text-ink">Nomad</span>
+                {m.covered === false && <span className="chip border-stamp/30 bg-stamp-soft text-stamp">No verified source</span>}
+                {m.offline && (
+                  <span className="chip border-line bg-sunk text-muted">
+                    <WifiOff size={10} /> Offline mode
+                  </span>
+                )}
               </div>
-              <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">
+              <p className="whitespace-pre-line text-[15px] leading-[1.65] text-ink">
                 <Typewriter text={m.text} active={i === fresh} />
               </p>
 
-              {m.sources && m.sources.length > 0 && (
-                <div className="space-y-1.5">
-                  {m.sources.map((s) => (
-                    <SourceBadge key={s.taskId} compact name={s.name} url={s.url} lastVerified={s.lastVerified} status={s.verificationStatus} />
-                  ))}
-                </div>
-              )}
+              {m.sources && m.sources.length > 0 && <Sources sources={m.sources} />}
 
               {m.missingTaskIds && m.missingTaskIds.length > 0 && (
                 <div className="card overflow-hidden">
-                  <p className="eyebrow border-b border-line px-4 py-2.5">Marked in your checklist</p>
+                  <p className="eyebrow border-b border-line px-4 py-2.5">Marked in your plan</p>
                   <ul className="divide-y divide-line">
                     {m.missingTaskIds.slice(0, 5).map((id) => {
                       const t = checklist.find((x) => x.id === id);
@@ -175,14 +223,14 @@ function Assistant() {
                       const done = statusOf(statuses, id) === "completed";
                       return (
                         <li key={id} className="flex items-center gap-3 px-4 py-2.5">
-                          <Link href={`/tasks/${id}`} className={`flex-1 text-[13.5px] font-semibold hover:text-accent ${done ? "text-ink-3 line-through" : ""}`}>
+                          <Link href={`/tasks/${id}`} className={`flex-1 text-[13.5px] font-medium hover:text-accent ${done ? "text-muted line-through" : "text-ink"}`}>
                             {t.title}
                           </Link>
                           {done ? (
-                            <span className="font-mono text-[10px] uppercase text-ok">Done</span>
+                            <span className="chip border-ok/25 bg-ok-soft text-ok">Done</span>
                           ) : (
-                            <button onClick={() => setStatus(id, "completed")} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider hover:border-ink">
-                              <Check size={11} /> Done
+                            <button type="button" onClick={() => setStatus(id, "completed")} className="chip border-line-2 text-ink-2 transition hover:bg-hover">
+                              <Check size={11} /> Mark done
                             </button>
                           )}
                         </li>
@@ -192,56 +240,66 @@ function Assistant() {
                 </div>
               )}
 
+              {handle.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {handle.map((t) => (
+                    <Link key={t.id} href={`/autopilot/${t.id}`} className="btn-ghost !px-3 !py-2 !text-[13px]">
+                      Let Nomad handle it <span className="font-normal text-muted">· {t.localName ?? t.title}</span>
+                      <ArrowRight size={13} />
+                    </Link>
+                  ))}
+                </div>
+              )}
+
               {m.covered === false && (
-                <Link href="/chat/advisor" className="flex items-center gap-3 rounded-[20px] bg-stamp-soft p-3 text-[13.5px] font-semibold text-stamp">
-                  <UserRoundCheck size={17} /> <span className="flex-1">Talk to a paperwork advisor</span> <ArrowRight size={15} />
+                <Link href="/mentors" className="flex items-center gap-3 rounded-xl border border-stamp/30 bg-stamp-soft px-3.5 py-3 text-[13.5px] font-semibold text-stamp">
+                  <UserRoundCheck size={16} /> <span className="flex-1">Ask a mentor or an expert</span> <ArrowRight size={14} />
                 </Link>
               )}
 
-              <div className="flex items-center gap-1 text-ink-3">
-                <button onClick={() => setFeedback(i, "up")} className={`grid h-8 w-8 place-items-center rounded-full hover:bg-card ${m.feedback === "up" ? "text-ok" : ""}`} aria-label="Helpful">
+              <div className="-ml-2 flex items-center gap-0.5 text-faint">
+                <button type="button" onClick={() => setFeedback(i, "up")} className={`grid h-8 w-8 place-items-center rounded-lg transition hover:bg-hover hover:text-ink ${m.feedback === "up" ? "!text-ok" : ""}`} aria-label="Helpful" aria-pressed={m.feedback === "up"}>
                   <ThumbsUp size={14} />
                 </button>
-                <button onClick={() => setFeedback(i, "down")} className={`grid h-8 w-8 place-items-center rounded-full hover:bg-card ${m.feedback === "down" ? "text-stamp" : ""}`} aria-label="Not helpful">
+                <button type="button" onClick={() => setFeedback(i, "down")} className={`grid h-8 w-8 place-items-center rounded-lg transition hover:bg-hover hover:text-ink ${m.feedback === "down" ? "!text-stamp" : ""}`} aria-label="Not helpful" aria-pressed={m.feedback === "down"}>
                   <ThumbsDown size={14} />
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     navigator.clipboard?.writeText(m.text).catch(() => {});
                     setCopied(i);
                     setTimeout(() => setCopied(-1), 1500);
                   }}
-                  className="grid h-8 w-8 place-items-center rounded-full hover:bg-card"
+                  className="grid h-8 w-8 place-items-center rounded-lg transition hover:bg-hover hover:text-ink"
                   aria-label="Copy answer"
                 >
                   {copied === i ? <Check size={14} /> : <Copy size={14} />}
                 </button>
-                {m.offline && <span className="ml-auto font-mono text-[9.5px] uppercase tracking-wider">Offline mode</span>}
               </div>
             </article>
-          ),
-        )}
+          );
+        })}
 
         {busy && (
-          <div className="flex items-center gap-2" aria-live="polite">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-accent font-serif text-[13px] text-white">A</span>
+          <div className="flex items-center gap-2.5" aria-live="polite">
             <span className="flex gap-1">
               {[0, 1, 2].map((d) => (
-                <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-3" style={{ animationDelay: `${d * 120}ms` }} />
+                <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-faint" style={{ animationDelay: `${d * 120}ms` }} />
               ))}
             </span>
-            <span className="font-mono text-[10.5px] text-ink-3">Checking official sources…</span>
+            <span className="font-mono text-[11px] text-muted">Checking official sources…</span>
           </div>
         )}
         <div ref={bottom} />
       </div>
 
-      <div className="sticky bottom-24 lg:bottom-6 mt-4 space-y-2 bg-gradient-to-t from-paper via-paper to-transparent px-5 pt-4">
+      <div className="sticky bottom-[76px] z-10 mt-4 space-y-2 border-t border-line bg-paper px-4 pb-3 pt-3 sm:px-5 lg:bottom-0">
         {assistant.length > 0 && !busy && (
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-            {suggestions.slice(0, 4).map((s) => (
-              <button key={s.q} onClick={() => ask(s.q)} className="shrink-0 rounded-full border border-line bg-card px-3.5 py-2 text-[12.5px] font-semibold hover:border-ink">
-                {s.k}: {s.q.length > 34 ? s.q.slice(0, 34) + "…" : s.q}
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
+            {suggestions.slice(0, 4).map((q) => (
+              <button key={q} type="button" onClick={() => ask(q)} className="pill shrink-0 !py-1.5 transition hover:border-line-2 hover:bg-hover">
+                {q}
               </button>
             ))}
           </div>
@@ -252,13 +310,13 @@ function Assistant() {
             ask(text);
             setText("");
           }}
-          className="flex items-center gap-2 rounded-full border border-line bg-card p-1.5 pl-4 shadow-[0_10px_30px_-15px_rgba(11,15,92,0.35)] focus-within:border-ink"
+          className="flex items-center gap-1.5 rounded-xl border border-line-2 bg-card p-1.5 pl-3.5 shadow-[var(--shadow)] focus-within:border-accent"
         >
-          <input value={text} onChange={(e) => setText(e.target.value)} className="flex-1 bg-transparent text-[14.5px] outline-none" placeholder="Ask about your paperwork…" aria-label="Your question" />
-          <button type="button" onClick={startVoice} className="grid h-9 w-9 place-items-center rounded-full text-ink-2 hover:bg-paper" aria-label="Talk by voice">
+          <input value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[14.5px] outline-none" placeholder="Ask about your paperwork" aria-label="Your question" />
+          <button type="button" onClick={startVoice} className="grid h-9 w-9 place-items-center rounded-lg text-ink-2 transition hover:bg-hover" aria-label="Talk by voice" title="Talk by voice">
             <Mic size={16} />
           </button>
-          <button className="grid h-9 w-9 place-items-center rounded-full bg-ink text-paper disabled:opacity-40" type="submit" disabled={busy || !text.trim()} aria-label="Ask">
+          <button className="grid h-9 w-9 place-items-center rounded-lg bg-btn text-btn-text transition disabled:opacity-40" type="submit" disabled={busy || !text.trim()} aria-label="Ask">
             <ArrowUp size={16} />
           </button>
         </form>
