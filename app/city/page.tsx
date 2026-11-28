@@ -148,7 +148,7 @@ export default function City() {
                     <li key={p.id} className="flex items-center gap-3 border-b border-line py-3.5 last:border-0">
                       <span className="min-w-0 flex-1 truncate text-[15.5px] font-medium text-ink">{p.name}</span>
                       <span className="tnum flex items-center gap-1.5 text-[14px] font-semibold text-ink">
-                        <Star size={14} className="text-[#6a5cff]" fill="currentColor" /> {p.rating?.toFixed(1)}
+                        <Star size={14} className="text-violet" fill="currentColor" /> {p.rating?.toFixed(1)}
                       </span>
                     </li>
                   ))}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/lib/store";
+import { BASE_PATH } from "@/lib/base-path";
 import AppShell from "@/components/AppShell";
 import VoiceAgentMount from "@/components/VoiceAgentMount";
 
@@ -10,11 +11,11 @@ const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tig
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Nomad — Moving abroad shouldn't be this painful.", template: "%s · Nomad" },
+  title: { default: "Nomad — Moving abroad shouldn't be this painful.", template: "%s | Nomad" },
   description: "Nomad is the AI agent that handles the paperwork of moving to another country. Every step in order, with its official source and date. Nothing is submitted without your OK.",
-  manifest: "/manifest.webmanifest",
+  manifest: `${BASE_PATH}/manifest.webmanifest`,
   applicationName: "Nomad",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: `${BASE_PATH}/icon.svg` },
 };
 
 export const viewport: Viewport = {

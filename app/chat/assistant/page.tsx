@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Mic, RotateCcw, ThumbsDown
 import { motion, useReducedMotion } from "motion/react";
 import { LogoMark } from "@/components/brand/Logo";
 import { formatDate, getDestination, isBlocked } from "@/lib/content";
+import { askAssistantClient } from "@/lib/assistant-client";
 import { statusOf, useApp, type ChatMsg } from "@/lib/store";
 
 const MADRID_QUESTIONS = [
@@ -106,13 +107,7 @@ function Assistant() {
     log("assistant_question", { channel: "text" });
     try {
       const history = assistant.slice(-6).map((m) => ({ role: m.role, text: m.text }));
-      const r = await fetch("/api/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, destinationId: profile.destinationId, nationality: profile.nationality, purpose: profile.purpose, statuses, history }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "error");
+      const j = await askAssistantClient({ question, destinationId: profile.destinationId, nationality: profile.nationality, purpose: profile.purpose, statuses, history });
       setFresh(assistant.length + 1);
       addAssistant({ role: "assistant", text: j.answer, sources: j.sources, covered: j.covered, offline: j.offline, missingTaskIds: j.missingTaskIds, ts: new Date().toISOString() });
       if (j.missingTaskIds?.length) setHighlighted(j.missingTaskIds);
@@ -192,7 +187,7 @@ function Assistant() {
                 initial={{ opacity: 0, y: 10, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                className="ml-auto w-fit max-w-[85%] rounded-[22px] rounded-br-md bg-gradient-to-br from-[#2330e8] to-[#6a5cff] px-4 py-2.5 text-[15px] leading-snug text-white shadow-[0_8px_20px_-10px_rgba(58,54,235,0.7)]"
+                className="ml-auto w-fit max-w-[85%] rounded-[22px] rounded-br-md bg-gradient-to-br from-blue to-violet px-4 py-2.5 text-[15px] leading-snug text-white shadow-[0_8px_20px_-10px_rgba(58,54,235,0.7)]"
               >
                 {m.text}
               </motion.p>

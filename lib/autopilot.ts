@@ -65,7 +65,7 @@ export interface AutopilotRun {
 
 export const ASSIGNED_EXPERT = { name: "Marta Iglesias", role: "Gestora administrativa (demo profile)" };
 
-export const SANDBOX_LABEL = "Sandbox · nothing is sent to any authority";
+export const SANDBOX_LABEL = "Sandbox: nothing is sent to any authority";
 
 export type StageGroup = "you" | "nomad" | "authority" | "done";
 export const STAGE_META: Record<RunStage, { label: string; group: StageGroup; step: number }> = {
@@ -96,12 +96,12 @@ const isoToday = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-/** Sensible bounds for date inputs (birth: 1900 to today; others: 2000 to ten years ahead). */
+/** Sensible bounds for date inputs (birth: 1900 to today; others: five years back to five years ahead). */
 export function dateBounds(d: Pick<FieldDef, "key" | "type">): { min: string; max: string } | null {
   if (d.type !== "date") return null;
   if (d.key === "dob") return { min: "1900-01-01", max: isoToday() };
-  const y = new Date().getFullYear() + 10;
-  return { min: "2000-01-01", max: `${y}-12-31` };
+  const y = new Date().getFullYear();
+  return { min: `${y - 5}-01-01`, max: `${y + 5}-12-31` };
 }
 /** Inline validation message for a field value, or null when fine. */
 export function fieldError(d: FieldDef, value: string | undefined): string | null {
@@ -109,10 +109,10 @@ export function fieldError(d: FieldDef, value: string | undefined): string | nul
   if (!v) return null;
   if (d.type === "date") {
     const b = dateBounds(d)!;
-    if (!/^d{4}-d{2}-d{2}$/.test(v) || Number.isNaN(Date.parse(v + "T12:00:00"))) return "Enter a valid date.";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v + "T12:00:00"))) return "Enter a valid date.";
     if (v < b.min || v > b.max) return d.key === "dob" ? "Enter a birth date between 1900 and today." : `Enter a date between ${b.min.slice(0, 4)} and ${b.max.slice(0, 4)}.`;
   }
-  if (d.type === "email" && !/^[^s@]+@[^s@]+.[^s@]+$/.test(v)) return "Enter a valid email address.";
+  if (d.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "Enter a valid email address.";
   return null;
 }
 
@@ -157,7 +157,7 @@ const f = {
     key: "area",
     label: "Housing and neighbourhood",
     required: true,
-    fromProfile: (p: UserProfile) => [p.accommodation, p.neighbourhood].filter(Boolean).join(" · ") || undefined,
+    fromProfile: (p: UserProfile) => [p.accommodation, p.neighbourhood].filter(Boolean).join(", ") || undefined,
   },
   institution: { key: "institution", label: "Institution", required: true, fromProfile: (p: UserProfile) => p.institution },
   arrival: { key: "arrival", label: "Arrival date in {country}", required: true, type: "date" as const, fromProfile: (p: UserProfile) => p.arrivalDate },
@@ -189,15 +189,15 @@ const playbooks: Record<string, Playbook> = {
     generic: false,
     formCode: "EX-17",
     formName: "Solicitud de Tarjeta de Identidad de Extranjero (TIE)",
-    authority: "Policía Nacional · Ministerio del Interior",
-    fee: { label: "Modelo 790 código 012 (tasa de expedición de la TIE). " + FEE_FALLBACK, code: "Modelo 790 · 012" },
+    authority: "Policía Nacional, Ministerio del Interior",
+    fee: { label: "Modelo 790 código 012 (tasa de expedición de la TIE). " + FEE_FALLBACK, code: "Modelo 790, 012" },
     appointment: { label: "Cita previa: Policía – toma de huellas (expedición de tarjetas)", offices: MAD_POLICE },
     fields: [f.fullName, f.passport, f.nationality, f.dob, f.birthplace, f.nie, f.street, f.area, f.email, f.phone, f.institution, f.arrival],
     docs: [D.passport, D.photo, D.visa, D.admission, D.address],
     steps: [
       "Reads your profile and the requirements on the official page",
       "Pre-fills form EX-17 from your profile",
-      "Generates the Modelo 790 · 012 fee form for you to pay",
+      "Generates the Modelo 790, 012 fee form for you to pay",
       "Checks your document wallet against the list",
       "Looks up appointment slots for the fingerprint visit",
     ],
@@ -209,7 +209,7 @@ const playbooks: Record<string, Playbook> = {
     generic: false,
     formCode: "Visado nacional",
     formName: "Solicitud de visado nacional de estudios",
-    authority: "Consulado de España · Ministerio de Asuntos Exteriores",
+    authority: "Consulado de España, Ministerio de Asuntos Exteriores",
     fee: { label: "Consular visa fee. " + FEE_FALLBACK, code: "Consular fee" },
     appointment: { label: "Cita en el Consulado de España de tu país de residencia", offices: ["Consulate of Spain in your country (office to confirm)"] },
     fields: [f.fullName, f.passport, f.nationality, f.dob, f.birthplace, f.email, f.phone, f.institution, f.arrival, f.duration],
@@ -247,15 +247,15 @@ const playbooks: Record<string, Playbook> = {
     generic: false,
     formCode: "EX-18",
     formName: "Solicitud de certificado de registro de ciudadano de la Unión",
-    authority: "Oficina de Extranjería · Ministerio de Política Territorial",
-    fee: { label: "Modelo 790 código 012. " + FEE_FALLBACK, code: "Modelo 790 · 012" },
+    authority: "Oficina de Extranjería, Ministerio de Política Territorial",
+    fee: { label: "Modelo 790 código 012. " + FEE_FALLBACK, code: "Modelo 790, 012" },
     appointment: { label: "Cita previa: Oficina de Extranjería – certificado de registro de ciudadano de la UE", offices: ["Oficina de Extranjería – Madrid (c/ Alcalá)", "Comisaría de Policía Nacional – Aluche"] },
     fields: [f.fullName, f.passport, f.nationality, f.dob, f.birthplace, f.nie, f.street, f.area, f.email, f.phone, f.institution, f.arrival],
     docs: [D.passport, D.address, D.insurance, D.funds, D.degree],
     steps: [
       "Reads your profile and the requirements on the official page",
       "Pre-fills form EX-18",
-      "Generates the Modelo 790 · 012 fee form",
+      "Generates the Modelo 790, 012 fee form",
       "Checks your document wallet against the list",
       "Looks up appointment slots",
     ],
@@ -266,7 +266,7 @@ const playbooks: Record<string, Playbook> = {
     generic: false,
     formCode: "EX-00",
     formName: "Solicitud de prórroga de estancia por estudios",
-    authority: "Oficina de Extranjería · Ministerio de Política Territorial",
+    authority: "Oficina de Extranjería, Ministerio de Política Territorial",
     fee: { label: "Modelo 790 (tasa de prórroga). " + FEE_FALLBACK, code: "Modelo 790" },
     appointment: { label: "Presentación en la Oficina de Extranjería (cita previa si procede)", offices: ["Oficina de Extranjería – Madrid", "Registro electrónico (sede electrónica)"] },
     fields: [f.fullName, f.passport, f.nationality, f.dob, f.nie, f.street, f.area, f.email, f.phone, f.institution, f.duration],
@@ -285,8 +285,8 @@ const playbooks: Record<string, Playbook> = {
     generic: false,
     formCode: "EX-26",
     formName: "Modificación de estancia por estudios a residencia y trabajo por cuenta ajena (Hoja informativa 58)",
-    authority: "Oficina de Extranjería · Ministerio de Inclusión",
-    fee: { label: "Modelo 790 código 052 (you) and código 062 (paid by the employer). " + FEE_FALLBACK, code: "Modelo 790 · 052 / 062" },
+    authority: "Oficina de Extranjería, Ministerio de Inclusión",
+    fee: { label: "Modelo 790 código 052 (you) and código 062 (paid by the employer). " + FEE_FALLBACK, code: "Modelo 790, 052 / 062" },
     appointment: null,
     fields: [f.fullName, f.passport, f.nationality, f.dob, f.nie, f.street, f.area, f.email, f.phone, f.institution, { key: "employer", label: "Employer (legal name)", required: true, placeholder: "Company S.L." } satisfies FieldDef],
     docs: [D.passport, D.tie, D.degree, D.employment],
@@ -430,5 +430,5 @@ export function slotsFor(pb: Playbook, from: Date = new Date(), count = 6): Chos
 
 export function formatSlot(s: ChosenSlot): string {
   const dt = new Date(s.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  return `${dt} · ${s.time}`;
+  return `${dt}, ${s.time}`;
 }

@@ -25,7 +25,7 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: "system", label: "System" },
 ];
 const RATING_WORDS = ["", "Not much yet", "Could be better", "Useful", "Very useful", "I would tell friends"];
-const GRADS = ["from-[#2330e8] to-[#6a5cff]", "from-[#6a5cff] to-[#b09cff]", "from-[#13155e] to-[#4a46d8]", "from-[#2fc57f] to-[#2330e8]", "from-[#ff9a5c] to-[#6a5cff]", "from-[#2330e8] to-[#7ff0bd]"];
+const GRADS = ["from-blue to-violet", "from-violet to-[#b09cff]", "from-[#13155e] to-[#4a46d8]", "from-[#2fc57f] to-blue", "from-[#ff9a5c] to-violet", "from-blue to-[#7ff0bd]"];
 
 /** Quiet key/value row on the page background: whitespace and a hairline only. */
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
@@ -70,7 +70,7 @@ function Rating({ value, onRate }: { value?: number; onRate: (n: number) => void
               transition={{ type: "spring", stiffness: 500, damping: 18 }}
               className="grid h-11 w-11 place-items-center rounded-full outline-offset-0 transition-colors hover:bg-accent-soft"
             >
-              <Star size={28} strokeWidth={1.6} className={on ? "text-[#6a5cff]" : "text-faint"} fill={on ? "currentColor" : "none"} />
+              <Star size={28} strokeWidth={1.6} className={on ? "text-violet" : "text-faint"} fill={on ? "currentColor" : "none"} />
             </motion.button>
           );
         })}

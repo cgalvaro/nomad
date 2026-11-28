@@ -75,7 +75,7 @@ export default function Landing() {
         <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-5 pb-28 pt-32 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-8 lg:pt-28">
           <div>
             <Reveal>
-              <p className="mb-5 text-[15px] font-medium text-[#c3c6f7]">For non-EU students moving to Spain, starting in Madrid</p>
+              <p className="mb-5 text-[15px] font-medium text-lavender">For non-EU students moving to Spain, starting in Madrid</p>
             </Reveal>
             <Reveal delay={0.08}>
               <h1 className="display max-w-[12ch] text-[48px] text-white sm:text-[76px] lg:text-[96px]">Moving abroad shouldn&apos;t be this painful.</h1>
@@ -94,7 +94,7 @@ export default function Landing() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-4 text-[14px] text-[#c3c6f7]">Free to start with Compass. Your university can invite you with a code.</p>
+              <p className="mt-4 text-[14px] text-lavender">Free to start with Compass. Your university can invite you with a code.</p>
             </Reveal>
           </div>
 
@@ -176,7 +176,7 @@ export default function Landing() {
                 <ul className="mt-8 space-y-4 text-[16px] text-ink">
                   {["It finds the appointment slot", "It fills the forms, like EX-17", "It works out the fees, like 790-012", "It waits for your OK"].map((t) => (
                     <li key={t} className="flex items-center gap-3.5">
-                      <span className="h-2 w-2 rounded-full bg-[#3dd68c]" aria-hidden />
+                      <span className="h-2 w-2 rounded-full bg-mint" aria-hidden />
                       {t}
                     </li>
                   ))}
@@ -218,7 +218,7 @@ export default function Landing() {
               A mentor is a student who already made your exact move: same passport, same city. They answer the questions no official page does, and with First Class they are part of your plan.
             </p>
             <div className="mt-8 flex max-w-[420px] items-center gap-4 rounded-[24px] bg-white/[0.07] p-4">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-[17px] font-semibold text-white">M</span>
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-[17px] font-semibold text-white">M</span>
               <div className="min-w-0">
                 <p className="text-[15.5px] font-semibold text-ink">Mentor profile</p>
                 <p className="text-[13.5px] text-muted">Mexican passport, master&apos;s in Madrid. Example, not a real person.</p>
@@ -241,16 +241,16 @@ export default function Landing() {
               const featured = p.tone === "featured";
               const navy = p.tone === "navy";
               return (
-                <Reveal key={p.name} className={`flex flex-col rounded-[32px] p-8 sm:p-9 ${featured ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white shadow-[0_40px_70px_-30px_rgba(58,54,235,.8)]" : navy ? "navy bg-[#13155e] text-white shadow-[var(--shadow)]" : "card"}`}>
+                <Reveal key={p.name} className={`flex flex-col rounded-[32px] p-8 sm:p-9 ${featured ? "bg-gradient-to-br from-blue to-violet text-white shadow-[0_40px_70px_-30px_rgba(58,54,235,.8)]" : navy ? "navy bg-[#13155e] text-white shadow-[var(--shadow)]" : "card"}`}>
                   <h3 className={`font-display text-[28px] font-semibold tracking-[-0.035em] ${featured || navy ? "text-white" : "text-ink"}`}>{p.name}</h3>
-                  <p className={`mt-2 min-h-[3.4em] text-[15px] leading-relaxed ${featured ? "text-white/85" : navy ? "text-[#c3c6f7]" : "text-ink-2"}`}>{p.what}</p>
+                  <p className={`mt-2 min-h-[3.4em] text-[15px] leading-relaxed ${featured ? "text-white/85" : navy ? "text-lavender" : "text-ink-2"}`}>{p.what}</p>
                   <div className="mt-6 space-y-3">
                     {[
                       ["Study", p.study],
                       ["With work procedures", p.work],
                     ].map(([k, v]) => (
                       <div key={k as string} className="flex items-baseline justify-between gap-3">
-                        <span className={`text-[14px] ${featured ? "text-white/80" : navy ? "text-[#c3c6f7]" : "text-muted"}`}>{k}</span>
+                        <span className={`text-[14px] ${featured ? "text-white/80" : navy ? "text-lavender" : "text-muted"}`}>{k}</span>
                         <span className={`fig text-[26px] ${featured || navy ? "!text-white" : ""}`}>
                           {(v as number) === 0 ? "Free" : <CountUp to={v as number} decimals={2} prefix="€" />}
                           {(v as number) > 0 && <span className={`font-sans text-[12.5px] font-normal tracking-normal ${featured ? "text-white/75" : "text-[#9a9dc9]"}`}> per quarter</span>}
@@ -261,7 +261,7 @@ export default function Landing() {
                   <ul className="mt-7 space-y-3 text-[14.5px]">
                     {p.rows.map((r) => (
                       <li key={r} className="flex items-start gap-3">
-                        <span className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${featured ? "bg-white" : "bg-[#3dd68c]"}`} aria-hidden />
+                        <span className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${featured ? "bg-white" : "bg-mint"}`} aria-hidden />
                         <span className={featured || navy ? "text-white/90" : "text-ink-2"}>{r}</span>
                       </li>
                     ))}

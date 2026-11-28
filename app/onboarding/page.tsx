@@ -44,7 +44,7 @@ const LABEL = "text-[13.5px] font-medium text-ink-2";
 const CHOICE_ON = "bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)]";
 const CHOICE_OFF = "bg-sunk hover:bg-hover";
 
-const AVATARS = ["from-[#2330e8] to-[#6a5cff]", "from-[#6a5cff] to-[#b09cff]", "from-[#13155e] to-[#4a46d8]", "from-[#2fc57f] to-[#2330e8]", "from-[#7a6dff] to-[#2330e8]"];
+const AVATARS = ["from-blue to-violet", "from-violet to-[#b09cff]", "from-[#13155e] to-[#4a46d8]", "from-[#2fc57f] to-blue", "from-[#7a6dff] to-blue"];
 
 function initialsOf(name: string) {
   return name

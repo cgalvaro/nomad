@@ -58,25 +58,25 @@ export default function AutopilotQueue() {
     <main className="pb-28 lg:pb-12">
       <div className="px-4 pt-5 sm:px-5 lg:pt-8">
         <section className="spotlight navy px-6 pb-8 pt-6 sm:px-10 sm:pb-10 sm:pt-8">
-          <Link href="/home" className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#c3c6f7] transition hover:text-white">
+          <Link href="/home" className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-lavender transition hover:text-white">
             <ArrowRight size={14} className="rotate-180" /> Home
           </Link>
           <div className="mt-6 grid items-center gap-6 sm:grid-cols-[1fr_auto]">
             <div>
               <h1 className="display text-[36px] !text-white sm:text-[48px] lg:text-[56px]">Nomad handles the paperwork.</h1>
-              <p className="mt-4 max-w-[52ch] text-[15.5px] leading-relaxed text-[#c3c6f7]">The agent prepares each procedure from start to finish. Nothing is submitted until you approve and sign.</p>
+              <p className="mt-4 max-w-[52ch] text-[15.5px] leading-relaxed text-lavender">The agent prepares each procedure from start to finish. Nothing is submitted until you approve and sign.</p>
               <div className="mt-6 flex flex-wrap items-end gap-x-10 gap-y-4">
                 <div>
                   <p className="fig text-[40px] leading-none !text-white">
                     <CountUp to={list.length} />
                   </p>
-                  <p className="mt-1.5 text-[13.5px] text-[#c3c6f7]">{list.length === 1 ? "procedure started" : "procedures started"}</p>
+                  <p className="mt-1.5 text-[13.5px] text-lavender">{list.length === 1 ? "procedure started" : "procedures started"}</p>
                 </div>
                 <div>
                   <p className="fig text-[40px] leading-none !text-white">
                     about <CountUp to={saved} /> h
                   </p>
-                  <p className="mt-1.5 text-[13.5px] text-[#c3c6f7]">of your time, our estimate</p>
+                  <p className="mt-1.5 text-[13.5px] text-lavender">of your time, our estimate</p>
                 </div>
               </div>
             </div>

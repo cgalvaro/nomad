@@ -110,7 +110,7 @@ export default function Deadlines() {
                         <span className="block text-[13px] text-muted">{weekdayShort(it.date)}</span>
                         <span className={`fig block text-[34px] leading-none sm:text-[42px] ${done ? "!text-faint" : ""}`}>{dayNum(it.date)}</span>
                       </span>
-                      <span className={`relative z-10 -ml-[7px] mr-4 h-[13px] w-[13px] shrink-0 rounded-full ring-[6px] ring-[var(--bg)] sm:mr-6 ${it.arrival ? "bg-[#3dd68c]" : done ? "bg-[#6a5cff]" : "bg-card shadow-[inset_0_0_0_3px_#6a5cff]"}`} aria-hidden />
+                      <span className={`relative z-10 -ml-[7px] mr-4 h-[13px] w-[13px] shrink-0 rounded-full ring-[6px] ring-[var(--bg)] sm:mr-6 ${it.arrival ? "bg-mint" : done ? "bg-violet" : "bg-card shadow-[inset_0_0_0_3px_#6a5cff]"}`} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className={`block text-[17px] font-semibold leading-snug tracking-[-0.02em] sm:text-[19px] ${done ? "text-muted line-through decoration-1" : "text-ink"}`}>{it.title}</span>
                         <span className="mt-0.5 block text-[14px] text-muted">

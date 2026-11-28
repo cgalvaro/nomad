@@ -364,9 +364,9 @@ export default function Employer() {
                   const last = i === PERMITS[selected.permit].steps.length - 1;
                   return (
                     <li key={s.label} className="relative flex gap-4 pb-6 last:pb-0">
-                      {!last && <span className={`absolute left-[8px] top-5 h-full w-0.5 ${done ? "bg-gradient-to-b from-[#2330e8] to-[#6a5cff]" : "bg-line"}`} aria-hidden />}
+                      {!last && <span className={`absolute left-[8px] top-5 h-full w-0.5 ${done ? "bg-gradient-to-b from-blue to-violet" : "bg-line"}`} aria-hidden />}
                       <span
-                        className={`relative z-10 mt-1 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ${done ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : now ? "bg-card shadow-[inset_0_0_0_2.5px_var(--accent)]" : "bg-sunk"}`}
+                        className={`relative z-10 mt-1 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ${done ? "bg-gradient-to-br from-blue to-violet text-white" : now ? "bg-card shadow-[inset_0_0_0_2.5px_var(--accent)]" : "bg-sunk"}`}
                         aria-hidden
                       >
                         {done && <Check size={11} strokeWidth={3.4} />}

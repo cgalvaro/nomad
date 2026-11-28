@@ -84,7 +84,7 @@ export default function MentorProfile({ params }: { params: Promise<{ id: string
             <ul className="mt-2">
               {mentor.procedures.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 border-b border-line py-3 text-[15px] last:border-0">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-white">
                     <Check size={13} strokeWidth={3} />
                   </span>
                   <span className="flex-1 text-ink">{p.label}</span>

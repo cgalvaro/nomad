@@ -40,7 +40,7 @@ export default function PublicHeader({ current }: { current: "office" | "employe
                 aria-current={on ? "page" : undefined}
                 className={`relative whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold transition-colors sm:px-4 ${on ? "text-ink" : "text-muted hover:text-ink"}`}
               >
-                {on && <motion.span layoutId={`pub-nav-${gid}`} className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-[#2330e8] to-[#6a5cff]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                {on && <motion.span layoutId={`pub-nav-${gid}`} className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-blue to-violet" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                 {s.label}
               </Link>
             );

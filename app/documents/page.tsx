@@ -80,7 +80,7 @@ export default function Documents() {
                       </motion.span>
                       <AnimatePresence>
                         {on && (
-                          <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 420, damping: 16 }} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-[#3dd68c] text-[#0a0b2e] shadow-[0_8px_18px_-6px_rgba(47,197,127,.7)]">
+                          <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 420, damping: 16 }} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-mint text-[#0a0b2e] shadow-[0_8px_18px_-6px_rgba(47,197,127,.7)]">
                             <Check size={16} strokeWidth={3.2} />
                           </motion.span>
                         )}

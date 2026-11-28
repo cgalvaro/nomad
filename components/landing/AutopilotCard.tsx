@@ -62,7 +62,7 @@ export default function AutopilotCard({ className = "" }: { className?: string }
           return (
             <li key={i} className="flex items-center gap-3.5">
               <span className="relative grid h-7 w-7 shrink-0 place-items-center">
-                <span className={`absolute inset-0 rounded-full transition-colors duration-300 ${checked || finished ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff]" : waiting ? "bg-accent-soft" : "bg-sunk"}`} />
+                <span className={`absolute inset-0 rounded-full transition-colors duration-300 ${checked || finished ? "bg-gradient-to-br from-blue to-violet" : waiting ? "bg-accent-soft" : "bg-sunk"}`} />
                 {active && !reduce && <motion.span className="absolute inset-0 rounded-full bg-accent/25" animate={{ scale: [1, 1.5], opacity: [0.7, 0] }} transition={{ duration: 1, repeat: Infinity }} />}
                 <AnimatePresence>
                   {(checked || finished) && (
@@ -71,8 +71,8 @@ export default function AutopilotCard({ className = "" }: { className?: string }
                     </motion.span>
                   )}
                 </AnimatePresence>
-                {waiting && !reduce && <motion.span className="absolute inset-[7px] rounded-full bg-[#6a5cff]" animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />}
-                {waiting && reduce && <span className="absolute inset-[7px] rounded-full bg-[#6a5cff]" />}
+                {waiting && !reduce && <motion.span className="absolute inset-[7px] rounded-full bg-violet" animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />}
+                {waiting && reduce && <span className="absolute inset-[7px] rounded-full bg-violet" />}
               </span>
               <span className={`text-[15px] transition-colors duration-300 ${checked || waiting || finished ? "font-medium text-ink" : "text-faint"}`}>{label}</span>
             </li>

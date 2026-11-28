@@ -132,6 +132,10 @@
   --color-stamp-soft: var(--stamp-soft);
   --color-warn: var(--stamp);
   --color-warn-soft: var(--stamp-soft);
+  --color-blue: var(--blue);
+  --color-violet: var(--violet);
+  --color-lavender: var(--lavender);
+  --color-mint: var(--mint);
   --color-btn: var(--btn);
   --color-btn-text: var(--btn-text);
 

@@ -55,7 +55,7 @@ export function StatusBadge({ status, blocked }: { status: TaskStatus; blocked?:
 export function StepMarker({ status, n }: { status: TaskStatus; n: number }) {
   if (status === "completed")
     return (
-      <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white shadow-[0_6px_14px_-6px_rgba(58,54,235,.7)]" aria-hidden>
+      <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-white shadow-[0_6px_14px_-6px_rgba(58,54,235,.7)]" aria-hidden>
         <Check size={14} strokeWidth={3} />
       </span>
     );
@@ -80,7 +80,7 @@ export function Segments({ total, done, inProgress = 0, dark }: { total: number;
         <span
           key={i}
           className={`h-1.5 flex-1 rounded-full ${
-            i < done ? "bg-gradient-to-r from-[#2330e8] to-[#6a5cff]" : i < done + inProgress ? "bg-accent/45" : dark ? "bg-white/15" : "bg-sunk"
+            i < done ? "bg-gradient-to-r from-blue to-violet" : i < done + inProgress ? "bg-accent/45" : dark ? "bg-white/15" : "bg-sunk"
           }`}
         />
       ))}

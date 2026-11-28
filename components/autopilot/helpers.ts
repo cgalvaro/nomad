@@ -48,3 +48,9 @@ export function docIllustration(label: string): IllustrationName {
   if (/social security/.test(s)) return "social-security";
   return "documents";
 }
+
+const WORDS = ["No things", "One thing", "Two things", "Three things", "Four things", "Five things", "Six things", "Seven things", "Eight things", "Nine things", "Ten things"];
+/** "Two things", "11 things": the count is always derived from the list it describes. */
+export function thingsCount(n: number) {
+  return n <= 10 ? WORDS[Math.max(0, n)] : `${n} things`;
+}

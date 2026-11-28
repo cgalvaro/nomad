@@ -37,7 +37,7 @@ export function B2BHero({
 }) {
   return (
     <section className="section-navy navy relative isolate overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute -left-24 top-40 -z-10 h-80 w-80 rounded-full bg-[#2330e8]/30 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-24 top-40 -z-10 h-80 w-80 rounded-full bg-blue/30 blur-3xl" />
       <div className="mx-auto max-w-6xl px-4 pb-12 pt-12 lg:px-8 lg:pb-16 lg:pt-20">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <Reveal y={16}>

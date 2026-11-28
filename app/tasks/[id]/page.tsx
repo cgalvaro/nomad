@@ -102,7 +102,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
               {task.steps.map((s, i) => (
                 <Reveal key={s} y={14}>
                   <li className="relative flex items-start gap-5 pb-7 last:pb-0">
-                    <span className="fig relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-[15px] !text-white shadow-[0_8px_18px_-8px_rgba(58,54,235,.7)]">{i + 1}</span>
+                    <span className="fig relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-[15px] !text-white shadow-[0_8px_18px_-8px_rgba(58,54,235,.7)]">{i + 1}</span>
                     <span className="pt-1 text-[16.5px] leading-snug text-ink">{s}</span>
                   </li>
                 </Reveal>
@@ -124,7 +124,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                           <IllustrationTile name={docIllustration(d)} size={52} className={`transition ${on ? "opacity-50" : ""}`} />
                           <AnimatePresence>
                             {on && (
-                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-[#3dd68c] text-[#0a0b2e] ring-2 ring-[var(--bg)]">
+                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-mint text-[#0a0b2e] ring-2 ring-[var(--bg)]">
                                 <Check size={11} strokeWidth={3.4} />
                               </motion.span>
                             )}
@@ -204,35 +204,35 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
 
         <aside className="contents lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-10">
           {task.doneForYouAvailable && (
-            <section className="spotlight navy order-2 p-6 sm:p-7 lg:order-none" aria-label="Autopilot">
-              <p className="text-[13px] font-medium text-[#c3c6f7]">Autopilot</p>
+            <section className="card order-2 p-6 sm:p-7 lg:order-none" aria-label="Autopilot">
+              <p className="text-[13px] font-medium text-ink-2">Autopilot</p>
               {run ? (
                 <>
-                  <h2 className="font-display mt-1.5 text-[28px] font-semibold leading-[1.05] tracking-[-0.04em] text-white">Nomad is on it.</h2>
-                  <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] text-[#c3c6f7]">
-                    <span className="font-mono text-[13px] text-white">{run.formCode}</span>
-                    <span className="navy">
+                  <h2 className="font-display mt-1.5 text-[28px] font-semibold leading-[1.05] tracking-[-0.04em] text-ink">Nomad is on it.</h2>
+                  <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] text-ink-2">
+                    <span className="text-ink">{run.formCode}</span>
+                    <span>
                       <RunStatusPill stage={run.stage} />
                     </span>
                   </p>
-                  <Link href={`/autopilot/${task.id}`} className="btn-light mt-6 w-full">
+                  <Link href={`/autopilot/${task.id}`} className="btn-primary mt-6 w-full">
                     {run.stage === "ready_for_review" || run.stage === "needs_input" ? "Review and sign" : "Open the run"} <ArrowRight size={16} />
                   </Link>
-                  {["submitted", "in_progress_with_authority", "done"].includes(run.stage) && <SandboxNote className="mt-3 !text-[#9a9dc9]" />}
+                  {["submitted", "in_progress_with_authority", "done"].includes(run.stage) && <SandboxNote className="mt-3 !text-muted" />}
                 </>
               ) : st === "completed" ? (
-                <p className="font-display mt-2 text-[22px] font-semibold tracking-[-0.03em] text-white">This step is already done.</p>
+                <p className="font-display mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">This step is already done.</p>
               ) : blockedNow ? (
                 <>
-                  <h2 className="font-display mt-1.5 flex items-center gap-2 text-[24px] font-semibold tracking-[-0.035em] text-white">
+                  <h2 className="font-display mt-1.5 flex items-center gap-2 text-[24px] font-semibold tracking-[-0.035em] text-ink">
                     <Lock size={18} /> Not yet
                   </h2>
-                  <p className="mt-2 text-[14.5px] leading-relaxed text-[#c3c6f7]">
+                  <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">
                     Autopilot can start once you finish{" "}
                     {missing.map((m, i) => (
                       <span key={m.id}>
                         {i > 0 && " and "}
-                        <Link href={`/tasks/${m.id}`} className="font-semibold text-white underline underline-offset-4">
+                        <Link href={`/tasks/${m.id}`} className="font-semibold text-ink underline underline-offset-4">
                           {m.title}
                         </Link>
                       </span>
@@ -242,15 +242,15 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                 </>
               ) : (
                 <>
-                  <h2 className="font-display mt-1.5 text-[30px] font-semibold leading-[1.02] tracking-[-0.04em] text-white">Let Nomad handle it.</h2>
-                  <p className="mt-3 text-[14.5px] leading-relaxed text-[#c3c6f7]">The agent pre-fills the form, checks your documents and finds an appointment. You review and sign. Nothing is submitted without you.</p>
+                  <h2 className="font-display mt-1.5 text-[30px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">Let Nomad handle it.</h2>
+                  <p className="mt-3 text-[14.5px] leading-relaxed text-ink-2">The agent pre-fills the form, checks your documents and finds an appointment. You review and sign. Nothing is submitted without you.</p>
                   <div className="mt-5 flex justify-center">
                     <FloatingCard amplitude={6}>
                       <Documents size={120} />
                     </FloatingCard>
                   </div>
                   <button
-                    className="btn-light mt-2 w-full py-3.5"
+                    className="btn-primary mt-2 w-full py-3.5"
                     onClick={() => {
                       if (plan === "compass") startTrial();
                       startRun(task.id);
@@ -260,7 +260,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                     {plan === "compass" ? "Start the 14-day trial and begin" : "Let Nomad handle it"} <ArrowRight size={16} />
                   </button>
                   {plan === "compass" && (
-                    <Link href="/plans" className="mt-3 block text-center text-[13.5px] text-[#c3c6f7] underline underline-offset-4">
+                    <Link href="/plans" className="mt-3 block text-center text-[13.5px] text-ink-2 underline underline-offset-4">
                       See the plans. This is a demo, no payment.
                     </Link>
                   )}
@@ -277,7 +277,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                 const done = statusOf(statuses, x.id) === "completed";
                 return (
                   <li key={x.id} className="relative flex items-center gap-3.5">
-                    <span className={`relative z-10 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ring-4 ring-[var(--bg)] ${done ? "bg-[#3dd68c] text-[#0a0b2e]" : "bg-sunk text-muted"}`}>{done ? <Check size={10} strokeWidth={3.4} /> : <Lock size={9} />}</span>
+                    <span className={`relative z-10 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ring-4 ring-[var(--bg)] ${done ? "bg-mint text-[#0a0b2e]" : "bg-sunk text-muted"}`}>{done ? <Check size={10} strokeWidth={3.4} /> : <Lock size={9} />}</span>
                     <Link href={`/tasks/${x.id}`} className="text-[15px] text-ink-2 hover:text-ink">
                       {x.title}
                     </Link>
@@ -285,7 +285,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                 );
               })}
               <li className="relative flex items-center gap-3.5">
-                <span className="relative z-10 h-[18px] w-[18px] shrink-0 rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] ring-4 ring-[var(--bg)]" />
+                <span className="relative z-10 h-[18px] w-[18px] shrink-0 rounded-full bg-gradient-to-br from-blue to-violet ring-4 ring-[var(--bg)]" />
                 <span className="text-[15.5px] font-semibold text-ink">{task.title}</span>
               </li>
               {unlocks.map((x) => (

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { APP_NAME, formatDate, getDestination, isBlocked } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
+import { askAssistantClient } from "@/lib/assistant-client";
+import { IS_STATIC, withBase } from "@/lib/base-path";
 
 declare global {
   interface Window {
@@ -23,12 +25,14 @@ export default function VoiceAgentMount() {
   const ref = useRef(app);
   ref.current = app;
   const [configured, setConfigured] = useState(false);
+  const [notice, setNotice] = useState(false);
 
   useEffect(() => {
     window.VoiceAgentConfig = {
       language: "en",
       name: `${APP_NAME} voice assistant`,
       speak: "Speak English.",
+      sessionUrl: withBase("/api/session"),
       navigate: (url: string) => router.push(url),
       context:
         "Nomad is the AI agent that handles the paperwork of moving to another country. It gives students, interns and workers a personalised checklist in the right order (with dependencies), each step with its official source and last-verified date. Autopilot prepares forms, documents and appointments and nothing is submitted without the user's OK. Also: mentors who made the same move, a 24/7 assistant and a city guide. Madrid first, then Italy and France.",
@@ -89,12 +93,7 @@ export default function VoiceAgentMount() {
           run: async ({ question }: { question: string }) => {
             const { profile, statuses, addAssistant, setHighlighted, log } = ref.current;
             if (!profile) return { ok: false, error: "no profile yet" };
-            const r = await fetch("/api/assistant", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ question, destinationId: profile.destinationId, nationality: profile.nationality, purpose: profile.purpose, statuses }),
-            });
-            const j = await r.json();
+            const j = await askAssistantClient({ question, destinationId: profile.destinationId, nationality: profile.nationality, purpose: profile.purpose, statuses });
             addAssistant({ role: "user", text: question });
             addAssistant({ role: "assistant", text: j.answer, sources: j.sources, covered: j.covered, offline: j.offline });
             if (j.missingTaskIds?.length) setHighlighted(j.missingTaskIds);
@@ -119,5 +118,5 @@ export default function VoiceAgentMount() {
   }, [router]);
 
   if (!configured) return null;
-  return <Script src="/voice-agent.js" strategy="afterInteractive" />;
+  return <Script src={withBase("/voice-agent.js")} strategy="afterInteractive" />;
 }

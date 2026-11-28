@@ -13,7 +13,7 @@ export default function Stepper({ stage }: { stage: RunStage }) {
     <div className="relative" role="group" aria-label="Progress">
       <div className="absolute left-3 right-3 top-3 h-[3px] rounded-full bg-sunk sm:left-4 sm:right-4" aria-hidden>
         <motion.span
-          className="block h-full rounded-full bg-gradient-to-r from-[#2330e8] to-[#6a5cff]"
+          className="block h-full rounded-full bg-gradient-to-r from-blue to-violet"
           initial={reduce ? false : { width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 1.1, ease: [0.2, 0.7, 0.2, 1], delay: 0.2 }}
@@ -27,7 +27,7 @@ export default function Stepper({ stage }: { stage: RunStage }) {
             <li key={label} className="flex w-14 flex-col items-center gap-2 sm:w-20" aria-current={active ? "step" : undefined}>
               <span
                 className={`relative grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold ${
-                  done ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : active ? "bg-card text-accent shadow-[0_0_0_2px_var(--accent)]" : "bg-sunk text-muted"
+                  done ? "bg-gradient-to-br from-blue to-violet text-white" : active ? "bg-card text-accent shadow-[0_0_0_2px_var(--accent)]" : "bg-sunk text-muted"
                 }`}
               >
                 {done ? <Check size={12} strokeWidth={3} /> : i + 1}

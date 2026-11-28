@@ -16,10 +16,9 @@ import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill
 import FormReview from "@/components/autopilot/FormReview";
 import SignaturePanel from "@/components/autopilot/SignaturePanel";
 import Timeline from "@/components/autopilot/Timeline";
-import { dayNum, docIllustration, longDate, monthShort, weekdayShort } from "@/components/autopilot/helpers";
+import { dayNum, docIllustration, longDate, monthShort, thingsCount, weekdayShort } from "@/components/autopilot/helpers";
 
 const EDITABLE = ["draft", "needs_input", "ready_for_review"];
-const NUMBER_WORDS = ["Nothing", "One thing", "Two things", "Three things", "Four things", "Five things", "Six things"];
 
 function jump(id: string, focusId?: string) {
   const el = document.getElementById(id);
@@ -52,7 +51,7 @@ function AgentWork({ steps, closing }: { steps: string[]; closing: string }) {
             <span className="relative mt-0.5 grid h-6 w-6 shrink-0 place-items-center">
               <AnimatePresence mode="wait" initial={false}>
                 {done ? (
-                  <motion.span key="d" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white">
+                  <motion.span key="d" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-white">
                     <Check size={13} strokeWidth={3} />
                   </motion.span>
                 ) : active ? (
@@ -88,7 +87,7 @@ function SlotPicker({ slots, value, disabled, onPick }: { slots: ChosenSlot[]; v
               onClick={() => setDay(d)}
               className={`relative flex h-[84px] w-[66px] shrink-0 flex-col items-center justify-center rounded-[22px] transition ${on ? "text-white" : "bg-sunk text-ink hover:bg-hover"}`}
             >
-              {on && <motion.span layoutId="slot-day" className="absolute inset-0 rounded-[22px] bg-gradient-to-br from-[#2330e8] to-[#6a5cff] shadow-[0_12px_24px_-10px_rgba(58,54,235,.7)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+              {on && <motion.span layoutId="slot-day" className="absolute inset-0 rounded-[22px] bg-gradient-to-br from-blue to-violet shadow-[0_12px_24px_-10px_rgba(58,54,235,.7)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
               <span className={`relative text-[12.5px] ${on ? "text-white/80" : "text-muted"}`}>{weekdayShort(d)}</span>
               <span className="fig relative text-[26px] leading-none" style={on ? { color: "#fff" } : undefined}>
                 {dayNum(d)}
@@ -129,7 +128,7 @@ function Avatar({ name, size = 44 }: { name: string; size?: number }) {
     .slice(0, 2)
     .join("");
   return (
-    <span className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>
+    <span className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>
       {ini}
     </span>
   );
@@ -176,14 +175,14 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
             </div>
           </div>
           <p className="mt-5 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">
-            Nomad prepares <span className="font-mono text-[14px]">{pb.formCode}</span> for you. You review it and sign.
+            Nomad prepares {pb.formCode} for you. You review it and sign.
           </p>
           <h2 className="font-display mb-5 mt-10 text-[22px] font-semibold tracking-[-0.03em] text-ink">What the agent does</h2>
           <ol className="space-y-5">
             {pb.steps.map((s, i) => (
               <Reveal key={s}>
                 <li className="flex items-start gap-4 text-[15.5px]">
-                  <span className="fig grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-[14px] text-accent">{i + 1}</span>
+                  <span className="fig w-8 shrink-0 text-[22px] leading-tight text-accent">{i + 1}</span>
                   <span className="pt-0.5">{s}</span>
                 </li>
               </Reveal>
@@ -250,7 +249,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
   const target = (b: (typeof blockers)[number]) => (b.kind === "field" ? { id: `field-${b.key}`, focus: `f-${b.key}` } : b.kind === "document" ? { id: "run-documents" } : b.kind === "slot" ? { id: "run-appointment" } : null);
 
   return (
-    <main className="pb-28 lg:pb-14">
+    <main className="pb-56 lg:pb-14">
       {/* hero */}
       <div className="px-5 pt-6 lg:pt-10">
         <div className="mx-auto max-w-6xl">
@@ -263,7 +262,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               <RunStatusPill stage={run.stage} />
               <h1 className="display mt-2 text-[34px] sm:text-[46px] lg:text-[54px]">{run.taskTitle}</h1>
               <p className="mt-2 max-w-[60ch] text-[15px] text-muted">
-                {run.formName} <span className="font-mono text-[13px] text-ink-2">{pb.formCode}</span>
+                {run.formName}, {pb.formCode}
               </p>
             </div>
           </div>
@@ -284,7 +283,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
           {/* what is left, inline pointers (no box) */}
           {leftForYou.length > 0 && (
             <section aria-label="Left for you">
-              <h2 className="font-display text-[24px] font-semibold tracking-[-0.035em] text-ink">{NUMBER_WORDS[Math.min(leftForYou.length, 6)] ?? `${leftForYou.length} things`} left for you</h2>
+              <h2 className="font-display text-[24px] font-semibold tracking-[-0.035em] text-ink">{thingsCount(leftForYou.length)} left for you</h2>
               <ul className="mt-3 divide-y divide-line/60">
                 {leftForYou.map((b, i) => {
                   const tg = target(b);
@@ -346,7 +345,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                       <IllustrationTile name={docIllustration(d.label)} size={56} className={st.ready ? "" : "opacity-60"} />
                       <AnimatePresence>
                         {st.ready && (
-                          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-[#3dd68c] text-[#0a0b2e] ring-2 ring-[var(--bg)]">
+                          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-mint text-[#0a0b2e] ring-2 ring-[var(--bg)]">
                             <Check size={11} strokeWidth={3.4} />
                           </motion.span>
                         )}
@@ -420,7 +419,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                       onChange={(e) => (e.target.checked ? payFee(taskId, "self") : unpayFee(taskId))}
                       className="peer sr-only"
                     />
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-card text-transparent shadow-[var(--shadow)] transition peer-checked:bg-gradient-to-br peer-checked:from-[#2330e8] peer-checked:to-[#6a5cff] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-card text-transparent shadow-[var(--shadow)] transition peer-checked:bg-gradient-to-br peer-checked:from-blue peer-checked:to-violet peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
                       <Check size={13} strokeWidth={3.2} />
                     </span>
                     <span>
@@ -500,25 +499,25 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
           )}
 
           {sent && (
-            <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }} className="spotlight navy p-6 sm:p-7">
-              <p className="text-[13px] font-medium text-[#c3c6f7]">{run.stage === "done" ? "Done" : "Signed and on its way"}</p>
-              <h2 className="font-display mt-1.5 text-[26px] font-semibold leading-[1.05] tracking-[-0.04em] text-white">
+            <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}>
+              <p className="text-[13px] font-medium text-muted">{run.stage === "done" ? "Done" : "Signed and on its way"}</p>
+              <h2 className="font-display mt-1 text-[26px] font-semibold leading-[1.05] tracking-[-0.04em] text-ink">
                 {run.stage === "done" ? "Resolved." : run.stage === "submitted" ? "Submitted." : "With the authority."}
               </h2>
               {run.signature && (
-                <p className="mt-3 text-[14.5px] leading-relaxed text-[#c3c6f7]">
-                  Signed by <span className="font-semibold text-white">{run.signature.name}</span> on {longDate(run.signature.at.slice(0, 10))}.
+                <p className="mt-3 text-[14.5px] leading-relaxed text-ink-2">
+                  Signed by <span className="font-semibold text-ink">{run.signature.name}</span> on {longDate(run.signature.at.slice(0, 10))}.
                 </p>
               )}
-              {run.stage === "submitted" && <p className="mt-2 text-[14.5px] text-[#c3c6f7]">Next, the authority acknowledges it.</p>}
-              {run.stage === "in_progress_with_authority" && <p className="mt-2 text-[14.5px] text-[#c3c6f7]">Waiting for the resolution.</p>}
-              {run.stage === "done" && <p className="mt-2 text-[14.5px] text-[#c3c6f7]">This step is marked as done in your checklist ({statusOf(statuses, taskId) === "completed" ? "completed" : "pending"}).</p>}
+              {run.stage === "submitted" && <p className="mt-2 text-[14.5px] text-ink-2">Next, the authority acknowledges it.</p>}
+              {run.stage === "in_progress_with_authority" && <p className="mt-2 text-[14.5px] text-ink-2">Waiting for the resolution.</p>}
+              {run.stage === "done" && <p className="mt-2 text-[14.5px] text-ink-2">This step is marked as done in your checklist ({statusOf(statuses, taskId) === "completed" ? "completed" : "pending"}).</p>}
               {run.stage !== "done" && (
-                <button className="btn-light mt-5 w-full" onClick={() => advanceRun(taskId)}>
+                <button className="btn-ghost mt-5 w-full" onClick={() => advanceRun(taskId)}>
                   Simulate an authority update
                 </button>
               )}
-              <p className="mt-4 text-[12.5px] text-[#9a9dc9]">Sandbox: nothing is sent to any authority.</p>
+              <p className="mt-4 text-[12.5px] text-muted">Sandbox: nothing is sent to any authority.</p>
             </motion.section>
           )}
 

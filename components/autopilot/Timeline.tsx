@@ -27,7 +27,7 @@ export default function Timeline({ entries }: { entries: RunEntry[] }) {
           transition={{ delay: Math.min(i, 12) * 0.09, duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
           className="relative pl-6"
         >
-          <span className={`absolute left-0 top-[7px] h-[9px] w-[9px] rounded-full ${e.actor === "agent" ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff]" : e.actor === "you" ? "bg-ink" : "bg-[#3dd68c]"}`} aria-hidden />
+          <span className={`absolute left-0 top-[7px] h-[9px] w-[9px] rounded-full ${e.actor === "agent" ? "bg-gradient-to-br from-blue to-violet" : e.actor === "you" ? "bg-ink" : "bg-mint"}`} aria-hidden />
           <p className="text-[14px] leading-snug text-ink">{e.text}</p>
           <p className="mt-0.5 text-[12.5px] text-muted">
             {WHO[e.actor]}, {stamp(e.ts)}

@@ -82,14 +82,14 @@ export default function Chats() {
         <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">Mentors who made your exact move, your university and partner advisors.</p>
       </header>
       <div className="space-y-6 px-4 pb-10 sm:px-5 lg:max-w-3xl">
-        <Link href="/chat/assistant" className="spotlight navy group flex items-center gap-4 p-5 transition hover:-translate-y-0.5 sm:p-6">
-          <LogoMark size={44} variant="white" />
+        <Link href="/chat/assistant" className="card group flex items-center gap-4 p-5 transition hover:-translate-y-0.5 sm:p-6">
+          <LogoMark size={44} />
           <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-semibold tracking-[-0.02em] text-white">Nomad assistant</span>
-            <span className="mt-0.5 block text-[14px] leading-snug text-white/80">Answers with official sources and the date each was last verified.</span>
-            <span className="mt-1.5 block truncate text-[13.5px] text-white/70">Try: &ldquo;What do I need to register my address?&rdquo;</span>
+            <span className="block text-[17px] font-semibold tracking-[-0.02em] text-ink">Nomad assistant</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-ink-2">Answers with official sources and the date each was last verified.</span>
+            <span className="mt-1.5 block truncate text-[13.5px] text-muted">Try: &ldquo;What do I need to register my address?&rdquo;</span>
           </span>
-          <ArrowRight size={18} className="shrink-0 text-white/80 transition group-hover:translate-x-1" />
+          <ArrowRight size={18} className="shrink-0 text-ink-2 transition group-hover:translate-x-1" />
         </Link>
 
         <label className="field-soft flex items-center gap-2.5 px-4 py-3 focus-within:shadow-[0_0_0_2px_var(--accent)]">
@@ -124,7 +124,7 @@ export default function Chats() {
                     <span className="block truncate text-[12.5px] text-faint">{t.role}</span>
                     <span className={`mt-0.5 block truncate text-[14px] ${t.unread > 0 ? "font-medium text-ink" : "text-ink-2"}`}>{t.last}</span>
                   </span>
-                  {t.unread > 0 && <span className="tnum grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] px-1.5 text-[11.5px] font-semibold text-white">{t.unread}</span>}
+                  {t.unread > 0 && <span className="tnum grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet px-1.5 text-[11.5px] font-semibold text-white">{t.unread}</span>}
                 </Link>
               </motion.li>
             ))}

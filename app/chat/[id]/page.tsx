@@ -26,7 +26,7 @@ function Bubble({ from, text, ts }: { from: "me" | "them"; text: string; ts?: st
     >
       <p
         className={`max-w-[85%] whitespace-pre-line rounded-[22px] px-4 py-2.5 text-[15px] leading-snug sm:max-w-[75%] ${
-          me ? "rounded-br-md bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white shadow-[0_8px_20px_-10px_rgba(58,54,235,0.7)]" : "rounded-bl-md bg-sunk text-ink"
+          me ? "rounded-br-md bg-gradient-to-br from-blue to-violet text-white shadow-[0_8px_20px_-10px_rgba(58,54,235,0.7)]" : "rounded-bl-md bg-sunk text-ink"
         }`}
       >
         {text}

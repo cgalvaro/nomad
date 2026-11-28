@@ -36,16 +36,16 @@ export default function FormReview({
   const reduce = useReducedMotion();
   return (
     <div className="relative overflow-hidden rounded-[22px] bg-white text-[#13155e] shadow-[0_2px_4px_rgba(19,21,94,.06),0_30px_60px_-28px_rgba(19,21,94,.45)]">
-      <div className="h-1.5 bg-gradient-to-r from-[#2330e8] to-[#6a5cff]" aria-hidden />
+      <div className="h-1.5 bg-gradient-to-r from-blue to-violet" aria-hidden />
       <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-5 sm:px-8 sm:pt-7">
         <div className="min-w-0">
           {authority && <p className="text-[12.5px] leading-snug text-[#767999]">{authority}</p>}
-          <h3 className="font-display mt-1 text-[19px] font-semibold leading-tight tracking-[-0.03em] sm:text-[22px]">{formName}</h3>
+          <h3 className="font-display mt-1 break-words text-[19px] font-semibold leading-tight tracking-[-0.03em] sm:text-[22px]">{formName}</h3>
+          {formCode && <p className="mt-1 text-[13.5px] text-[#767999]">{formCode}</p>}
         </div>
-        {formCode && <span className="shrink-0 rounded-md bg-[#13155e] px-2.5 py-1 font-mono text-[13px] font-medium text-white">{formCode}</span>}
       </div>
 
-      <dl className="grid gap-x-8 gap-y-5 px-5 pb-6 sm:grid-cols-2 sm:px-8">
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-5 px-5 pb-6 sm:grid-cols-2 sm:px-8">
         {defs.map((d, i) => {
           const v = values[d.key];
           const empty = !v?.value?.trim();
@@ -55,9 +55,9 @@ export default function FormReview({
           const open = editable && (editing === d.key || empty || !!err);
           const wide = d.key === "street" || d.key === "area" || d.key === "fullName";
           return (
-            <div key={d.key} id={`field-${d.key}`} className={`scroll-mt-28 ${wide ? "sm:col-span-2" : ""}`}>
+            <div key={d.key} id={`field-${d.key}`} className={`min-w-0 scroll-mt-28 ${wide ? "sm:col-span-2" : ""}`}>
               <div className="flex items-baseline justify-between gap-3">
-                <dt>
+                <dt className="min-w-0">
                   <label htmlFor={`f-${d.key}`} className="text-[12.5px] text-[#767999]">
                     {d.label}
                     {!d.required && <span className="text-[#a3a5c0]"> (optional)</span>}
@@ -69,7 +69,7 @@ export default function FormReview({
                   </button>
                 )}
               </div>
-              <dd className="mt-1">
+              <dd className="mt-1 min-w-0">
                 {open ? (
                   <motion.div animate={missing && !reduce ? { boxShadow: ["0 0 0 0 rgba(106,92,255,.0)", "0 0 0 5px rgba(106,92,255,.18)", "0 0 0 0 rgba(106,92,255,.0)"] } : undefined} transition={{ duration: 2.2, repeat: Infinity }} className="rounded-xl">
                     <input
@@ -88,7 +88,7 @@ export default function FormReview({
                     />
                   </motion.div>
                 ) : (
-                  <p className="min-h-[34px] border-b border-[#13155e]/12 pb-1.5 text-[15.5px] font-medium">
+                  <p className="min-h-[34px] min-w-0 break-words border-b border-[#13155e]/12 pb-1.5 text-[15.5px] font-medium [overflow-wrap:anywhere]">
                     <motion.span
                       className="rounded-[5px] px-1 [box-decoration-break:clone]"
                       style={{ backgroundImage: `linear-gradient(${v?.source === "you" ? "rgba(61,214,140,.28)" : "rgba(106,92,255,.16)"},${v?.source === "you" ? "rgba(61,214,140,.28)" : "rgba(106,92,255,.16)"})`, backgroundRepeat: "no-repeat" }}
@@ -123,7 +123,7 @@ export default function FormReview({
                 initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
                 animate={{ clipPath: "inset(0 0% 0 0)" }}
                 transition={{ duration: 1.2, delay: 0.5, ease: "easeOut" }}
-                className="absolute inset-0 truncate text-[30px] italic leading-[48px] text-[#2330e8]"
+                className="absolute inset-0 truncate text-[30px] italic leading-[48px] text-blue"
                 style={{ fontFamily: '"Segoe Script","Bradley Hand","Snell Roundhand","Brush Script MT",cursive' }}
               >
                 {signedBy}

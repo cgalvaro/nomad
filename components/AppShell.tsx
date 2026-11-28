@@ -200,15 +200,15 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
         </Link>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 pb-3">
-        <nav className="mt-5 space-y-0.5" aria-label="Main">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav className="mt-3 space-y-0.5" aria-label="Main">
           {MAIN.map((t) => (
             <NavItem key={t.href} {...t} path={path} />
           ))}
         </nav>
 
-        <p className="eyebrow mt-7 px-3 !text-faint">Tools</p>
-        <nav className="mt-1.5 space-y-0.5" aria-label="Tools">
+        <p className="eyebrow mt-5 px-3 !text-faint">Tools</p>
+        <nav className="mt-1 space-y-0.5" aria-label="Tools">
           {TOOLS.map((t) => (
             <NavItem key={t.href} {...t} path={path} />
           ))}
@@ -224,18 +224,20 @@ function Sidebar({ path, theme, setTheme }: { path: string; theme: Theme; setThe
           </button>
         </nav>
 
-        <p className="eyebrow mt-7 px-3 !text-faint">For partners</p>
-        <nav className="mt-1.5 space-y-0.5" aria-label="Partners">
-          {PARTNERS.map((t) => (
-            <NavItem key={t.href} {...t} path={path} />
-          ))}
-        </nav>
       </div>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-2.5 p-3">
+        <nav className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 text-[12.5px] text-faint" aria-label="Partners">
+          <span>For partners</span>
+          {PARTNERS.map((t) => (
+            <Link key={t.href} href={t.href} className="font-medium text-muted transition hover:text-ink">
+              {t.label}
+            </Link>
+          ))}
+        </nav>
         <Link href="/profile" className="block rounded-3xl bg-card p-3.5 shadow-[var(--shadow)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-[13px] font-semibold text-white">{initials}</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-[13px] font-semibold text-white">{initials}</span>
             <span className="min-w-0">
               <span className="block truncate text-[14px] font-semibold text-ink">{profile.name}</span>
               <span className="block truncate text-[12.5px] text-muted">

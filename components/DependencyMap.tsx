@@ -57,7 +57,7 @@ export default function DependencyMap({
             {/* the path */}
             <span className="absolute bottom-0 left-[16.5px] top-0 w-[3px] rounded-full bg-sunk" aria-hidden />
             <motion.span
-              className="absolute left-[16.5px] top-0 h-full w-[3px] origin-top rounded-full bg-gradient-to-b from-[#2330e8] to-[#6a5cff]"
+              className="absolute left-[16.5px] top-0 h-full w-[3px] origin-top rounded-full bg-gradient-to-b from-blue to-violet"
               initial={reduce ? false : { scaleY: 0 }}
               whileInView={{ scaleY: frac }}
               viewport={{ once: true }}
@@ -68,7 +68,7 @@ export default function DependencyMap({
             {/* the stop */}
             <span
               className={`absolute left-0 top-0 grid h-9 w-9 place-items-center rounded-full text-[14px] font-semibold ring-[6px] ring-[var(--bg)] ${
-                complete ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : "bg-card text-ink shadow-[var(--shadow)]"
+                complete ? "bg-gradient-to-br from-blue to-violet text-white" : "bg-card text-ink shadow-[var(--shadow)]"
               }`}
               aria-hidden
             >
@@ -93,7 +93,7 @@ export default function DependencyMap({
                   <li key={t.id} className="relative">
                     <span
                       className={`absolute -left-[43px] top-1/2 h-[11px] w-[11px] -translate-y-1/2 rounded-full ring-[5px] ring-[var(--bg)] sm:-left-[51px] ${
-                        st === "completed" ? "bg-[#3dd68c]" : st === "in_progress" ? "bg-[#6a5cff] shadow-[0_0_0_3px_rgba(106,92,255,.25)]" : "bg-sunk shadow-[inset_0_0_0_1.5px_var(--faint)]"
+                        st === "completed" ? "bg-mint" : st === "in_progress" ? "bg-violet shadow-[0_0_0_3px_rgba(106,92,255,.25)]" : "bg-sunk shadow-[inset_0_0_0_1.5px_var(--faint)]"
                       }`}
                       aria-hidden
                     />

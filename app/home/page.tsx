@@ -156,7 +156,7 @@ export default function Home() {
             <div className="relative mt-8">
               <div className="absolute left-[18px] right-[18px] top-[17px] h-[4px] rounded-full bg-sunk" aria-hidden>
                 <motion.span
-                  className="block h-full origin-left rounded-full bg-gradient-to-r from-[#2330e8] to-[#6a5cff]"
+                  className="block h-full origin-left rounded-full bg-gradient-to-r from-blue to-violet"
                   initial={reduce ? false : { scaleX: 0 }}
                   whileInView={{ scaleX: Math.max(0.02, prog.pct / 100) }}
                   viewport={{ once: true }}
@@ -170,7 +170,7 @@ export default function Home() {
                   return (
                     <li key={p.id} className={`flex flex-col ${i === 0 ? "items-start" : i === phaseStats.length - 1 ? "items-end text-right" : "items-center text-center"}`}>
                       <span
-                        className={`relative grid h-9 w-9 place-items-center rounded-full text-[13px] font-semibold ring-[6px] ring-[var(--bg)] ${done ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : here ? "bg-card text-accent shadow-[0_0_0_3px_#6a5cff]" : "bg-sunk text-muted"}`}
+                        className={`relative grid h-9 w-9 place-items-center rounded-full text-[13px] font-semibold ring-[6px] ring-[var(--bg)] ${done ? "bg-gradient-to-br from-blue to-violet text-white" : here ? "bg-card text-accent shadow-[0_0_0_3px_#6a5cff]" : "bg-sunk text-muted"}`}
                       >
                         {done ? <Check size={15} strokeWidth={3} /> : i + 1}
                         {here && !reduce && <motion.i className="absolute inset-0 rounded-full shadow-[0_0_0_3px_#6a5cff]" animate={{ scale: [1, 1.6], opacity: [0.5, 0] }} transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }} />}
@@ -209,7 +209,7 @@ export default function Home() {
                       ) : (
                         <StatusText tone="idle">{focusTask.critical ? "Time-sensitive" : "Ready to start"}</StatusText>
                       )}
-                      <h3 className="display mt-3 text-[30px] sm:text-[40px]">{focusTask.title}</h3>
+                      <h3 className="display mt-3 text-[28px] sm:text-[30px] lg:text-[32px]">{focusTask.title}</h3>
                       {focusTask.localName && <p className="mt-1 text-[14px] text-muted">{focusTask.localName}</p>}
                       <p className="mt-3 max-w-[48ch] text-[16px] leading-relaxed text-ink-2">{focusRun ? focusLine(focusRun) : <span className="line-clamp-3">{focusTask.description}</span>}</p>
                       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -288,7 +288,7 @@ export default function Home() {
                       transition={{ delay: i * 0.12, duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }}
                       className="relative flex items-start gap-4 pb-6 last:pb-0"
                     >
-                      <span className={`relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ring-4 ring-[var(--bg)] ${e.actor === "agent" ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : "bg-ink text-paper"}`}>
+                      <span className={`relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ring-4 ring-[var(--bg)] ${e.actor === "agent" ? "bg-gradient-to-br from-blue to-violet text-white" : "bg-ink text-paper"}`}>
                         <Check size={12} strokeWidth={3.2} />
                       </span>
                       <Link href={`/autopilot/${r.taskId}`} className="min-w-0 flex-1">
@@ -373,7 +373,7 @@ export default function Home() {
                   </Link>
                 </div>
                 <Link href="/mentors" className="group flex items-center gap-4">
-                  <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-[22px] font-semibold text-white shadow-[0_14px_28px_-12px_rgba(58,54,235,.7)] transition group-hover:scale-105" aria-hidden>
+                  <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-[22px] font-semibold text-white shadow-[0_14px_28px_-12px_rgba(58,54,235,.7)] transition group-hover:scale-105" aria-hidden>
                     {top.mentor.name
                       .split(" ")
                       .map((w) => w[0])
