@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeCycle, useTheme } from "@/components/AppShell";
+import { useSession, type Space } from "@/lib/session";
+import { useApp } from "@/lib/store";
 
 export type Audience = "travellers" | "business" | "universities" | "experts";
 
@@ -15,8 +17,20 @@ export const AUDIENCES: { id: Audience; label: string; href: string }[] = [
   { id: "experts", label: "For experts", href: "/experts" },
 ];
 
-/** Shared public header: audience switcher with a sliding indicator, Sign in and the audience's primary action. */
-export function PublicHeader({ active, cta, anchors = [] }: { active: Audience; cta: { label: string; href: string }; anchors?: { label: string; href: string }[] }) {
+/** Where each audience signs in, gets started and lands once signed in. Same two buttons on every landing. */
+const ACTIONS: Record<Audience, { space: Space; signIn: string; start: string; open: { label: string; href: string } }> = {
+  travellers: { space: "traveller", signIn: "/signin?space=traveller", start: "/onboarding", open: { label: "Open your plan", href: "/home" } },
+  business: { space: "company", signIn: "/signin?space=company", start: "/signin?space=company", open: { label: "Open your workspace", href: "/employer" } },
+  universities: { space: "university", signIn: "/signin?space=university", start: "/signin?space=university", open: { label: "Open your workspace", href: "/office" } },
+  experts: { space: "expert", signIn: "/signin?space=expert", start: "/signin?space=expert", open: { label: "Open the console", href: "/expert" } },
+};
+
+/** Shared public header: audience switcher, then always "Sign in" + "Get started" (or one "Open…" button when already signed in to that space). */
+export function PublicHeader({ active, anchors = [] }: { active: Audience; cta?: { label: string; href: string }; anchors?: { label: string; href: string }[] }) {
+  const actions = ACTIONS[active];
+  const { session } = useSession();
+  const { profile } = useApp();
+  const signedIn = active === "travellers" ? !!profile : session?.space === actions.space;
   const [scrolled, setScrolled] = useState(false);
   const { theme, set } = useTheme();
   const reduce = useReducedMotion();
@@ -50,12 +64,20 @@ export function PublicHeader({ active, cta, anchors = [] }: { active: Audience; 
           <span className="hidden sm:block">
             <ThemeCycle theme={theme} set={set} />
           </span>
-          <Link href="/signin" className={`rounded-full px-3 py-2 text-[14px] font-semibold transition ${scrolled ? "text-ink-2 hover:text-ink" : "text-white/90 hover:text-white"}`}>
-            Sign in
-          </Link>
-          <Link href={cta.href} className={`${scrolled ? "btn-primary" : "btn-light"} !py-2.5`}>
-            {cta.label}
-          </Link>
+          {signedIn ? (
+            <Link href={actions.open.href} className={`${scrolled ? "btn-primary" : "btn-light"} !py-2.5`}>
+              {actions.open.label}
+            </Link>
+          ) : (
+            <>
+              <Link href={actions.signIn} className={`rounded-full px-3 py-2 text-[14px] font-semibold transition ${scrolled ? "text-ink-2 hover:text-ink" : "text-white/90 hover:text-white"}`}>
+                Sign in
+              </Link>
+              <Link href={actions.start} className={`${scrolled ? "btn-primary" : "btn-light"} !py-2.5`}>
+                Get started
+              </Link>
+            </>
+          )}
         </div>
       </div>
       <div className="mx-auto max-w-[1200px] px-3 pb-2 md:hidden">{switcher}</div>
@@ -91,7 +113,7 @@ export function PublicFooter() {
           </li>
           <li>
             <Link href="/onboarding" className="text-ink-2 transition hover:text-ink">
-              Start your move
+              Get started
             </Link>
           </li>
         </ul>
