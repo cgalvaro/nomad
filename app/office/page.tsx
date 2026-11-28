@@ -4,7 +4,10 @@ import { useMemo, useState } from "react";
 import { buildChecklist, destinations } from "@/lib/content";
 import { downloadText, eur } from "@/lib/b2b";
 import PublicHeader from "@/components/b2b/PublicHeader";
-import { Note } from "@/components/ui";
+import { StatusText, type StatusTone } from "@/components/ui";
+import { B2BHero, B2BSection } from "@/components/b2b/Hero";
+import { Bar } from "@/components/b2b/Bar";
+import { University } from "@/components/illustrations";
 
 /** Deterministic pseudo-random generator so the demo cohort is identical on every load. */
 function rng(seed: number) {
@@ -119,20 +122,54 @@ function csvCell(v: string | number): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-const STATUS_STYLE: Record<Status, string> = {
-  "Not activated": "border-line text-ink-3",
-  "Plan ready": "border-line text-ink-2",
-  "In progress": "border-accent/30 bg-accent-soft text-accent",
-  "At risk": "border-stamp/30 bg-stamp-soft text-stamp",
-  "All done": "border-ok/30 bg-ok-soft text-ok",
+const STATUS_TONE: Record<Status, StatusTone> = {
+  "Not activated": "neutral",
+  "Plan ready": "idle",
+  "In progress": "accent",
+  "At risk": "warn",
+  "All done": "ok",
 };
 
-function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
+/** Long date in plain words, e.g. "12 February 2027". */
+function longDate(iso: string): string {
+  return new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Activation funnel drawn as one tapering shape, with plain labels beside it. */
+function Funnel({ steps, total }: { steps: { label: string; n: number }[]; total: number }) {
+  const W = 320;
+  const H = 64;
+  const gap = 6;
+  const widths = steps.map((x) => Math.max(0.1, x.n / Math.max(1, total)) * W);
   return (
-    <div className="bg-card p-4">
-      <p className="eyebrow">{label}</p>
-      <p className="fig mt-2 text-[30px] leading-none">{value}</p>
-      <p className="mt-1.5 text-[12px] text-ink-3">{note}</p>
+    <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+      <svg viewBox={`0 0 ${W} ${steps.length * (H + gap)}`} className="w-full max-w-[320px] shrink-0" role="img" aria-label="Activation funnel">
+        <defs>
+          <linearGradient id="funnelfill" x1="0" y1="0" x2="1" y2="0">
+            <stop stopColor="#2330e8" />
+            <stop offset="1" stopColor="#6a5cff" />
+          </linearGradient>
+        </defs>
+        {steps.map((st, i) => {
+          const w = widths[i];
+          const next = widths[i + 1] ?? w * 0.85;
+          const y = i * (H + gap);
+          const x0 = (W - w) / 2;
+          const x1 = (W - next) / 2;
+          return <path key={st.label} d={`M${x0} ${y} H${x0 + w} L${x1 + next} ${y + H} H${x1} Z`} fill="url(#funnelfill)" opacity={1 - i * 0.16} />;
+        })}
+      </svg>
+      <ul className="flex-1 space-y-[34px] sm:space-y-0">
+        {steps.map((st, i) => (
+          <li key={st.label} className="flex flex-col justify-center sm:h-[70px]">
+            <span className="text-[15px] font-medium text-ink">{st.label}</span>
+            <span className="tnum text-[14px] text-muted">
+              <span className="font-semibold text-ink">{st.n}</span> students, {Math.round((st.n / Math.max(1, total)) * 100)}%
+              {i > 0 && ` (${Math.round((st.n / Math.max(1, steps[i - 1].n)) * 100)}% of the step before)`}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -214,109 +251,86 @@ Questions? Reply to this email and the International Office will help.`;
   return (
     <div className="min-h-dvh bg-paper">
       <PublicHeader current="office" />
-      <main className="mx-auto w-full min-w-0 max-w-6xl space-y-10 px-4 py-8 lg:px-8 lg:py-12">
-        <section className="space-y-3">
-          <p className="eyebrow">International office · University panel</p>
-          <h1 className="display text-[34px] lg:text-[48px]">{UNIVERSITY}</h1>
-          <p className="max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
-            {INTAKE}. See which incoming non-EU students have activated Nomad, where their procedures stall and who is about to miss the TIE window, without reading anyone's documents.
-          </p>
-          <Note className="max-w-[72ch]">
-            <b>Demo cohort.</b> {n} fictional students, generated deterministically. Snapshot as of {fmt(AS_OF)} 2027. Every figure below is computed from this cohort; none is a measured result.
-          </Note>
-        </section>
+      <B2BHero
+        eyebrow="International office"
+        title={UNIVERSITY}
+        lead={`${INTAKE}. See which incoming non-EU students have activated Nomad, where their procedures stall and who is about to miss the TIE window, without reading anyone's documents.`}
+        art={<University size={280} />}
+        kpis={[
+          { label: "Students invited", to: n, note: "Spring intake" },
+          { label: "Activated Nomad", to: Math.round((activated / n) * 100), suffix: "%", note: `${activated} of ${n} students` },
+          { label: "Median procedures done", to: median, suffix: ` of ${PROCS.length}`, note: "Among students with a plan" },
+          { label: "At risk of missing the TIE", to: atRisk.length, note: "Window closing" },
+        ]}
+        disclosure={`This is a demo cohort of ${n} fictional students, generated the same way on every load, as of ${longDate(AS_OF)}. Every figure is computed from it and none is a measured result.`}
+      />
 
-        <section aria-label="Key figures">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
-            <Kpi label="Invited" value={String(n)} note="Demo cohort" />
-            <Kpi label="Activation" value={pct(activated)} note={`${activated} of ${n} · Demo cohort`} />
-            <Kpi label="Median procedures done" value={`${median}/${PROCS.length}`} note="Students with a plan" />
-            <Kpi label="At risk" value={String(atRisk.length)} note="TIE window closing · Demo cohort" />
-          </div>
-        </section>
+      <main className="mx-auto w-full min-w-0 max-w-6xl space-y-20 px-4 py-14 lg:space-y-24 lg:px-8 lg:py-20">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-2 lg:gap-20">
+          <B2BSection title="Activation funnel" lead="From invitation to a first procedure done.">
+            <Funnel steps={funnel} total={n} />
+          </B2BSection>
 
-        <section className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
-          <div>
-            <h2 className="eyebrow mb-3">Activation funnel</h2>
-            <ul className="space-y-3">
-              {funnel.map((f, i) => (
-                <li key={f.label}>
-                  <div className="flex items-baseline justify-between text-[13.5px]">
-                    <span>{f.label}</span>
-                    <span className="font-mono tabular-nums text-ink-2">
-                      {f.n} <span className="text-ink-3">· {pct(f.n)}</span>
-                      {i > 0 && <span className="text-ink-3"> · {Math.round((f.n / Math.max(1, funnel[i - 1].n)) * 100)}% of previous</span>}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-[5px] rounded-full bg-paper-2">
-                    <div className="h-[5px] rounded-full bg-accent" style={{ width: `${(f.n / n) * 100}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="eyebrow mb-3">Where students are stuck</h2>
-            <ul className="space-y-3">
+          <B2BSection title="Where students are stuck" lead="The procedure each stalled student is waiting on.">
+            <ul className="space-y-6">
               {stuckBy.map((s) => (
                 <li key={s.id}>
-                  <div className="flex items-baseline justify-between text-[13.5px]">
-                    <span>{titles(s.id, s.title)}</span>
-                    <span className="font-mono tabular-nums text-ink-2">{s.n} {s.n === 1 ? "student" : "students"}</span>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-[15px] font-medium text-ink">{titles(s.id, s.title)}</span>
+                    <span className="tnum text-[14px] text-muted">
+                      <span className="text-[18px] font-semibold text-ink">{s.n}</span> {s.n === 1 ? "student" : "students"}
+                    </span>
                   </div>
-                  <div className="mt-1.5 h-[5px] rounded-full bg-paper-2">
-                    <div className="h-[5px] rounded-full bg-stamp" style={{ width: `${(s.n / maxStuck) * 100}%` }} />
+                  <div className="mt-2.5">
+                    <Bar value={(s.n / maxStuck) * 100} />
                   </div>
                 </li>
               ))}
-              {stuckBy.length === 0 && <li className="text-[13px] text-ink-3">No student is stuck.</li>}
+              {stuckBy.length === 0 && <li className="text-[14.5px] text-muted">No student is stuck.</li>}
             </ul>
-          </div>
+          </B2BSection>
         </section>
 
-        <section>
-          <h2 className="eyebrow mb-3">Students at risk</h2>
-          <p className="mb-3 max-w-[70ch] text-[13.5px] text-ink-2">
-            The TIE application must be filed within {TIE_WINDOW_DAYS} days of arrival. Listed here: arrived, TIE not done, 14 days or fewer left.
-          </p>
-          <div className="fade-x rounded-xl border border-line bg-card"><div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[13.5px]">
-              <thead className="border-b border-line text-ink-3">
+        <B2BSection title="Students at risk" lead={`The TIE application must be filed within ${TIE_WINDOW_DAYS} days of arrival. Listed here: arrived, TIE not done, 14 days or fewer left.`}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-[15px]">
+              <thead className="text-[13.5px] text-muted">
                 <tr>
-                  <th className="px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider">Student</th>
-                  <th className="px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider">Arrived</th>
-                  <th className="px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider">TIE deadline</th>
-                  <th className="px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider">Days left</th>
-                  <th className="px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider">App</th>
+                  {["Student", "Arrived", "TIE deadline", "Days left", "In Nomad"].map((h) => (
+                    <th key={h} className="whitespace-nowrap pb-3 pr-6 font-medium last:pr-0">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {atRisk
                   .slice()
                   .sort((a, b) => a.tieDaysLeft - b.tieDaysLeft)
                   .map((s) => (
-                    <tr key={s.id}>
-                      <td className="px-4 py-2.5 font-medium">{s.name}</td>
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-ink-2">{fmt(s.arrival)}</td>
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-ink-2">{fmt(addDays(s.arrival, TIE_WINDOW_DAYS))}</td>
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-stamp">{s.tieDaysLeft}</td>
-                      <td className="px-4 py-2.5 text-ink-3">{s.plan ? `${s.done}/${PROCS.length} done` : "No plan yet"}</td>
+                    <tr key={s.id} className="border-t border-line">
+                      <td className="whitespace-nowrap py-4 pr-6 font-medium text-ink">{s.name}</td>
+                      <td className="tnum py-4 pr-6 text-ink-2">{fmt(s.arrival)}</td>
+                      <td className="tnum py-4 pr-6 text-ink-2">{fmt(addDays(s.arrival, TIE_WINDOW_DAYS))}</td>
+                      <td className="tnum py-4 pr-6 text-ink">{s.tieDaysLeft <= 7 ? <StatusText tone="warn">{s.tieDaysLeft} days</StatusText> : `${s.tieDaysLeft} days`}</td>
+                      <td className="py-4 text-muted">{s.plan ? `${s.done} of ${PROCS.length} done` : "No plan yet"}</td>
                     </tr>
                   ))}
                 {atRisk.length === 0 && (
-                  <tr>
-                    <td className="px-4 py-4 text-ink-3" colSpan={5}>No student at risk.</td>
+                  <tr className="border-t border-line">
+                    <td className="py-5 text-muted" colSpan={5}>
+                      No student at risk.
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div></div>
-        </section>
+          </div>
+        </B2BSection>
 
-        <section>
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-            <h2 className="eyebrow">Students</h2>
+        <B2BSection
+          title="Students"
+          aside={
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <input
                 type="search"
@@ -324,99 +338,123 @@ Questions? Reply to this email and the International Office will help.`;
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search name, origin, programme"
                 aria-label="Search students"
-                className="w-full rounded-lg sm:w-56 border border-line bg-card px-3 py-2 text-[13.5px] outline-none focus:border-accent"
+                className="field-soft w-full px-4 py-2.5 text-[14.5px] outline-none focus:shadow-[0_0_0_2px_var(--accent)] sm:w-64"
               />
-              <select value={fStatus} onChange={(e) => setFStatus(e.target.value as "All" | Status)} aria-label="Filter by status" className="rounded-lg border border-line bg-card px-3 py-2 text-[13.5px] outline-none focus:border-accent">
+              <select value={fStatus} onChange={(e) => setFStatus(e.target.value as "All" | Status)} aria-label="Filter by status" className="field-soft px-4 py-2.5 text-[14.5px] outline-none focus:shadow-[0_0_0_2px_var(--accent)]">
                 {(["All", "At risk", "In progress", "Plan ready", "Not activated", "All done"] as const).map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
-              <button onClick={exportCsv} className="btn-ghost">Export CSV</button>
+              <button onClick={exportCsv} className="btn-ghost">
+                Export CSV
+              </button>
             </div>
-          </div>
-          <div className="fade-x rounded-xl border border-line bg-card"><div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-[13.5px]">
-              <thead className="border-b border-line text-ink-3">
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-left text-[15px]">
+              <thead className="text-[13.5px] text-muted">
                 <tr>
-                  {["ID", "Student", "Origin", "Programme", "Arrival", "Progress", "Current step", "Status"].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider">{h}</th>
+                  {["Student", "Origin", "Programme", "Arrival", "Progress", "Current step", "Status"].map((h) => (
+                    <th key={h} className="whitespace-nowrap pb-3 pr-5 font-medium last:pr-0">
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {rows.map((s) => (
-                  <tr key={s.id} className="hover:bg-paper-2">
-                    <td className="px-4 py-2.5 font-mono text-[12px] text-ink-3">{s.id}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 font-medium">{s.name}</td>
-                    <td className="px-4 py-2.5 text-ink-2">{s.country}</td>
-                    <td className="px-4 py-2.5 text-ink-2">{s.programme.replace("Master's in ", "")}</td>
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-ink-2">{fmt(s.arrival)}</td>
-                    <td className="px-4 py-2.5">
-                      <span className="flex items-center gap-2">
-                        <span className="h-[5px] w-16 rounded-full bg-paper-2">
-                          <span className="block h-[5px] rounded-full bg-accent" style={{ width: `${(s.done / PROCS.length) * 100}%` }} />
+                  <tr key={s.id} className="border-t border-line transition-colors hover:bg-hover">
+                    <td className="whitespace-nowrap py-4 pr-5 font-medium text-ink">{s.name}</td>
+                    <td className="py-4 pr-5 text-ink-2">{s.country}</td>
+                    <td className="py-4 pr-5 text-ink-2">{s.programme.replace("Master's in ", "")}</td>
+                    <td className="tnum whitespace-nowrap py-4 pr-5 text-ink-2">{fmt(s.arrival)}</td>
+                    <td className="py-4 pr-5">
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-16">
+                          <Bar value={(s.done / PROCS.length) * 100} height={6} />
                         </span>
-                        <span className="font-mono text-[12px] tabular-nums text-ink-2">{s.done}/{PROCS.length}</span>
+                        <span className="tnum text-[13.5px] text-ink-2">
+                          {s.done} of {PROCS.length}
+                        </span>
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-ink-2">{current(s)}{s.stuck && <span className="ml-1.5 text-[12px] font-medium text-stamp">stuck</span>}</td>
-                    <td className="px-4 py-2.5">
-                      <span className={`chip ${STATUS_STYLE[s.status]}`}>{s.status}</span>
+                    <td className="py-4 pr-5 text-ink-2">
+                      {current(s)}
+                      {s.stuck && <span className="ml-1.5 text-[13px] text-muted">(stuck)</span>}
+                    </td>
+                    <td className="py-4">
+                      <StatusText tone={STATUS_TONE[s.status]}>{s.status}</StatusText>
                     </td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr>
-                    <td className="px-4 py-6 text-center text-ink-3" colSpan={8}>No students match.</td>
+                  <tr className="border-t border-line">
+                    <td className="py-8 text-center text-muted" colSpan={7}>
+                      No students match.
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div></div>
-          <p className="mt-2 font-mono text-[11px] text-ink-3">{rows.length} of {n} · Demo cohort · CSV exports the rows shown.</p>
-        </section>
+          </div>
+          <p className="mt-4 text-[13.5px] text-muted">
+            Showing {rows.length} of {n} students from the demo cohort. The CSV exports the rows shown.
+          </p>
+        </B2BSection>
 
-        <section className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <div>
-            <h2 className="eyebrow mb-3">Invite your students</h2>
-            <div className="card space-y-3 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-ink-3">Invite code</p>
-                  <p className="font-mono text-[20px] font-medium tracking-wide">{CODE}</p>
-                </div>
-                <div className="flex gap-2" aria-live="polite">
-                  <button className="btn-ghost" onClick={() => copy("link", `https://nomad.app/join?code=${CODE}`)}>{copied === "link" ? "Copied ✓" : copied === "link-fail" ? "Select and copy" : "Copy link"}</button>
-                  <button className="btn-primary" onClick={() => copy("email", snippet)}>{copied === "email" ? "Copied ✓" : copied === "email-fail" ? "Select and copy" : "Copy email text"}</button>
-                </div>
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-20">
+          <B2BSection title="Invite your students">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-[14px] text-muted">Invite code</p>
+                <p className="display mt-1 text-[44px] sm:text-[56px]">{CODE}</p>
               </div>
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-paper-2 p-3 font-mono text-[11.5px] leading-relaxed text-ink-2">{snippet}</pre>
-              <p className="font-mono text-[11px] text-ink-3">Text for the admission email. The link and code are examples for this demo.</p>
+              <div className="flex gap-2" aria-live="polite">
+                <button className="btn-ghost" onClick={() => copy("link", `https://nomad.app/join?code=${CODE}`)}>
+                  {copied === "link" ? "Copied" : copied === "link-fail" ? "Select and copy" : "Copy link"}
+                </button>
+                <button className="btn-primary" onClick={() => copy("email", snippet)}>
+                  {copied === "email" ? "Copied" : copied === "email-fail" ? "Select and copy" : "Copy email text"}
+                </button>
+              </div>
             </div>
-          </div>
+            <div className="mt-8 rounded-[28px] bg-gradient-to-br from-accent-soft to-sunk p-3 sm:p-5">
+              <article className="rounded-[20px] bg-card p-6 shadow-[var(--shadow)] sm:p-8">
+                <p className="text-[13.5px] text-muted">From the International Office</p>
+                <h3 className="font-display mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink">Your Nomad access for {UNIVERSITY}</h3>
+                <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-ink-2">
+                  {snippet
+                    .split("\n\n")
+                    .slice(1)
+                    .map((para, i) => (
+                      <p key={i} className="whitespace-pre-line">
+                        {para}
+                      </p>
+                    ))}
+                </div>
+              </article>
+            </div>
+            <p className="mt-3 text-[13.5px] text-muted">This is the text for the admission email. The link and code are examples for this demo.</p>
+          </B2BSection>
 
-          <div>
-            <h2 className="eyebrow mb-3">Pilot and billing</h2>
-            <div className="card space-y-3 p-4">
-              <p className="text-[15px] font-semibold tracking-tight">Free pilot this semester</p>
-              <p className="text-[13.5px] leading-relaxed text-ink-2">Then about €1 per student per month, billed yearly. Students keep the free Compass plan; the office can also cover Autopilot or First Class for them.</p>
-              <dl className="divide-y divide-line border-t border-line text-[13.5px]">
-                <div className="flex flex-wrap justify-between gap-x-3 py-2">
-                  <dt className="text-ink-3">This cohort</dt>
-                  <dd className="font-mono tabular-nums">{n} students</dd>
+          <B2BSection title="Pilot and billing">
+            <p className="font-display text-[28px] font-semibold tracking-[-0.035em] text-ink">Free pilot this semester</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">Then about €1 per student per month, billed yearly. Students keep the free Compass plan, and the office can also cover Autopilot or First Class for them.</p>
+            <dl className="mt-5 text-[15px]">
+              {[
+                ["This cohort", `${n} students`],
+                ["After the pilot (estimate)", `${n} × €1 × 12 = ${eur(n * 12)} a year`],
+                ["Pilot", eur(0)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line py-3.5">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="tnum font-medium text-ink">{v}</dd>
                 </div>
-                <div className="flex flex-wrap justify-between gap-x-3 py-2">
-                  <dt className="text-ink-3">After the pilot (est.)</dt>
-                  <dd className="font-mono tabular-nums">{n} × €1 × 12 = {eur(n * 12)} / year</dd>
-                </div>
-                <div className="flex flex-wrap justify-between gap-x-3 py-2">
-                  <dt className="text-ink-3">Pilot</dt>
-                  <dd className="font-mono tabular-nums">{eur(0)}</dd>
-                </div>
-              </dl>
-              <p className="font-mono text-[11px] text-ink-3">Illustrative estimate from the demo cohort; final terms are agreed with each university.</p>
-            </div>
-          </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-[13.5px] text-muted">This is an illustrative estimate from the demo cohort. Final terms are agreed with each university.</p>
+          </B2BSection>
         </section>
       </main>
     </div>

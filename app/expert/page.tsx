@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, CircleCheck } from "lucide-react";
+import { Check, CircleCheck, PencilLine, UserRound } from "lucide-react";
 import PublicHeader from "@/components/b2b/PublicHeader";
-import { Note } from "@/components/ui";
+import { StatusText } from "@/components/ui";
+import { B2BHero } from "@/components/b2b/Hero";
+import { ApprovedStamp, BankCard, Documents, Padron, Passport, ResidenceCard, Visa } from "@/components/illustrations";
 import { getDestination } from "@/lib/content";
 import { useApp } from "@/lib/store";
 import { docState, feeRequired, formatSlot, getPlaybook } from "@/lib/autopilot";
@@ -48,7 +50,7 @@ const EXAMPLES: Case[] = [
       { label: "Proof of address", ready: false },
     ],
     slot: "Comisaría de Policía Nacional – Aluche",
-    fee: "Modelo 790 · 012",
+    fee: "Modelo 790, código 012",
     timeline: [
       { ts: t0, actor: "agent", text: "Pre-filled 9 of 12 fields of EX-17 from the profile." },
       { ts: t0, actor: "agent", text: "Checked the wallet: 3 of 4 documents ready." },
@@ -107,9 +109,9 @@ export default function ExpertConsole() {
       example: false,
       fields: pb.fields.map((d) => ({ label: d.label, value: r.fields[d.key]?.value || "—", source: r.fields[d.key]?.source === "profile" ? "From profile" : "Entered by user" })),
       docs: pb.docs.map((d) => ({ label: d.label, ready: docState(d, docs, checklist).ready })),
-      slot: r.slot ? `${formatSlot(r.slot)} · ${r.slot.office}` : undefined,
+      slot: r.slot ? `${formatSlot(r.slot)}, ${r.slot.office}` : undefined,
       noAppointment: !pb.appointment,
-      fee: feeRequired(pb) ? `${pb.fee.code} · ${r.feeStatus === "paid" ? "Paid" : "Not paid yet"}` : "No fee",
+      fee: feeRequired(pb) ? `${pb.fee.code}, ${r.feeStatus === "paid" ? "paid" : "not paid yet"}` : "No fee",
       timeline: r.timeline,
       stage: r.stage,
     };
@@ -156,60 +158,77 @@ export default function ExpertConsole() {
     setSel(null);
   };
 
+  const docArt = (label: string) => {
+    const l = label.toLowerCase();
+    if (l.includes("passport") && !l.includes("photo")) return Passport;
+    if (l.includes("visa")) return Visa;
+    if (l.includes("address")) return Padron;
+    if (l.includes("tie") || l.includes("residence")) return ResidenceCard;
+    if (l.includes("funds") || l.includes("bank")) return BankCard;
+    return Documents;
+  };
+
   return (
-    <main className="min-h-screen bg-bg-2">
+    <main className="min-h-screen bg-paper">
       <PublicHeader current="expert" />
+      <B2BHero
+        eyebrow="Expert console"
+        title="Agents do the work. You sign off."
+        lead="Review what the agent prepared, check the form and the documents, then approve or ask for changes. Cases come from the same browser as the student app."
+        art={<ApprovedStamp size={260} />}
+        kpis={[
+          { label: "Cases waiting", to: cases.length, note: liveCases.length ? `${liveCases.length} from live students` : "Examples to try" },
+          { label: "Decided today", to: decided.length },
+          { label: "Live cases", to: liveCases.length },
+        ]}
+        disclosure="This is a sandbox. Nothing is sent to any authority, and the student still has to sign."
+      />
 
-      <div className="mx-auto max-w-6xl px-5 py-8">
-        <h1 className="display text-[32px] lg:text-[44px]">Agents do the work. You sign off.</h1>
-        <p className="mt-2 max-w-[60ch] text-[14.5px] text-ink-2">
-          Review what the agent prepared, check the form and documents, then approve or ask for changes. Cases come from the same browser as the student app (demo).
-        </p>
-
-        <div className="mt-8 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <section aria-label="Queue" className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
-            <h2 className="eyebrow mb-3">Queue · {cases.length}</h2>
+      <div className="mx-auto max-w-6xl px-4 py-14 lg:px-8 lg:py-20">
+        <div className="grid gap-14 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-20">
+          <section aria-label="Queue" className="lg:row-span-2">
+            <h2 className="font-display text-[24px] font-semibold tracking-[-0.035em] text-ink">Queue</h2>
             {cases.length === 0 ? (
-              <p className="card p-4 text-[13.5px] text-ink-2">Queue is empty.</p>
+              <p className="mt-3 text-[15px] text-ink-2">The queue is empty.</p>
             ) : (
-              <ul className="card divide-y divide-line overflow-hidden">
-                {cases.map((c) => (
-                  <li key={c.id}>
-                    <button onClick={() => setSel(c.id)} aria-current={cur?.id === c.id} className={`w-full px-4 py-3.5 text-left transition ${cur?.id === c.id ? "bg-accent-soft" : "hover:bg-hover"}`}>
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[14px] font-semibold">{c.title}</span>
-                        {c.example && <span className="chip shrink-0 border-line text-ink-3">Example</span>}
-                      </span>
-                      <span className="mt-0.5 block font-mono text-[10.5px] text-ink-3">
-                        {c.form} · {c.applicant}
-                      </span>
-                      <span className="mt-0.5 block text-[12px] text-ink-2">{c.status}</span>
-                    </button>
-                  </li>
-                ))}
+              <ul className="mt-3">
+                {cases.map((c) => {
+                  const on = cur?.id === c.id;
+                  return (
+                    <li key={c.id} className="border-b border-line last:border-0">
+                      <button onClick={() => setSel(c.id)} aria-current={on} className={`-mx-3 w-[calc(100%+1.5rem)] rounded-2xl px-3 py-3.5 text-left transition ${on ? "bg-accent-soft" : "hover:bg-hover"}`}>
+                        <span className="block text-[15.5px] font-semibold text-ink">{c.title}</span>
+                        <span className="mt-0.5 block text-[13.5px] text-muted">
+                          {c.applicant}, form {c.form}
+                        </span>
+                        <span className="mt-1 block text-[13.5px] text-ink-2">{c.example ? `${c.status} (example)` : c.status}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {liveCases.length === 0 && (
-              <p className="mt-3 text-[12px] text-ink-3">
+              <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
                 No live cases yet. Start a procedure in Autopilot with First Class and it shows up here.
                 {examples.length > 0 ? ` ${examples.length === 1 ? "The case above is an example." : `The ${examples.length} cases above are examples.`}` : " The example cases are all decided."}
               </p>
             )}
 
             {decided.length > 0 && (
-              <div className="mt-8">
-                <h2 className="eyebrow mb-3">Decided · {decided.length}</h2>
-                <ul className="card divide-y divide-line overflow-hidden">
+              <div className="mt-12">
+                <h2 className="font-display text-[24px] font-semibold tracking-[-0.035em] text-ink">Decided</h2>
+                <ul className="mt-3">
                   {decided.map((d) => (
-                    <li key={d.caseId} className="px-4 py-3.5">
+                    <li key={d.caseId} className="border-b border-line py-3.5 last:border-0">
                       <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[14px] font-semibold">{d.title}</span>
-                        <span className="shrink-0 text-[11.5px] font-medium text-ink-2">{d.kind === "approve" ? "Approved" : "Changes requested"}</span>
+                        <span className="truncate text-[15px] font-semibold text-ink">{d.title}</span>
+                        <StatusText tone={d.kind === "approve" ? "ok" : "warn"}>{d.kind === "approve" ? "Approved" : "Changes asked"}</StatusText>
                       </span>
-                      <span className="mt-0.5 block font-mono text-[10.5px] text-ink-3">
-                        {d.form} · {d.applicant}{d.example ? " · example" : ""} · {new Date(d.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      <span className="mt-0.5 block text-[13.5px] text-muted">
+                        {d.applicant}{d.example ? " (example)" : ""}, {new Date(d.at).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
                       </span>
-                      {d.note && <span className="mt-1 block text-[12.5px] text-ink-2">&ldquo;{d.note}&rdquo;</span>}
+                      {d.note && <span className="mt-1 block text-[14px] text-ink-2">&ldquo;{d.note}&rdquo;</span>}
                     </li>
                   ))}
                 </ul>
@@ -218,60 +237,77 @@ export default function ExpertConsole() {
           </section>
 
           {toast && (
-            <p role="status" className="flex items-start gap-2 rounded-xl border border-line-2 bg-card px-4 py-3 text-[13.5px] text-ink lg:col-start-2 lg:row-start-1">
-              <CircleCheck size={16} className="mt-0.5 shrink-0 text-ink-2" /> {toast}
+            <p role="status" className="flex items-start gap-2.5 text-[15px] leading-snug text-ink">
+              <CircleCheck size={18} className="mt-0.5 shrink-0 text-ok" /> {toast}
             </p>
           )}
           {cur && (
-            <section className={`space-y-5 lg:col-start-2 ${toast ? "lg:row-start-2" : "lg:row-start-1"}`} aria-label="Case">
-              <div className="card p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+            <section className="space-y-14" aria-label="Case">
+              <div>
+                <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <p className="eyebrow">{cur.form}</p>
-                    <h2 className="mt-1 text-[22px] font-semibold tracking-tight">{cur.title}</h2>
-                    <p className="text-[13px] text-ink-3">{cur.applicant}</p>
+                    <p className="text-[14px] text-muted">Form {cur.form}</p>
+                    <h2 className="font-display mt-1 text-[34px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[42px]">{cur.title}</h2>
+                    <p className="text-[15px] text-ink-2">{cur.applicant}</p>
                   </div>
-                  {cur.example ? <span className="chip border-line text-ink-3">Example</span> : cur.stage && <RunStatusPill stage={cur.stage} />}
+                  {!cur.example && cur.stage && <RunStatusPill stage={cur.stage} />}
                 </div>
-                <dl className="mt-4 divide-y divide-line border-t border-line">
-                  {cur.fields.map((f) => (
-                    <div key={f.label} className="grid grid-cols-[1fr_auto] gap-x-4 py-2.5 sm:grid-cols-[200px_1fr_auto]">
-                      <dt className="text-[12.5px] text-ink-3">{f.label}</dt>
-                      <dd className="min-w-0 truncate text-[14px] font-semibold sm:col-start-2">{f.value}</dd>
-                      <span className="font-mono text-[10.5px] text-ink-3">{f.source}</span>
-                    </div>
-                  ))}
-                </dl>
+
+                {/* the form, as one document-like sheet */}
+                <div className="mt-8 rounded-[28px] bg-gradient-to-br from-accent-soft to-sunk p-3 sm:p-5">
+                  <dl className="rounded-[20px] bg-card p-6 shadow-[var(--shadow)] sm:p-8">
+                    {cur.fields.map((f) => (
+                      <div key={f.label} className="grid gap-x-6 border-b border-line py-3.5 last:border-0 sm:grid-cols-[210px_1fr]">
+                        <dt className="text-[14px] text-muted">{f.label}</dt>
+                        <dd className="min-w-0 text-[16px] font-medium text-ink">
+                          {f.value}
+                          <span className="ml-2 inline-flex items-center gap-1 align-middle text-[12.5px] font-normal text-muted" title={f.source}>
+                            {f.source === "From profile" ? <UserRound size={12} aria-hidden /> : <PencilLine size={12} aria-hidden />}
+                            <span className="sr-only">{f.source}</span>
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                <p className="mt-2 text-[13px] text-muted">The small icon after each value shows whether it came from the student&apos;s profile or was typed in by them.</p>
               </div>
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="card p-5">
-                  <h3 className="eyebrow">Documents</h3>
-                  <ul className="mt-3 space-y-2">
-                    {cur.docs.map((d) => (
-                      <li key={d.label} className="flex items-center gap-2 text-[13.5px]">
-                        <span className={`grid h-4 w-4 place-items-center rounded-full ${d.ready ? "bg-ok-soft text-ok" : "border border-stamp/40"}`}>{d.ready && <Check size={10} strokeWidth={3} />}</span>
-                        <span className={d.ready ? "" : "text-stamp"}>{d.label}</span>
-                      </li>
-                    ))}
+              <div className="grid gap-12 sm:grid-cols-2">
+                <div>
+                  <h3 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Documents</h3>
+                  <ul className="mt-3">
+                    {cur.docs.map((d) => {
+                      const Art = docArt(d.label);
+                      return (
+                        <li key={d.label} className="flex items-center gap-3.5 border-b border-line py-3 last:border-0">
+                          <Art size={44} className={d.ready ? "" : "opacity-50 grayscale"} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-medium text-ink">{d.label}</span>
+                            <span className="block text-[13.5px] text-muted">{d.ready ? "In the student's wallet" : "Missing from the wallet, ask the student to add it"}</span>
+                          </span>
+                          {d.ready && <Check size={16} className="shrink-0 text-ok" strokeWidth={2.8} />}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
-                <div className="card p-5">
-                  <h3 className="eyebrow">Appointment and fee</h3>
-                  <p className="mt-3 text-[13.5px]">{cur.slot ?? (cur.noAppointment ? "Not needed" : "No appointment chosen")}</p>
-                  <p className="mt-2 font-mono text-[12px] text-ink-2">{cur.fee}</p>
+                <div>
+                  <h3 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Appointment and fee</h3>
+                  <p className="mt-3 text-[16px] font-medium text-ink">{cur.slot ?? (cur.noAppointment ? "No appointment needed" : "No appointment chosen yet")}</p>
+                  <p className="mt-1 text-[15px] text-ink-2">{cur.fee}</p>
                 </div>
               </div>
 
-              <div className="card p-5">
-                <h3 className="eyebrow">Agent work log</h3>
+              <div>
+                <h3 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">What the agent did</h3>
                 <div className="mt-4">
                   <Timeline entries={cur.timeline} />
                 </div>
               </div>
 
-              <div className="card p-5">
-                <label htmlFor="note" className="eyebrow">
+              <div>
+                <label htmlFor="note" className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">
                   Note for the student
                 </label>
                 <textarea
@@ -280,9 +316,9 @@ export default function ExpertConsole() {
                   onChange={(e) => setNote(e.target.value)}
                   rows={3}
                   placeholder="Required if you ask for changes"
-                  className="mt-2 w-full rounded-lg border border-line bg-card px-3 py-2 text-[14px] outline-none focus-visible:border-accent"
+                  className="field-soft mt-3 w-full px-4 py-3 text-[15px] outline-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
                 />
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-wrap gap-3">
                   <button className="btn-primary" onClick={() => decide("approve")}>
                     Approve
                   </button>
@@ -290,7 +326,6 @@ export default function ExpertConsole() {
                     Request changes
                   </button>
                 </div>
-                <Note className="mt-3">Sandbox · nothing is sent to any authority. The student still has to sign.</Note>
               </div>
             </section>
           )}

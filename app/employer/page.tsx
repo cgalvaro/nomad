@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { B2B_KEYS, eur, useStore } from "@/lib/b2b";
 import PublicHeader from "@/components/b2b/PublicHeader";
-import { Note } from "@/components/ui";
+import { StatusText, type StatusTone } from "@/components/ui";
+import { B2BHero, B2BSection } from "@/components/b2b/Hero";
+import { Company } from "@/components/illustrations";
+import { Reveal } from "@/components/motion";
+import { AnimatePresence, motion } from "motion/react";
+import { Check } from "lucide-react";
 
 const COMPANY = "Tallo Systems, S.L.";
 const PRICE_CENTS = 3999; // EUR 39.99 per foreign employee per quarter
@@ -72,7 +77,7 @@ function daysUntil(isoDate: string): number {
   return Math.round((new Date(isoDate + "T12:00:00").getTime() - t.getTime()) / 86400000);
 }
 function fmt(isoDate: string): string {
-  return new Date(isoDate + "T12:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(isoDate + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** Seed offsets are relative to the day the demo is first opened, then stored as absolute dates. */
@@ -103,11 +108,7 @@ function riskOf(e: Employee): { level: Level; reason: string } {
   if (ren <= 90) return { level: "medium", reason: `Renewal in ${ren} days` };
   return { level: "low", reason: "On track" };
 }
-const RISK_STYLE: Record<Level, string> = {
-  high: "border-stamp/30 bg-stamp-soft text-stamp",
-  medium: "border-line text-ink-2",
-  low: "border-ok/30 bg-ok-soft text-ok",
-};
+const RISK_TONE: Record<Level, StatusTone> = { high: "warn", medium: "accent", low: "ok" };
 const RISK_LABEL: Record<Level, string> = { high: "At risk", medium: "Watch", low: "On track" };
 
 export default function Employer() {
@@ -144,7 +145,7 @@ export default function Employer() {
     return Array.from({ length: 12 }, (_, i) => {
       const d = new Date(base.getFullYear(), base.getMonth() + i, 1);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      return { key, label: d.toLocaleDateString("en-GB", { month: "short", year: "2-digit" }), items: emps.filter((x) => x.renewal.startsWith(key)) };
+      return { key, label: d.toLocaleDateString("en-GB", { month: "short", year: "numeric" }), items: emps.filter((x) => x.renewal.startsWith(key)) };
     });
   }, [emps]);
 
@@ -177,124 +178,139 @@ export default function Employer() {
     setOpen(null);
   };
 
-  const th = "whitespace-nowrap px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider";
-  const input = "w-full rounded-lg border border-line bg-card px-3 py-2 text-[13.5px] outline-none focus:border-accent";
+  const input = "field-soft w-full px-4 py-3 text-[15px] outline-none focus:shadow-[0_0_0_2px_var(--accent)]";
+  const renewSoon = emps.filter((x) => daysUntil(x.renewal) <= 90).length;
 
   return (
     <div className="min-h-dvh bg-paper">
       <PublicHeader current="employer" />
-      <main className="mx-auto w-full min-w-0 max-w-6xl space-y-10 px-4 py-8 lg:px-8 lg:py-12">
-        <section className="space-y-3">
-          <p className="eyebrow">Employer workspace</p>
-          <h1 className="display text-[34px] lg:text-[48px]">Hiring abroad is slow, risky and expensive.</h1>
-          <p className="max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
-            Permits, renewals and deadlines for every foreign employee, in one table. Nomad prepares the file; HR signs. Nothing is submitted without your approval.
-          </p>
-          <Note className="max-w-[72ch]">
-            <b>Demo data.</b> {COMPANY} and its employees are fictional. Employees you add are saved in this browser only.
-          </Note>
-        </section>
+      <B2BHero
+        eyebrow={`Employer workspace for ${COMPANY}`}
+        title="Hiring abroad is slow, risky and expensive."
+        lead="Permits, renewals and deadlines for every foreign employee, in one table. Nomad prepares the file and HR signs. Nothing is submitted without your approval."
+        art={<Company size={280} />}
+        kpis={[
+          { label: "Foreign employees", to: n, note: "In your workspace" },
+          { label: "Need attention now", to: highCount, note: "Deadline or renewal close" },
+          { label: "Renewals in 90 days", to: renewSoon },
+          { label: "Per quarter", to: quarter, decimals: 2, prefix: "€", note: "At €39.99 per employee" },
+        ]}
+        disclosure={`${COMPANY} and its employees are fictional. Employees you add are saved in this browser only.`}
+      />
 
-        <section>
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <h2 className="eyebrow">{COMPANY} · Madrid</h2>
-            <p className="text-[12.5px] tabular-nums text-ink-3">
-              {n} foreign employees · {highCount} at risk
-            </p>
-          </div>
-          <div className="fade-x rounded-xl border border-line bg-card"><div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-[13.5px]">
-              <thead className="border-b border-line text-ink-3">
+      <main className="mx-auto w-full min-w-0 max-w-6xl space-y-20 px-4 py-14 lg:space-y-24 lg:px-8 lg:py-20">
+        <B2BSection title="Your foreign employees" lead="Select a person to see the timeline of their permit.">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-[15px]">
+              <thead className="text-[13.5px] text-muted">
                 <tr>
-                  {["Employee", "Permit", "Stage", "Next deadline", "Renewal", "Risk"].map((h) => (
-                    <th key={h} className={th}>{h}</th>
+                  {["Employee", "Permit", "Stage", "Next deadline", "Renewal", "Status"].map((h) => (
+                    <th key={h} className="whitespace-nowrap pb-3 pr-5 font-medium last:pr-0">
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {risks.map(({ x, r }) => {
                   const p = PERMITS[x.permit];
                   return (
-                    <tr key={x.id} className="cursor-pointer hover:bg-paper-2" onClick={() => setOpen(x.id)}>
-                      <td className="px-4 py-2.5">
-                        <button className="text-left font-medium hover:text-accent" onClick={() => setOpen(x.id)}>{x.name}</button>
-                        <span className="block text-[12px] text-ink-3">{x.role} · {x.nationality}</span>
+                    <tr key={x.id} className="cursor-pointer border-t border-line transition-colors hover:bg-hover" onClick={() => setOpen(x.id)}>
+                      <td className="py-4 pr-5">
+                        <button className="text-left font-medium text-ink hover:text-accent" onClick={() => setOpen(x.id)}>
+                          {x.name}
+                        </button>
+                        <span className="block text-[13.5px] text-muted">
+                          {x.role}, {x.nationality}
+                        </span>
                       </td>
-                      <td className="px-4 py-2.5 text-ink-2">{p.label}</td>
-                      <td className="px-4 py-2.5 text-ink-2">{p.steps[Math.min(x.stage, p.steps.length - 1)].label}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono tabular-nums text-ink-2">{fmt(x.nextDate)}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono tabular-nums text-ink-2">{fmt(x.renewal)}</td>
-                      <td className="px-4 py-2.5">
-                        <span className={`chip ${RISK_STYLE[r.level]}`} title={r.reason}>{RISK_LABEL[r.level]}</span>
+                      <td className="py-4 pr-5 text-ink-2">{p.label}</td>
+                      <td className="py-4 pr-5 text-ink-2">{p.steps[Math.min(x.stage, p.steps.length - 1)].label}</td>
+                      <td className="tnum whitespace-nowrap py-4 pr-5 text-ink-2">{fmt(x.nextDate)}</td>
+                      <td className="tnum whitespace-nowrap py-4 pr-5 text-ink-2">{fmt(x.renewal)}</td>
+                      <td className="py-4" title={r.reason}>
+                        <StatusText tone={RISK_TONE[r.level]}>{RISK_LABEL[r.level]}</StatusText>
                       </td>
                     </tr>
                   );
                 })}
                 {ready && n === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-6 text-center text-ink-3">No employees yet. Add one below.</td>
+                  <tr className="border-t border-line">
+                    <td colSpan={6} className="py-8 text-center text-muted">
+                      No employees yet. Add one below.
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div></div>
-          <p className="mt-2 text-[12px] text-ink-3">Select a row to see the permit timeline.</p>
-        </section>
+          </div>
+        </B2BSection>
 
-        <section className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div>
-            <h2 className="eyebrow mb-3">Add an employee</h2>
-            <form onSubmit={add} className="card grid gap-3 p-4 sm:grid-cols-2">
-              <label className="space-y-1 text-[12.5px] text-ink-3">Full name
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-20">
+          <B2BSection title="Add an employee">
+            <form onSubmit={add} className="grid gap-4 sm:grid-cols-2">
+              <label className="space-y-1.5 text-[13.5px] text-muted">
+                Full name
                 <input className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </label>
-              <label className="space-y-1 text-[12.5px] text-ink-3">Nationality
+              <label className="space-y-1.5 text-[13.5px] text-muted">
+                Nationality
                 <input className={input} value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} placeholder="e.g. Peruvian" />
               </label>
-              <label className="space-y-1 text-[12.5px] text-ink-3">Role
+              <label className="space-y-1.5 text-[13.5px] text-muted">
+                Role
                 <input className={input} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
               </label>
-              <label className="space-y-1 text-[12.5px] text-ink-3">Permit type
+              <label className="space-y-1.5 text-[13.5px] text-muted">
+                Permit type
                 <select className={input} value={form.permit} onChange={(e) => setForm({ ...form, permit: e.target.value as PermitKey })}>
                   {(Object.keys(PERMITS) as PermitKey[]).map((k) => (
-                    <option key={k} value={k}>{PERMITS[k].label}</option>
+                    <option key={k} value={k}>
+                      {PERMITS[k].label}
+                    </option>
                   ))}
                 </select>
               </label>
-              <label className="space-y-1 text-[12.5px] text-ink-3">Planned start date
+              <label className="space-y-1.5 text-[13.5px] text-muted">
+                Planned start date
                 <input type="date" className={input} value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
               </label>
               <div className="flex items-end">
-                <button type="submit" className="btn-primary w-full justify-center">Add employee</button>
+                <button type="submit" className="btn-primary w-full">
+                  Add employee
+                </button>
               </div>
-              {err && <p className="text-[12.5px] text-stamp sm:col-span-2" role="alert">{err}</p>}
+              {err && (
+                <p className="text-[14px] text-ink sm:col-span-2" role="alert">
+                  {err}
+                </p>
+              )}
             </form>
-          </div>
+          </B2BSection>
 
-          <div>
-            <h2 className="eyebrow mb-3">Billing</h2>
-            <div className="card space-y-3 p-4">
-              <p className="fig text-[20px] leading-snug">{n} {n === 1 ? "employee" : "employees"} × €39.99 = {eur(quarter)} / quarter</p>
-              <p className="text-[13.5px] leading-relaxed text-ink-2">€39.99 per foreign employee per quarter. Includes permit preparation, renewals and deadline tracking. Cancel anytime.</p>
-              <p className="text-[12px] text-ink-3">Updates as you add or remove employees. Demo: no invoice is issued.</p>
-            </div>
-          </div>
+          <B2BSection title="Billing">
+            <p className="font-display text-[28px] font-semibold leading-tight tracking-[-0.035em] text-ink">
+              {n} {n === 1 ? "employee" : "employees"} × €39.99
+              <span className="mt-1 block text-accent">{eur(quarter)} a quarter</span>
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-ink-2">€39.99 per foreign employee per quarter. Includes permit preparation, renewals and deadline tracking. Cancel anytime.</p>
+            <p className="mt-2 text-[13.5px] text-muted">This updates as you add or remove employees. It is a demo, so no invoice is issued.</p>
+          </B2BSection>
         </section>
 
-        <section>
-          <h2 className="eyebrow mb-3">Renewals, next 12 months</h2>
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
+        <B2BSection title="Renewals in the next 12 months">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
             {months.map((m) => (
-              <div key={m.key} className="min-h-[84px] bg-card p-3">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-3">{m.label}</p>
+              <div key={m.key} className="min-h-[72px] border-t border-line pt-3">
+                <p className="text-[14px] font-semibold text-ink">{m.label}</p>
                 {m.items.length === 0 ? (
-                  <p className="mt-2 text-[12px] text-ink-3">—</p>
+                  <p className="mt-2 text-[14px] text-faint">No renewals</p>
                 ) : (
-                  <ul className="mt-2 space-y-1">
+                  <ul className="mt-2 space-y-1.5">
                     {m.items.map((x) => (
                       <li key={x.id}>
-                        <button onClick={() => setOpen(x.id)} className="text-left text-[12.5px] font-medium hover:text-accent">
-                          {x.name.split(" ")[0]} <span className="font-mono text-[11px] font-normal text-ink-3">{new Date(x.renewal + "T12:00:00").getDate()}</span>
+                        <button onClick={() => setOpen(x.id)} className="text-left text-[14px] font-medium text-ink hover:text-accent">
+                          {x.name.split(" ")[0]} <span className="tnum font-normal text-muted">on the {new Date(x.renewal + "T12:00:00").getDate()}th</span>
                         </button>
                       </li>
                     ))}
@@ -303,61 +319,87 @@ export default function Employer() {
               </div>
             ))}
           </div>
-        </section>
+        </B2BSection>
 
-        <section className="rounded-xl border border-stamp/30 bg-stamp-soft p-5">
-          <p className="eyebrow !text-stamp">What irregular employment costs</p>
-          <p className="mt-2 max-w-[70ch] text-[14.5px] leading-relaxed text-ink">
-            In Spain, employing a foreign worker without the required authorisation is a very serious infringement. Fines range from <b className="font-mono font-medium">€10,001 to €100,000 per worker</b>.
-          </p>
-          <p className="mt-2 font-mono text-[11.5px] text-ink-2">
-            Source: Ley Orgánica 4/2000, art. 54.1.d (infringement) and art. 55 (penalty scale). Check current text with your legal counsel.
-          </p>
-        </section>
+        <Reveal>
+          <section className="max-w-3xl">
+            <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink sm:text-[30px]">What irregular employment costs</h2>
+            <p className="fig mt-4 text-[40px] leading-none sm:text-[56px]">€10,001 to €100,000</p>
+            <p className="mt-3 text-[16px] leading-relaxed text-ink-2">
+              In Spain, employing a foreign worker without the required authorisation is a very serious infringement. Fines range from €10,001 to €100,000 per worker.
+            </p>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-muted">Source: Ley Orgánica 4/2000, art. 54.1.d (infringement) and art. 55 (penalty scale). Check the current text with your legal counsel.</p>
+          </section>
+        </Reveal>
       </main>
 
-      {selected && (
-        <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label={`Permit timeline for ${selected.name}`}>
-          <button className="absolute inset-0 bg-ink/30" aria-label="Close timeline" onClick={() => setOpen(null)} />
-          <aside className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-line bg-card p-5 shadow-xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="eyebrow">{PERMITS[selected.permit].label}</p>
-                <h3 className="mt-1 text-[22px] font-semibold tracking-tight">{selected.name}</h3>
-                <p className="text-[13px] text-ink-3">{selected.nationality} · {selected.role}</p>
+      <AnimatePresence>
+        {selected && (
+          <motion.div key="drawer" className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label={`Permit timeline for ${selected.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <button className="absolute inset-0 bg-[#0a0b2e]/50 backdrop-blur-[2px]" aria-label="Close timeline" onClick={() => setOpen(null)} />
+            <motion.aside
+              initial={{ x: 40, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: 40, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
+              className="relative flex h-full w-full max-w-md flex-col overflow-y-auto bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[14px] text-muted">{PERMITS[selected.permit].label}</p>
+                  <h3 className="font-display mt-1 text-[30px] font-semibold leading-tight tracking-[-0.035em] text-ink">{selected.name}</h3>
+                  <p className="text-[14px] text-muted">
+                    {selected.nationality}, {selected.role}
+                  </p>
+                </div>
+                <button onClick={() => setOpen(null)} className="btn-ghost" aria-label="Close">
+                  Close
+                </button>
               </div>
-              <button onClick={() => setOpen(null)} className="btn-ghost" aria-label="Close">Close</button>
-            </div>
-            {selected.note && <p className="mt-4 rounded-lg border border-stamp/30 bg-stamp-soft px-3 py-2 text-[13px] text-stamp">{selected.note}</p>}
-            <ol className="mt-6 space-y-0">
-              {PERMITS[selected.permit].steps.map((s, i) => {
-                const done = i < selected.stage;
-                const now = i === selected.stage;
-                return (
-                  <li key={s.label} className="relative flex gap-3 pb-5 last:pb-0">
-                    {i < PERMITS[selected.permit].steps.length - 1 && <span className="absolute left-[7px] top-4 h-full w-px bg-line" aria-hidden />}
-                    <span className={`relative z-10 mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 ${done ? "border-ok bg-ok" : now ? "border-accent bg-card" : "border-line-2 bg-card"}`} aria-hidden />
-                    <div>
-                      <p className={`text-[14px] ${now ? "font-semibold" : done ? "text-ink-2" : "text-ink-3"}`}>
-                        {s.label}
-                        {now && <span className="ml-2 font-mono text-[11px] font-normal tabular-nums text-accent">by {fmt(selected.nextDate)}</span>}
-                      </p>
-                      <p className="text-[12.5px] leading-snug text-ink-3">{s.detail}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-            <dl className="mt-6 divide-y divide-line border-t border-line text-[13.5px]">
-              <div className="flex justify-between py-2"><dt className="text-ink-3">Next deadline</dt><dd className="font-mono tabular-nums">{fmt(selected.nextDate)}</dd></div>
-              <div className="flex justify-between py-2"><dt className="text-ink-3">Renewal</dt><dd className="font-mono tabular-nums">{fmt(selected.renewal)}</dd></div>
-              <div className="flex justify-between py-2"><dt className="text-ink-3">Status</dt><dd>{riskOf(selected).reason}</dd></div>
-            </dl>
-            <p className="mt-4 text-[12.5px] text-ink-3">Nomad prepares the file; HR signs. Demo: nothing is sent to any authority.</p>
-            <button onClick={() => remove(selected.id)} className="mt-4 self-start text-[12.5px] text-ink-3 underline underline-offset-2 hover:text-stamp">Remove from workspace</button>
-          </aside>
-        </div>
-      )}
+              {selected.note && <p className="mt-5 text-[15px] leading-relaxed text-ink">{selected.note}</p>}
+              <ol className="mt-7">
+                {PERMITS[selected.permit].steps.map((s, i) => {
+                  const done = i < selected.stage;
+                  const now = i === selected.stage;
+                  const last = i === PERMITS[selected.permit].steps.length - 1;
+                  return (
+                    <li key={s.label} className="relative flex gap-4 pb-6 last:pb-0">
+                      {!last && <span className={`absolute left-[8px] top-5 h-full w-0.5 ${done ? "bg-gradient-to-b from-[#2330e8] to-[#6a5cff]" : "bg-line"}`} aria-hidden />}
+                      <span
+                        className={`relative z-10 mt-1 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ${done ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : now ? "bg-card shadow-[inset_0_0_0_2.5px_var(--accent)]" : "bg-sunk"}`}
+                        aria-hidden
+                      >
+                        {done && <Check size={11} strokeWidth={3.4} />}
+                      </span>
+                      <div>
+                        <p className={`text-[15.5px] ${now ? "font-semibold text-ink" : done ? "text-ink-2" : "text-muted"}`}>{s.label}</p>
+                        {now && <p className="text-[13.5px] font-medium text-accent">Due {fmt(selected.nextDate)}</p>}
+                        <p className="mt-0.5 text-[14px] leading-snug text-muted">{s.detail}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              <dl className="mt-8 text-[15px]">
+                {[
+                  ["Next deadline", fmt(selected.nextDate)],
+                  ["Renewal", fmt(selected.renewal)],
+                  ["Status", riskOf(selected).reason],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 border-t border-line py-3">
+                    <dt className="text-muted">{k}</dt>
+                    <dd className="tnum text-right font-medium text-ink">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-[13.5px] text-muted">Nomad prepares the file and HR signs. This is a demo, so nothing is sent to any authority.</p>
+              <button onClick={() => remove(selected.id)} className="mt-4 self-start text-[13.5px] text-muted underline underline-offset-4 hover:text-ink">
+                Remove from workspace
+              </button>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

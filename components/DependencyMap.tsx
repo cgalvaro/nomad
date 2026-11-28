@@ -1,109 +1,143 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Lock } from "lucide-react";
-import { isBlocked } from "@/lib/content";
+import { ArrowRight, Check, Lock } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { isBlocked, phaseLabel, unlocksOf } from "@/lib/content";
 import { statusOf } from "@/lib/store";
-import type { Task, TaskStatus } from "@/lib/types";
+import { STAGE_META, type AutopilotRun } from "@/lib/autopilot";
+import { StatusBadge } from "@/components/ui";
+import { IllustrationTile } from "@/components/illustrations";
+import { Reveal } from "@/components/motion";
+import type { Phase, Task, TaskStatus } from "@/lib/types";
+
+const PHASES: Phase[] = ["before", "arrival", "settle", "return"];
+const PHASE_NOTE: Record<Phase, string> = {
+  before: "Sorted from home, before the flight",
+  arrival: "What to do as soon as you land",
+  settle: "Making the city yours",
+  return: "For when you go back",
+};
 
 /**
- * Flow of the plan: each column is a stage; a step only appears after the steps it needs.
- * From 640px up it is a horizontal scroller with edge fades; below that, a stacked list per stage.
+ * The plan as a route. Phases are stops on a path, each procedure hangs off the path with its illustration,
+ * and what unlocks what is written on the procedure itself ("Opens after...", "Unlocks...").
  */
-export default function DependencyMap({ tasks, statuses }: { tasks: Task[]; statuses: Record<string, TaskStatus> }) {
-  const level: Record<string, number> = {};
-  for (const t of tasks) level[t.id] = t.dependsOn.length ? Math.max(...t.dependsOn.map((d) => (level[d] ?? 0) + 1)) : 0;
-  const maxL = Math.max(0, ...Object.values(level));
-  const cols = Array.from({ length: maxL + 1 }, (_, i) => tasks.filter((t) => level[t.id] === i)).filter((c) => c.length);
-  const colLabel = (i: number) => (i === 0 ? "Start" : `Then · ${String(i + 1).padStart(2, "0")}`);
-
-  const ref = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ left: false, right: false });
-  const measure = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
-  }, []);
-  useEffect(() => {
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure, cols.length]);
-
-  const fade = `linear-gradient(to right, ${edge.left ? "transparent 0, #000 36px" : "#000 0"}, ${edge.right ? "#000 calc(100% - 48px), transparent 100%" : "#000 100%"})`;
-
-  const node = (t: Task) => {
-    const s = statusOf(statuses, t.id);
-    const locked = s === "pending" && isBlocked(t, statuses);
-    const cls =
-      s === "completed"
-        ? "border-accent/30 bg-accent-soft text-ink"
-        : s === "in_progress"
-          ? "border-accent bg-card text-ink"
-          : locked
-            ? "border-dashed border-line-2 bg-transparent text-muted"
-            : "border-line bg-card text-ink hover:border-line-2";
-    return (
-      <Link key={t.id} href={`/tasks/${t.id}`} className={`flex items-start gap-2 rounded-xl border p-2.5 text-[12.5px] font-medium leading-snug transition ${cls}`}>
-        <span className="mt-0.5 shrink-0" aria-hidden>
-          {s === "completed" ? <Check size={13} className="text-accent" strokeWidth={2.6} /> : locked ? <Lock size={12} className="text-faint" /> : <span className="mt-[3px] block h-2 w-2 rounded-full border border-line-2" />}
-        </span>
-        <span>{t.title}</span>
-      </Link>
-    );
-  };
+export default function DependencyMap({
+  tasks,
+  all,
+  statuses,
+  runs,
+  highlighted = [],
+}: {
+  /** Procedures to show (already filtered). */
+  tasks: Task[];
+  /** The whole checklist, to resolve names and dependencies. */
+  all: Task[];
+  statuses: Record<string, TaskStatus>;
+  runs: Record<string, AutopilotRun>;
+  highlighted?: string[];
+}) {
+  const reduce = useReducedMotion();
+  const name = (id: string) => all.find((t) => t.id === id)?.title ?? id;
+  let stop = 0;
 
   return (
-    <section className="card overflow-hidden" aria-label="What unlocks what">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <h2 className="eyebrow">What unlocks what</h2>
-        <span className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-wider text-muted">
-          <span className="flex items-center gap-1.5">
-            <i className="h-2 w-2 rounded-full bg-accent" /> done
-          </span>
-          <span className="flex items-center gap-1.5">
-            <i className="h-2 w-2 rounded-full border border-dashed border-faint" /> locked
-          </span>
-        </span>
-      </div>
+    <div aria-label="Your route">
+      {PHASES.map((ph) => {
+        const list = tasks.filter((t) => t.phase === ph);
+        if (!list.length) return null;
+        stop++;
+        const inPhase = all.filter((t) => t.phase === ph);
+        const done = inPhase.filter((t) => statusOf(statuses, t.id) === "completed").length;
+        const frac = inPhase.length ? done / inPhase.length : 0;
+        const complete = frac === 1;
+        return (
+          <section key={ph} id={ph} className="relative scroll-mt-6 pb-12 pl-14 last:pb-0 sm:pl-16">
+            {/* the path */}
+            <span className="absolute bottom-0 left-[16.5px] top-0 w-[3px] rounded-full bg-sunk" aria-hidden />
+            <motion.span
+              className="absolute left-[16.5px] top-0 h-full w-[3px] origin-top rounded-full bg-gradient-to-b from-[#2330e8] to-[#6a5cff]"
+              initial={reduce ? false : { scaleY: 0 }}
+              whileInView={{ scaleY: frac }}
+              viewport={{ once: true }}
+              transition={{ duration: 1.1, ease: [0.2, 0.7, 0.2, 1] }}
+              style={reduce ? { scaleY: frac } : undefined}
+              aria-hidden
+            />
+            {/* the stop */}
+            <span
+              className={`absolute left-0 top-0 grid h-9 w-9 place-items-center rounded-full text-[14px] font-semibold ring-[6px] ring-[var(--bg)] ${
+                complete ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : "bg-card text-ink shadow-[var(--shadow)]"
+              }`}
+              aria-hidden
+            >
+              {complete ? <Check size={16} strokeWidth={3} /> : stop}
+            </span>
 
-      {/* Under 640px: stacked list */}
-      <div className="divide-y divide-line sm:hidden">
-        {cols.map((col, i) => (
-          <div key={i} className="p-4">
-            <p className="tnum font-mono text-[10px] uppercase tracking-[0.1em] text-faint">{colLabel(i)}</p>
-            <div className="mt-2 flex flex-col gap-2">{col.map(node)}</div>
-          </div>
-        ))}
-      </div>
+            <Reveal>
+              <h2 className="display text-[28px] sm:text-[34px]">{phaseLabel[ph]}</h2>
+              <p className="mt-1.5 text-[14.5px] text-muted">
+                {PHASE_NOTE[ph]}. {done} of {inPhase.length} done.
+              </p>
+            </Reveal>
 
-      {/* 640px and up: deliberate horizontal scroller with edge fade */}
-      <div
-        ref={ref}
-        onScroll={measure}
-        tabIndex={0}
-        role="region"
-        aria-label="What unlocks what, scrollable"
-        className="hidden overflow-x-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent sm:block"
-        style={{ maskImage: fade, WebkitMaskImage: fade }}
-      >
-        <div className="flex min-w-max items-stretch pr-6">
-          {cols.map((col, i) => (
-            <div key={i} className="flex items-stretch">
-              <div className="flex w-[148px] flex-col gap-2">
-                <span className="tnum font-mono text-[10px] uppercase tracking-[0.1em] text-faint">{colLabel(i)}</span>
-                {col.map(node)}
-              </div>
-              {i < cols.length - 1 && (
-                <div className="flex w-8 items-center" aria-hidden>
-                  <span className="h-px w-full bg-line-2" />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+            <ul className="mt-5 space-y-1">
+              {list.map((t) => {
+                const st = statusOf(statuses, t.id);
+                const blocked = st === "pending" && isBlocked(t, statuses);
+                const waiting = t.dependsOn.filter((d) => statuses[d] !== "completed");
+                const unlocks = unlocksOf(t, all);
+                const run = runs[t.id];
+                return (
+                  <li key={t.id} className="relative">
+                    <span
+                      className={`absolute -left-[43px] top-1/2 h-[11px] w-[11px] -translate-y-1/2 rounded-full ring-[5px] ring-[var(--bg)] sm:-left-[51px] ${
+                        st === "completed" ? "bg-[#3dd68c]" : st === "in_progress" ? "bg-[#6a5cff] shadow-[0_0_0_3px_rgba(106,92,255,.25)]" : "bg-sunk shadow-[inset_0_0_0_1.5px_var(--faint)]"
+                      }`}
+                      aria-hidden
+                    />
+                    <Reveal y={16}>
+                      <Link href={`/tasks/${t.id}`} className="group -mx-3 flex items-center gap-4 rounded-[26px] px-3 py-3 transition hover:bg-card hover:shadow-[var(--shadow)] sm:gap-5">
+                        <IllustrationTile task={t} size={76} className={`transition duration-300 group-hover:scale-105 ${blocked ? "opacity-50 saturate-50" : st === "completed" ? "opacity-80" : ""}`} />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-3">
+                            <span className={`block text-[17px] font-semibold leading-snug tracking-[-0.02em] ${st === "completed" ? "text-muted" : "text-ink"}`}>{t.title}</span>
+                            <span className="hidden shrink-0 sm:block">
+                              <StatusBadge status={st} blocked={blocked} />
+                            </span>
+                          </span>
+                          {t.localName && <span className="block truncate text-[13.5px] text-muted">{t.localName}</span>}
+                          <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+                            <span className="sm:hidden">
+                              <StatusBadge status={st} blocked={blocked} />
+                            </span>
+                            {blocked && waiting.length > 0 ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <Lock size={12} /> Opens after {waiting.map(name).join(" and ")}
+                              </span>
+                            ) : (
+                              st !== "completed" &&
+                              unlocks.length > 0 && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <ArrowRight size={12} /> Unlocks {unlocks.map((u) => u.title).slice(0, 2).join(" and ")}
+                                </span>
+                              )
+                            )}
+                            {t.deadline && st !== "completed" && <span>Has a deadline</span>}
+                            {run && <span>Autopilot: {STAGE_META[run.stage].label.toLowerCase()}</span>}
+                            {highlighted.includes(t.id) && <span className="text-accent">Your assistant flagged this</span>}
+                          </span>
+                        </span>
+                      </Link>
+                    </Reveal>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 }

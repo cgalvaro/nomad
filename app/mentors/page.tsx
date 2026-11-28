@@ -6,8 +6,10 @@ import { ArrowRight, Search } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { rankMentors, type MentorMatch } from "@/lib/mentors";
 import { B2B_KEYS, useStore, type MentorThread } from "@/lib/b2b";
-import { Header, Note } from "@/components/ui";
-import Mono from "@/components/b2b/Mono";
+import { Mentors as MentorsArt } from "@/components/illustrations";
+import { Reveal, RevealGroup } from "@/components/motion";
+import { Note } from "@/components/ui";
+import Mono, { naturalReasons } from "@/components/b2b/Mono";
 
 export default function Mentors() {
   const app = useApp();
@@ -21,63 +23,85 @@ export default function Mentors() {
   const mine = shown.filter(({ mentor }) => !profile || mentor.destinationId === profile.destinationId);
   const others = shown.filter(({ mentor }) => profile && mentor.destinationId !== profile.destinationId);
 
-  const renderRow = ({ mentor: m, reasons }: MentorMatch, i: number, primary: boolean) => {
+  const renderCard = ({ mentor: m, reasons }: MentorMatch, i: number, primary: boolean) => {
     const talking = !!mt[`mentor-${m.id}`];
+    const best = primary && i === 0 && reasons.length > 1 && !q;
     return (
-      <li key={m.id}>
-        <Link href={`/mentors/${m.id}`} className="flex items-start gap-3 px-4 py-4 transition hover:bg-paper-2">
-          <Mono name={m.name} size={40} />
+      <Reveal key={m.id}>
+        <Link href={`/mentors/${m.id}`} className="card group flex h-full gap-4 p-5 sm:gap-5 sm:p-6">
+          <Mono name={m.name} size={72} />
           <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="text-[15px] font-semibold tracking-tight">{m.name}</span>
-              <span className="text-[12.5px] text-muted">{m.nationalityLabel} · {m.city}</span>
-              {primary && i === 0 && reasons.length > 1 && !q && <span className="chip border-accent/30 bg-accent-soft text-accent">Best match</span>}
-              {talking && <span className="chip border-line text-muted">In your chats</span>}
+            <span className="flex flex-wrap items-baseline gap-x-2.5">
+              <span className="font-display text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink">{m.name}</span>
+              <span className="text-[13.5px] text-muted">
+                {m.nationalityLabel} in {m.city}
+              </span>
             </span>
-            <span className="mt-0.5 block text-[13px] text-ink-2">{m.move}</span>
-            {reasons.length > 0 && <span className="mt-1.5 block text-[12.5px] text-accent">{reasons.join(" · ")}</span>}
-            <span className="mt-1 block text-[12.5px] text-muted">{m.response}</span>
+            {(best || talking) && (
+              <span className="mt-1 block text-[13px] font-medium text-accent">{talking ? "You are already talking" : "Our best match for you"}</span>
+            )}
+            <span className="mt-2 block text-[14.5px] leading-snug text-ink-2">{m.move}</span>
+            {reasons.length > 0 && <span className="mt-2 block text-[14.5px] leading-snug text-ink">{naturalReasons(reasons)}</span>}
+            <span className="mt-2 flex items-center justify-between gap-3 text-[13px] text-muted">
+              {m.response}
+              <ArrowRight size={16} className="shrink-0 transition group-hover:translate-x-1 group-hover:text-accent" />
+            </span>
           </span>
-          <ArrowRight size={15} className="mt-2 shrink-0 text-muted" />
         </Link>
-      </li>
+      </Reveal>
     );
   };
 
   return (
     <main>
-      <Header eyebrow="Mentors" title="Same passport, same city" subtitle="This year's students guide next year's. Mentors did your exact move and the same procedures, recently." />
-      <div className="space-y-5 px-5 pb-10 lg:max-w-4xl">
-        {plan !== "first-class" ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper-2 px-4 py-3 text-[13px]">
-            <span className="text-ink-2">
-              <b className="font-semibold text-ink">Included in First Class.</b> On your plan you can send one free intro message to a mentor.
-            </span>
-            <Link href="/plans" className="font-semibold text-accent">See plans</Link>
+      <header className="px-4 pb-8 pt-8 sm:px-5 lg:pt-12">
+        <div className="flex items-end justify-between gap-6">
+          <div>
+            <p className="eyebrow">Mentors</p>
+            <h1 className="display mt-2 text-[40px] sm:text-[52px] lg:text-[64px]">Same passport, same city</h1>
+            <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">This year&apos;s students guide next year&apos;s. Mentors did your exact move and the same procedures, recently.</p>
           </div>
-        ) : (
-          <div className="rounded-xl border border-line bg-paper-2 px-4 py-3 text-[13px] text-ink-2"><b className="font-semibold text-ink">First Class:</b> unlimited chat with your mentor.</div>
-        )}
+          <MentorsArt size={168} className="hidden shrink-0 lg:block" />
+        </div>
+      </header>
 
-        <label className="flex items-center gap-2 rounded-lg border border-line bg-card px-3.5 py-2.5 focus-within:border-accent">
-          <Search size={15} className="text-muted" />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, country, city or university" aria-label="Search mentors" className="flex-1 bg-transparent text-[14px] outline-none" />
+      <div className="space-y-8 px-4 pb-10 sm:px-5 lg:max-w-5xl">
+        <p className="text-[14.5px] leading-relaxed text-ink-2">
+          {plan !== "first-class" ? (
+            <>
+              <b className="font-semibold text-ink">Mentor chat is part of First Class.</b> On your plan you can send one free intro message to a mentor.{" "}
+              <Link href="/plans" className="font-semibold text-accent hover:underline">
+                See plans
+              </Link>
+            </>
+          ) : (
+            <>
+              <b className="font-semibold text-ink">You have First Class,</b> so you can chat with your mentor as much as you need.
+            </>
+          )}
+        </p>
+
+        <label className="field-soft flex items-center gap-2.5 px-4 py-3 focus-within:shadow-[0_0_0_2px_var(--accent)]">
+          <Search size={16} className="text-muted" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, country, city or university" aria-label="Search mentors" className="flex-1 bg-transparent text-[15px] outline-none" />
         </label>
 
         <section aria-label="Mentors in your destination">
-          {others.length > 0 && <h2 className="eyebrow mb-2 px-1">{mine[0] ? `In ${mine[0].mentor.city}` : "Your city"}</h2>}
-          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-            {mine.map((x, i) => renderRow(x, i, true))}
-            {mine.length === 0 && <li className="px-4 py-6 text-center text-[13px] text-ink-3">{others.length > 0 ? "No mentors in your destination match." : "No mentors match."}</li>}
-          </ul>
+          {others.length > 0 && <h2 className="font-display mb-4 text-[22px] font-semibold tracking-[-0.03em] text-ink">{mine[0] ? `In ${mine[0].mentor.city}` : "Your city"}</h2>}
+          <RevealGroup className="grid gap-4 md:grid-cols-2" stagger={0.07} y={16}>
+            {mine.map((x, i) => renderCard(x, i, true))}
+          </RevealGroup>
+          {mine.length === 0 && <p className="py-8 text-center text-[14px] text-muted">{others.length > 0 ? "No mentors in your destination match." : "No mentors match."}</p>}
         </section>
         {others.length > 0 && (
           <section aria-label="Other cities">
-            <h2 className="eyebrow mb-2 px-1">Other cities</h2>
-            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">{others.map((x, i) => renderRow(x, i, false))}</ul>
+            <h2 className="font-display mb-4 text-[22px] font-semibold tracking-[-0.03em] text-ink">Other cities</h2>
+            <RevealGroup className="grid gap-4 md:grid-cols-2" stagger={0.07} y={16}>
+              {others.map((x, i) => renderCard(x, i, false))}
+            </RevealGroup>
           </section>
         )}
-        <Note>Demo data: mentors are fictional examples of the community Nomad is building.</Note>
+        <Note>These mentors are fictional examples of the community Nomad is building.</Note>
       </div>
     </main>
   );

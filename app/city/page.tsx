@@ -2,32 +2,26 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Bus, Building2, GraduationCap, Search, ShieldAlert, Star, TreePine, UtensilsCrossed } from "lucide-react";
-import { cityCode, getDestination } from "@/lib/content";
+import { Search, ShieldAlert, Star, UtensilsCrossed } from "lucide-react";
+import { getDestination } from "@/lib/content";
 import { useApp } from "@/lib/store";
-import { Header, Section } from "@/components/ui";
+import { Reveal } from "@/components/motion";
+import { IllustrationTile } from "@/components/illustrations";
+import { Tabs } from "@/components/ui";
 import type { Place } from "@/lib/types";
 
 // Leaflet touches `window`: keep it client-only.
 const CityMap = dynamic(() => import("@/components/CityMap"), {
   ssr: false,
   loading: () => (
-    <div className="grid h-80 w-full animate-pulse place-items-center bg-sunk lg:h-[420px]" role="status">
-      <span className="eyebrow">Loading city map…</span>
+    <div className="grid h-[360px] w-full animate-pulse place-items-center rounded-[28px] bg-sunk lg:h-[520px]" role="status">
+      <span className="text-[14px] text-muted">Loading city map</span>
     </div>
   ),
 });
 
 type F = "All" | "Housing" | "Transport" | "Leisure" | "Food";
-type Icon = React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
 
-const ICON: Record<Place["type"], Icon> = {
-  University: GraduationCap,
-  Housing: Building2,
-  Transport: Bus,
-  Leisure: TreePine,
-  Food: UtensilsCrossed,
-};
 const DOT: Record<Place["type"], string> = {
   University: "bg-accent",
   Housing: "bg-stamp",
@@ -38,11 +32,15 @@ const DOT: Record<Place["type"], string> = {
 const TYPE_LABEL: Record<Place["type"], string> = {
   University: "Campus",
   Housing: "Neighbourhoods",
-  Transport: "Offices & transport",
+  Transport: "Offices and transport",
   Leisure: "Leisure",
   Food: "Food",
 };
+const ILL: Partial<Record<Place["type"], "university" | "keys" | "metro" | "plane">> = { University: "university", Housing: "keys", Transport: "metro", Leisure: "plane" };
 const ORDER: Place["type"][] = ["University", "Transport", "Housing", "Leisure", "Food"];
+const FILTERS: F[] = ["All", "Housing", "Transport", "Leisure", "Food"];
+
+const sentence = (s: string) => (/[.!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 
 export default function City() {
   const { profile, log } = useApp();
@@ -55,114 +53,109 @@ export default function City() {
   const groups = ORDER.map((t) => ({ type: t, items: places.filter((p) => p.type === t) })).filter((g) => g.items.length);
   const recommended = dest.places.filter((p) => p.rating).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   const [headline, ...rest] = dest.housingAlert;
+  const hood = profile.neighbourhood && profile.neighbourhood !== "—" ? profile.neighbourhood : null;
 
   return (
-    <main>
-      <Header
-        eyebrow={`${cityCode[dest.id] ?? dest.city} · ${dest.country}`}
-        title={`${dest.city} city guide`}
-        subtitle={`Where the offices, campuses and neighbourhoods are${profile.neighbourhood && profile.neighbourhood !== "—" ? `. You are looking at ${profile.neighbourhood}` : ""}. Approximate travel times by public transport.`}
-      />
+    <main className="pb-10">
+      <header className="px-4 pb-8 pt-8 sm:px-5 lg:pb-12 lg:pt-12">
+        <div className="relative z-10">
+          <p className="eyebrow">{dest.country}</p>
+          <h1 className="display mt-2 text-[40px] sm:text-[52px] lg:text-[64px]">{dest.city}, as a local sees it</h1>
+          <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">
+            Where the offices, campuses and neighbourhoods are{hood ? `, with ${hood} in focus` : ""}. Travel times are approximate, by public transport.
+          </p>
+        </div>
+      </header>
 
-      <div className="space-y-6 px-4 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0">
-        <div className="space-y-4 lg:sticky lg:top-6">
-          <label className="flex items-center gap-2 rounded-[10px] border border-line-2 bg-card px-3.5 py-2.5 focus-within:border-accent">
-            <Search size={15} className="text-muted" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search places" aria-label="Search places" className="flex-1 bg-transparent text-[14px] outline-none" />
+      <div className="space-y-12 px-4 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-14 lg:space-y-0">
+        <div className="space-y-5 lg:sticky lg:top-6">
+          <label className="field-soft flex items-center gap-2.5 px-4 py-3 focus-within:shadow-[0_0_0_2px_var(--accent)]">
+            <Search size={16} className="text-muted" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search places" aria-label="Search places" className="flex-1 bg-transparent text-[15px] outline-none" />
           </label>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter places">
-            {(["All", "Housing", "Transport", "Leisure", "Food"] as F[]).map((o) => (
-              <button
-                key={o}
-                type="button"
-                aria-pressed={f === o}
-                onClick={() => setF(o)}
-                className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${f === o ? "border-ink bg-ink text-paper" : "border-line text-ink-2 hover:border-line-2 hover:bg-hover"}`}
-              >
-                {o}
-              </button>
-            ))}
-          </div>
+          <Tabs<F> options={FILTERS} value={f} onChange={setF} />
 
-          <div className="card overflow-hidden">
-            <CityMap center={dest.center} places={places} label={`${dest.city} map`} className="h-80 w-full lg:h-[420px]" />
-            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line bg-bg-2 px-4 py-2.5" aria-label="Map legend">
-              {ORDER.filter((t) => dest.places.some((p) => p.type === t)).map((t) => (
-                <li key={t} className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-                  <span className={`h-2 w-2 rounded-full ${DOT[t]}`} />
-                  {TYPE_LABEL[t]}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <CityMap center={dest.center} places={places} label={`${dest.city} map`} className="h-[360px] w-full lg:h-[520px]" />
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 px-1" aria-label="Map legend">
+            {ORDER.filter((t) => dest.places.some((p) => p.type === t)).map((t) => (
+              <li key={t} className="flex items-center gap-2 text-[13px] text-muted">
+                <span className={`h-2.5 w-2.5 rounded-full ${DOT[t]}`} />
+                {TYPE_LABEL[t]}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="space-y-8">
-          {(f === "All" || f === "Housing") && (
-            <section className="rounded-2xl border border-stamp/30 bg-stamp-soft p-4 sm:p-5" aria-label="Housing scam alert">
-              <div className="flex items-center gap-2 text-stamp">
-                <ShieldAlert size={15} />
-                <p className="eyebrow !text-stamp">Housing scam alert</p>
-              </div>
-              <p className="mt-2.5 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">{headline}</p>
-              <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-ink-2">
-                {rest.map((a) => (
-                  <li key={a} className="flex gap-2.5">
-                    <span className="mt-[9px] h-px w-3 shrink-0 bg-stamp/60" aria-hidden />
-                    {a}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                className="btn-ghost mt-4 !px-3 !py-2 !text-[13px]"
-                onClick={() => {
-                  setReported(true);
-                  log("scam_report_click", { city: dest.id });
-                }}
-              >
-                {reported ? "Noted. This is a demo, nothing was sent." : "Report a suspicious offer"}
-              </button>
-            </section>
+        <div className="space-y-12">
+          {(f === "All" || f === "Housing") && headline && (
+            <Reveal>
+              <section aria-label="Housing scam alert" className="flex gap-4">
+                <ShieldAlert size={22} strokeWidth={1.7} className="mt-1 shrink-0 text-stamp" aria-hidden />
+                <div>
+                  <h2 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink">{headline}</h2>
+                  {rest.length > 0 && <p className="mt-2 text-[15px] leading-[1.7] text-ink-2">{rest.map(sentence).join(" ")}</p>}
+                  <button
+                    type="button"
+                    className="mt-3 text-[14.5px] font-semibold text-accent underline-offset-4 hover:underline"
+                    onClick={() => {
+                      setReported(true);
+                      log("scam_report_click", { city: dest.id });
+                    }}
+                  >
+                    {reported ? "Noted. This is a demo, so nothing was sent." : "Report a suspicious offer"}
+                  </button>
+                </div>
+              </section>
+            </Reveal>
           )}
 
-          {groups.map((g) => {
-            const I = ICON[g.type];
-            return (
-              <Section key={g.type} title={TYPE_LABEL[g.type]} aside={<span className="tnum font-mono text-[11px] text-muted">{g.items.length}</span>}>
-                <ul className="card divide-y divide-line overflow-hidden">
+          {groups.map((g) => (
+            <Reveal key={g.type}>
+              <section>
+                <div className="flex items-center gap-4">
+                  {ILL[g.type] ? (
+                    <IllustrationTile name={ILL[g.type]} size={60} />
+                  ) : (
+                    <span className="grid h-[60px] w-[60px] shrink-0 place-items-center rounded-[28%] bg-gradient-to-br from-accent-soft to-sunk text-accent">
+                      <UtensilsCrossed size={24} strokeWidth={1.6} />
+                    </span>
+                  )}
+                  <div>
+                    <h2 className="font-display text-[24px] font-semibold leading-none tracking-[-0.035em] text-ink">{TYPE_LABEL[g.type]}</h2>
+                    <p className="mt-1.5 text-[13.5px] text-muted">{g.items.length === 1 ? "1 place" : `${g.items.length} places`}</p>
+                  </div>
+                </div>
+                <ul className="mt-3">
                   {g.items.map((p) => (
-                    <li key={p.id} className="flex items-start gap-3 px-4 py-3.5">
-                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sunk text-ink-2">
-                        <I size={15} strokeWidth={1.8} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-semibold leading-snug text-ink">{p.name}</span>
-                        <span className="mt-0.5 block text-[12.5px] leading-relaxed text-muted">{p.note}</span>
-                        {p.transit && <span className="mt-1.5 block font-mono text-[11px] leading-snug text-accent">{p.transit}</span>}
+                    <li key={p.id} className="border-b border-line py-4 last:border-0">
+                      <p className="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-ink">{p.name}</p>
+                      <p className="mt-1 text-[14.5px] leading-relaxed text-ink-2">{p.note}</p>
+                      {p.transit && <p className="mt-1 text-[13.5px] leading-snug text-muted">{p.transit}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </Reveal>
+          ))}
+          {groups.length === 0 && <p className="py-6 text-[15px] text-muted">No places match your search.</p>}
+
+          {recommended.length > 0 && (
+            <Reveal>
+              <section>
+                <h2 className="font-display text-[24px] font-semibold leading-none tracking-[-0.035em] text-ink">Recommended by students</h2>
+                <ul className="mt-3">
+                  {recommended.map((p) => (
+                    <li key={p.id} className="flex items-center gap-3 border-b border-line py-3.5 last:border-0">
+                      <span className="min-w-0 flex-1 truncate text-[15.5px] font-medium text-ink">{p.name}</span>
+                      <span className="tnum flex items-center gap-1.5 text-[14px] font-semibold text-ink">
+                        <Star size={14} className="text-[#6a5cff]" fill="currentColor" /> {p.rating?.toFixed(1)}
                       </span>
                     </li>
                   ))}
                 </ul>
-              </Section>
-            );
-          })}
-          {groups.length === 0 && <p className="card p-5 text-[14px] text-muted">No places match your search.</p>}
-
-          {recommended.length > 0 && (
-            <Section title="Recommended by students">
-              <ul className="card divide-y divide-line overflow-hidden">
-                {recommended.map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{p.name}</span>
-                    <span className="tnum flex items-center gap-1 font-mono text-[12px] text-ink-2">
-                      <Star size={11} className="text-accent" fill="currentColor" /> {p.rating?.toFixed(1)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 px-1 text-[12px] text-muted">Sample community ratings for the demo.</p>
-            </Section>
+                <p className="mt-2 text-[13px] text-muted">These are sample community ratings for the demo.</p>
+              </section>
+            </Reveal>
           )}
         </div>
       </div>

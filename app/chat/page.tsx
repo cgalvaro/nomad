@@ -8,7 +8,10 @@ import { threadsFor, deliverDue, type ChatFilter } from "@/lib/chats";
 import { getMentor } from "@/lib/mentors";
 import { B2B_KEYS, fmtTime, useStore, type MentorThread, type MsgRec } from "@/lib/b2b";
 import { useApp } from "@/lib/store";
-import { Header, Tabs } from "@/components/ui";
+import { Tabs } from "@/components/ui";
+import { LogoMark } from "@/components/brand/Logo";
+import { Mentors } from "@/components/illustrations";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Mono from "@/components/b2b/Mono";
 
 interface Row {
@@ -24,6 +27,7 @@ interface Row {
 
 export default function Chats() {
   const { profile } = useApp();
+  const reduce = useReducedMotion();
   const [filter, setFilter] = useState<ChatFilter>("All");
   const [q, setQ] = useState("");
   const [mt, updateMt] = useStore<Record<string, MentorThread>>(B2B_KEYS.mentorThreads, {});
@@ -59,7 +63,7 @@ export default function Chats() {
       const m = getMentor(t.mentorId);
       if (!m) return [];
       const last = t.messages[t.messages.length - 1];
-      return [{ id: t.id, name: m.name, role: `Mentor · ${m.nationalityLabel}, ${m.city}`, group: "Mentors", time: fmtTime(last?.ts ?? t.updated), unread: t.unread, last: last ? (last.from === "me" ? `You: ${last.text}` : last.text) : "", sortKey: new Date(last?.ts ?? t.updated).getTime() }];
+      return [{ id: t.id, name: m.name, role: `Mentor, ${m.nationalityLabel} in ${m.city}`, group: "Mentors", time: fmtTime(last?.ts ?? t.updated), unread: t.unread, last: last ? (last.from === "me" ? `You: ${last.text}` : last.text) : "", sortKey: new Date(last?.ts ?? t.updated).getTime() }];
     });
     // Threads you wrote in float above the untouched seeded ones.
     const touched = base.filter((r) => r.sortKey > 0);
@@ -72,50 +76,61 @@ export default function Chats() {
 
   return (
     <main>
-      <Header eyebrow="Messages" title="People who help you" subtitle="Mentors who made your exact move, your university and partner advisors." />
-      <div className="space-y-5 px-5 pb-10 lg:max-w-3xl">
-        <Link href="/chat/assistant" className="group card flex items-center justify-between gap-4 p-4">
-          <span className="min-w-0">
-            <span className="eyebrow block">Nomad assistant · always on</span>
-            <span className="mt-1.5 block text-[15px] font-semibold tracking-tight">Ask with official sources and last-verified dates</span>
-            <span className="mt-0.5 block truncate text-[13px] text-ink-3">“What do I need to register my address?”</span>
+      <header className="px-4 pb-6 pt-8 sm:px-5 lg:pt-12">
+        <p className="eyebrow">Messages</p>
+        <h1 className="display mt-2 text-[40px] sm:text-[52px] lg:text-[60px]">People who help you</h1>
+        <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">Mentors who made your exact move, your university and partner advisors.</p>
+      </header>
+      <div className="space-y-6 px-4 pb-10 sm:px-5 lg:max-w-3xl">
+        <Link href="/chat/assistant" className="spotlight navy group flex items-center gap-4 p-5 transition hover:-translate-y-0.5 sm:p-6">
+          <LogoMark size={44} variant="white" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-semibold tracking-[-0.02em] text-white">Nomad assistant</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-white/80">Answers with official sources and the date each was last verified.</span>
+            <span className="mt-1.5 block truncate text-[13.5px] text-white/70">Try: &ldquo;What do I need to register my address?&rdquo;</span>
           </span>
-          <ArrowRight size={16} className="shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-ink" />
+          <ArrowRight size={18} className="shrink-0 text-white/80 transition group-hover:translate-x-1" />
         </Link>
 
-        <label className="flex items-center gap-2 rounded-lg border border-line bg-card px-3.5 py-2.5 focus-within:border-accent">
-          <Search size={15} className="text-ink-3" />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats" aria-label="Search chats" className="flex-1 bg-transparent text-[14px] outline-none" />
+        <label className="field-soft flex items-center gap-2.5 px-4 py-3 focus-within:shadow-[0_0_0_2px_var(--accent)]">
+          <Search size={16} className="text-muted" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats" aria-label="Search chats" className="flex-1 bg-transparent text-[15px] outline-none" />
         </label>
         <Tabs<ChatFilter> options={["All", "Mentors", "Uni", "City", "Work"]} value={filter} onChange={setFilter} />
 
         {Object.keys(mt).length === 0 && (filter === "All" || filter === "Mentors") && (
-          <Link href="/mentors" className="flex items-center justify-between rounded-lg border border-dashed border-line-2 px-4 py-3 text-[13px] text-ink-2 transition hover:border-accent">
-            <span>No mentor yet. Find someone with your passport who already did this in your city.</span>
-            <span className="shrink-0 font-semibold text-accent">Find a mentor</span>
+          <Link href="/mentors" className="flex items-center gap-4 rounded-[24px] bg-gradient-to-br from-accent-soft to-sunk p-4 transition hover:-translate-y-0.5">
+            <Mentors size={64} className="shrink-0" />
+            <span className="min-w-0 flex-1 text-[14.5px] leading-snug text-ink-2">
+              <b className="block text-[15.5px] font-semibold text-ink">No mentor yet</b>
+              Find someone with your passport who already did this in your city.
+            </span>
+            <ArrowRight size={17} className="shrink-0 text-muted" />
           </Link>
         )}
 
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-          {shown.length === 0 && <li className="px-4 py-6 text-center text-[13px] text-ink-3">No chats match.</li>}
-          {shown.map((t) => (
-            <li key={t.id}>
-              <Link href={`/chat/${t.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-paper-2">
-                <Mono name={t.name} size={38} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[14.5px] font-semibold tracking-tight">{t.name}</span>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-3">{t.time}</span>
+        <ul>
+          {shown.length === 0 && <li className="py-10 text-center text-[14px] text-muted">No chats match.</li>}
+          <AnimatePresence initial={false}>
+            {shown.map((t, i) => (
+              <motion.li key={t.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03 }}>
+                <Link href={`/chat/${t.id}`} className="-mx-3 flex items-center gap-3.5 rounded-2xl px-3 py-3 transition hover:bg-hover">
+                  <Mono name={t.name} size={48} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className={`truncate text-[16px] tracking-[-0.01em] text-ink ${t.unread > 0 ? "font-semibold" : "font-medium"}`}>{t.name}</span>
+                      <span className="tnum shrink-0 text-[12.5px] text-muted">{t.time}</span>
+                    </span>
+                    <span className="block truncate text-[12.5px] text-faint">{t.role}</span>
+                    <span className={`mt-0.5 block truncate text-[14px] ${t.unread > 0 ? "font-medium text-ink" : "text-ink-2"}`}>{t.last}</span>
                   </span>
-                  <span className="block truncate font-mono text-[11px] uppercase tracking-wider text-ink-3">{t.role}</span>
-                  <span className="mt-0.5 block truncate text-[13px] text-ink-2">{t.last}</span>
-                </span>
-                {t.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1 font-mono text-[11px] text-white">{t.unread}</span>}
-              </Link>
-            </li>
-          ))}
+                  {t.unread > 0 && <span className="tnum grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] px-1.5 text-[11.5px] font-semibold text-white">{t.unread}</span>}
+                </Link>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
-        <p className="text-[12px] text-ink-3">Demo: mentors and replies are simulated; nothing is delivered to real people.</p>
+        <p className="text-[13px] text-muted">This is a demo. Mentors and replies are simulated, and nothing is delivered to real people.</p>
       </div>
     </main>
   );

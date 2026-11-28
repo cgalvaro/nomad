@@ -1,42 +1,99 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CircleAlert, FolderCheck, MessageCircle } from "lucide-react";
-import { cityCode, estimateDue, formatDate, getDestination, isBlocked, originCode, progressOf, purposeLabel } from "@/lib/content";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { cityCode, estimateDue, getDestination, isBlocked, originCode, progressOf } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
-import { STAGE_META } from "@/lib/autopilot";
+import { STAGE_META, type AutopilotRun, type RunEntry } from "@/lib/autopilot";
 import { rankMentors } from "@/lib/mentors";
-import { Header, Meter, Pill, Section } from "@/components/ui";
+import { IllustrationTile, MadridSkyline, illustrationForTask } from "@/components/illustrations";
+import { StatusText, type StatusTone } from "@/components/ui";
+import { CountUp, FloatingCard, Reveal, RevealGroup } from "@/components/motion";
+import { dayMonth, dayNum, daysUntil, longDate, monthShort, relativeDays } from "@/components/autopilot/helpers";
+import type { Phase } from "@/lib/types";
 
 const PLAN_LABEL = { compass: "Compass", autopilot: "Autopilot", "first-class": "First Class" } as const;
-const PLAN_LINE = {
-  compass: "Every procedure in order, with source and date.",
-  autopilot: "The AI prepares your procedures; you approve and sign.",
-  "first-class": "A mentor and an expert handle it with you.",
-} as const;
+const JOURNEY: { id: Phase; label: string }[] = [
+  { id: "before", label: "Before you leave" },
+  { id: "arrival", label: "First days" },
+  { id: "settle", label: "Settling in" },
+];
 
-function daysBetween(iso: string) {
-  const a = new Date(iso + "T12:00:00").getTime();
-  const b = new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime();
-  return Math.round((a - b) / 86400000);
+const ROUTE = "M20 118 C 150 118, 190 18, 300 18 S 450 118, 580 100";
+
+function RouteArt({ from, to }: { from: string; to: string }) {
+  const reduce = useReducedMotion();
+  return (
+    <div className="relative mt-8 max-w-[640px]">
+      <svg viewBox="0 0 600 140" className="w-full overflow-visible" aria-hidden>
+        <path d={ROUTE} stroke="rgba(255,255,255,.55)" strokeWidth="2.5" strokeDasharray="2 9" strokeLinecap="round" fill="none" />
+        <circle cx="20" cy="118" r="6" fill="#fff" />
+        <circle cx="580" cy="100" r="9" fill="#3dd68c" />
+        <circle cx="580" cy="100" r="15" fill="#3dd68c" opacity=".25" />
+        <g transform={reduce ? "translate(300 18)" : undefined}>
+          <g transform="scale(.62)">
+            <path d="M-26 0c0-6 4-8 12-8h32c10 0 18 5 18 8s-8 8-18 8h-32c-8 0-12-2-12-8z" fill="#fff" />
+            <path d="M-6 -1l-13-24h9l19 24z" fill="#e4e5ff" />
+            <path d="M-6 3l-13 24h9l19-24z" fill="#c3c6f7" />
+            <path d="M-26 0l-6-13h7l8 10z" fill="#e4e5ff" />
+          </g>
+          {!reduce && <animateMotion dur="11s" repeatCount="indefinite" path={ROUTE} rotate="auto" />}
+        </g>
+      </svg>
+      <span className="absolute -bottom-1 left-0 text-[15px] font-semibold tracking-wide text-white">{from}</span>
+      <span className="absolute -bottom-1 right-0 text-[15px] font-semibold tracking-wide text-white">{to}</span>
+    </div>
+  );
 }
+
+function focusLine(r: AutopilotRun): string {
+  switch (r.stage) {
+    case "needs_input":
+      return r.expert?.decision === "changes" ? "The expert asked for a change. Fix it and send it back." : "A few details are missing. Add them and it is ready to sign.";
+    case "ready_for_review":
+      return "Everything is prepared. Read it through, then sign.";
+    default:
+      return STAGE_META[r.stage].label;
+  }
+}
+
+function when(ts: string) {
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const days = daysUntil(ts.slice(0, 10));
+  if (days === 0) return `today at ${time}`;
+  if (days === -1) return `yesterday at ${time}`;
+  return `${dayMonth(ts.slice(0, 10))} at ${time}`;
+}
+
+const GROUP_TONE: Record<string, StatusTone> = { you: "warn", nomad: "accent", authority: "accent", done: "ok" };
 
 export default function Home() {
   const { profile, checklist, statuses, runs, plan, docs } = useApp();
+  const reduce = useReducedMotion();
   if (!profile) return null;
 
   const dest = getDestination(profile.destinationId);
   const firstName = profile.name.split(" ")[0];
   const main = checklist.filter((t) => t.phase !== "return");
   const prog = progressOf(checklist, statuses);
-  const later = checklist.filter((t) => t.phase === "return").length;
-  const activeRuns = Object.values(runs).filter((r) => r.stage !== "done").length;
-  const delta = daysBetween(profile.arrivalDate);
-  const arrivalNote = delta > 0 ? `${delta} days to arrival` : delta === 0 ? "Arriving today" : `${-delta} days since arrival`;
+  const delta = daysUntil(profile.arrivalDate);
+  const runList = Object.values(runs);
+  const activeRuns = runList.filter((r) => r.stage !== "done");
 
-  const needsYou = Object.values(runs).filter((r) => STAGE_META[r.stage].group === "you");
+  const needsYou = runList.filter((r) => STAGE_META[r.stage].group === "you");
   const next = main.find((t) => statusOf(statuses, t.id) !== "completed" && !isBlocked(t, statuses));
+  const focusRun = needsYou[0];
+  const focusTask = focusRun ? checklist.find((t) => t.id === focusRun.taskId) : next;
   const nextRun = next ? runs[next.id] : undefined;
+  const others = needsYou.slice(1);
+
+  const feed = runList
+    .flatMap((r) => r.timeline.map((e) => ({ e, r })))
+    .sort((a, b) => b.e.ts.localeCompare(a.e.ts))
+    .slice(0, 5) as { e: RunEntry; r: AutopilotRun }[];
+  const working = runList.some((r) => STAGE_META[r.stage].group === "nomad");
 
   const upcoming = checklist
     .filter((t) => t.deadline && statusOf(statuses, t.id) !== "completed")
@@ -45,184 +102,324 @@ export default function Home() {
     .slice(0, 3);
 
   const top = rankMentors(profile, checklist, statuses)[0];
+  const phaseStats = JOURNEY.map((p) => {
+    const list = checklist.filter((t) => t.phase === p.id);
+    const done = list.filter((t) => statusOf(statuses, t.id) === "completed").length;
+    return { ...p, total: list.length, done };
+  }).filter((p) => p.total > 0);
+  const curPhase = Math.max(0, phaseStats.findIndex((p) => p.done < p.total));
+  const FocusArt = illustrationForTask(focusTask);
 
   return (
-    <main className="pb-28 lg:pb-10">
-      <Header
-        eyebrow={new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
-        title={`Hi, ${firstName}.`}
-        subtitle={`${dest.city} is ${delta > 0 ? "getting closer" : "home base now"}. Here is what needs you, and what Nomad can take off your plate.`}
-      />
+    <main className="pb-28 lg:pb-14">
+      {/* hero: the route home */}
+      <div className="px-4 pt-4 sm:px-5 lg:pt-8">
+        <section className="relative mx-auto max-w-6xl overflow-hidden rounded-[36px] bg-[linear-gradient(165deg,#b9b0ff_0%,#7f72ff_30%,#3a37e0_62%,#13155e_100%)] px-6 pb-8 pt-8 text-white sm:px-10 sm:pb-12 sm:pt-12">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-white/25 blur-3xl" aria-hidden />
+          <div className="pointer-events-none absolute -bottom-6 right-4 hidden opacity-95 md:block" aria-hidden>
+            <MadridSkyline size={300} />
+          </div>
+          <p className="relative text-[15px] font-medium text-white/80">Hi, {firstName}.</p>
+          <h1 className="display relative mt-3 max-w-[16ch] text-[40px] !text-white sm:max-w-[18ch] sm:text-[56px] lg:text-[68px]">
+            {delta > 0 ? `You land in ${dest.city} on ${longDate(profile.arrivalDate)}.` : delta === 0 ? `You land in ${dest.city} today.` : `You landed in ${dest.city} on ${longDate(profile.arrivalDate)}.`}
+          </h1>
+          <p className="relative mt-4 max-w-[46ch] text-[16px] leading-relaxed text-white/85">
+            {delta > 0 ? (
+              <>
+                That is <CountUp to={delta} className="font-semibold text-white" /> {delta === 1 ? "day" : "days"} away. Here is what needs you, and what Nomad can take off your plate.
+              </>
+            ) : delta === 0 ? (
+              "Welcome. Here is what needs you first, and what Nomad can take off your plate."
+            ) : (
+              <>
+                Day <CountUp to={-delta + 1} className="font-semibold text-white" /> in {dest.city}. Here is what needs you, and what Nomad can take off your plate.
+              </>
+            )}
+          </p>
+          <RouteArt from={originCode(profile.nationalityLabel)} to={cityCode[dest.id] ?? dest.city.slice(0, 3).toUpperCase()} />
+        </section>
+      </div>
 
-      <div className="space-y-6 px-4 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8 lg:space-y-0">
-        {/* ---------------- main column ---------------- */}
-        <div className="space-y-6">
-          {/* move summary */}
-          <section className="card p-5" aria-label="Your move">
-            <div className="flex items-center gap-3">
-              <span className="tnum font-mono text-[26px] font-medium tracking-tight text-ink">{originCode(profile.nationalityLabel)}</span>
-              <span className="h-px flex-1 bg-line-2" aria-hidden />
-              <ArrowRight size={14} className="text-faint" aria-hidden />
-              <span className="tnum font-mono text-[26px] font-medium tracking-tight text-ink">{cityCode[dest.id] ?? dest.city.slice(0, 3).toUpperCase()}</span>
-            </div>
-            <p className="mt-3 text-[14px] text-ink-2">
-              {profile.institution} · {purposeLabel[profile.purpose]}
-            </p>
-            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4">
-              <div>
-                <dt className="eyebrow">Arrival</dt>
-                <dd className="tnum mt-1 whitespace-nowrap font-mono text-[14px] text-ink">{formatDate(profile.arrivalDate)}</dd>
-              </div>
-              <div>
-                <dt className="eyebrow">{delta > 0 ? "Countdown" : "Since arrival"}</dt>
-                <dd className="tnum mt-1 whitespace-nowrap font-mono text-[14px] text-ink">{arrivalNote}</dd>
-              </div>
-            </dl>
-            <div className="mt-4 flex items-center gap-3">
-              <Meter value={prog.pct} label={`${prog.pct}% of procedures done`} />
-              <span className="tnum shrink-0 whitespace-nowrap font-mono text-[12px] text-muted">
-                {prog.done} of {prog.total} done
+      {/* journey along the phases */}
+      <div className="mx-auto mt-12 max-w-6xl px-5">
+        <Reveal>
+          <Link href="/tasks" className="group block">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink">Your journey</h2>
+              <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-accent">
+                See the route <ArrowRight size={14} className="transition group-hover:translate-x-1" />
               </span>
             </div>
-            {later > 0 && <p className="mt-2 text-[12px] text-faint">+{later} more for when you leave {dest.city}</p>}
+            <p className="mt-1 text-[14.5px] text-muted">
+              <CountUp to={prog.done} /> of {prog.total} procedures done, <CountUp to={prog.pct} suffix="%" /> of the way.
+            </p>
+            <div className="relative mt-8">
+              <div className="absolute left-[18px] right-[18px] top-[17px] h-[4px] rounded-full bg-sunk" aria-hidden>
+                <motion.span
+                  className="block h-full origin-left rounded-full bg-gradient-to-r from-[#2330e8] to-[#6a5cff]"
+                  initial={reduce ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: Math.max(0.02, prog.pct / 100) }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1.3, ease: [0.2, 0.7, 0.2, 1], delay: 0.2 }}
+                />
+              </div>
+              <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${phaseStats.length}, minmax(0,1fr))` }}>
+                {phaseStats.map((p, i) => {
+                  const done = p.done === p.total;
+                  const here = i === curPhase && !done;
+                  return (
+                    <li key={p.id} className={`flex flex-col ${i === 0 ? "items-start" : i === phaseStats.length - 1 ? "items-end text-right" : "items-center text-center"}`}>
+                      <span
+                        className={`relative grid h-9 w-9 place-items-center rounded-full text-[13px] font-semibold ring-[6px] ring-[var(--bg)] ${done ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : here ? "bg-card text-accent shadow-[0_0_0_3px_#6a5cff]" : "bg-sunk text-muted"}`}
+                      >
+                        {done ? <Check size={15} strokeWidth={3} /> : i + 1}
+                        {here && !reduce && <motion.i className="absolute inset-0 rounded-full shadow-[0_0_0_3px_#6a5cff]" animate={{ scale: [1, 1.6], opacity: [0.5, 0] }} transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }} />}
+                      </span>
+                      <span className="mt-3 text-[15px] font-semibold text-ink">{p.label}</span>
+                      <span className="text-[13.5px] text-muted">
+                        {p.done} of {p.total} done
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </Link>
+        </Reveal>
+      </div>
+
+      <div className="mx-auto mt-16 max-w-6xl px-5 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-16">
+        {/* ---------------- main column ---------------- */}
+        <div className="space-y-16">
+          {/* the one thing that needs you */}
+          <section aria-label="Right now">
+            <Reveal>
+              <h2 className="font-display mb-5 text-[26px] font-semibold tracking-[-0.035em] text-ink">{focusRun ? "Waiting for you" : "Your next step"}</h2>
+            </Reveal>
+            {focusTask ? (
+              <Reveal>
+                <div className="relative overflow-hidden rounded-[32px] bg-card p-6 shadow-[var(--shadow-lift)] sm:p-9">
+                  <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-accent-soft blur-3xl" aria-hidden />
+                  <div className="relative grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-10">
+                    <div className="min-w-0">
+                      {focusRun ? (
+                        <StatusText tone="warn">{STAGE_META[focusRun.stage].label}</StatusText>
+                      ) : nextRun ? (
+                        <StatusText tone={GROUP_TONE[STAGE_META[nextRun.stage].group]}>{STAGE_META[nextRun.stage].label}</StatusText>
+                      ) : (
+                        <StatusText tone="idle">{focusTask.critical ? "Time-sensitive" : "Ready to start"}</StatusText>
+                      )}
+                      <h3 className="display mt-3 text-[30px] sm:text-[40px]">{focusTask.title}</h3>
+                      {focusTask.localName && <p className="mt-1 text-[14px] text-muted">{focusTask.localName}</p>}
+                      <p className="mt-3 max-w-[48ch] text-[16px] leading-relaxed text-ink-2">{focusRun ? focusLine(focusRun) : <span className="line-clamp-3">{focusTask.description}</span>}</p>
+                      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                        {focusRun ? (
+                          <Link href={`/autopilot/${focusRun.taskId}`} className="btn-primary py-3.5">
+                            {focusRun.stage === "ready_for_review" ? "Review and sign" : "Finish the details"} <ArrowRight size={16} />
+                          </Link>
+                        ) : (
+                          focusTask.doneForYouAvailable && (
+                            <Link href={`/autopilot/${focusTask.id}`} className="btn-primary py-3.5">
+                              {nextRun ? "Continue with Nomad" : "Let Nomad handle it"} <ArrowRight size={16} />
+                            </Link>
+                          )
+                        )}
+                        <Link href={`/tasks/${focusTask.id}`} className="btn-ghost py-3.5">
+                          See the steps
+                        </Link>
+                      </div>
+                      {focusTask.verificationStatus === "verified" && focusTask.lastVerified && (
+                        <p className="mt-5 text-[13px] text-muted">
+                          From {focusTask.officialSourceName}, checked on {dayMonth(focusTask.lastVerified)} {new Date(focusTask.lastVerified).getFullYear()}.
+                        </p>
+                      )}
+                    </div>
+                    <FloatingCard className="mx-auto sm:mx-0" amplitude={8}>
+                      <FocusArt size={200} className="h-[170px] w-[170px] sm:h-[230px] sm:w-[230px]" />
+                    </FloatingCard>
+                  </div>
+                </div>
+              </Reveal>
+            ) : (
+              <p className="text-[16px] text-ink-2">Nothing pending. Every procedure unlocked so far is done.</p>
+            )}
+
+            {others.length > 0 && (
+              <RevealGroup className="mt-6 space-y-2" stagger={0.07} y={12}>
+                {others.map((r) => (
+                  <Reveal key={r.taskId}>
+                    <Link href={`/autopilot/${r.taskId}`} className="group -mx-3 flex items-center gap-4 rounded-[22px] px-3 py-2.5 transition hover:bg-card hover:shadow-[var(--shadow)]">
+                      <IllustrationTile task={r.taskId} size={56} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[16px] font-semibold text-ink">{r.taskTitle}</span>
+                        <span className="block text-[13.5px] text-muted">{STAGE_META[r.stage].label}</span>
+                      </span>
+                      <ArrowRight size={17} className="text-faint transition group-hover:translate-x-1 group-hover:text-ink" />
+                    </Link>
+                  </Reveal>
+                ))}
+              </RevealGroup>
+            )}
           </section>
 
-          {/* needs you */}
-          {needsYou.length > 0 && (
-            <Section title="Needs you" aside={<Link href="/autopilot" className="text-[12.5px] font-semibold text-accent">Autopilot queue</Link>}>
-              <ul className="card divide-y divide-line overflow-hidden">
-                {needsYou.map((r) => (
-                  <li key={r.taskId}>
-                    <Link href={`/autopilot/${r.taskId}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-hover">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14.5px] font-semibold text-ink">{r.taskTitle}</span>
-                        <span className="tnum block font-mono text-[11px] text-muted">{r.formCode}</span>
+          {/* Autopilot as a living feed */}
+          <section aria-label="Autopilot activity">
+            <Reveal>
+              <div className="mb-6 flex items-baseline justify-between gap-4">
+                <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink">Nomad at work</h2>
+                <Link href="/autopilot" className="text-[14px] font-semibold text-accent">
+                  Open Autopilot
+                </Link>
+              </div>
+            </Reveal>
+            {feed.length > 0 ? (
+              <>
+                <StatusText tone={working ? "accent" : "ok"} className="mb-5">
+                  {working ? `Working on ${activeRuns.length === 1 ? "one procedure" : `${activeRuns.length} procedures`} now` : "All caught up"}
+                </StatusText>
+                <ol className="relative">
+                  <span className="absolute bottom-3 left-[11px] top-3 w-[2px] rounded-full bg-sunk" aria-hidden />
+                  {feed.map(({ e, r }, i) => (
+                    <motion.li
+                      key={r.taskId + e.ts + i}
+                      initial={reduce ? false : { opacity: 0, x: -10 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+                      transition={{ delay: i * 0.12, duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }}
+                      className="relative flex items-start gap-4 pb-6 last:pb-0"
+                    >
+                      <span className={`relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ring-4 ring-[var(--bg)] ${e.actor === "agent" ? "bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white" : "bg-ink text-paper"}`}>
+                        <Check size={12} strokeWidth={3.2} />
                       </span>
-                      <span className="chip border-stamp/30 bg-stamp-soft text-stamp">{STAGE_META[r.stage].label}</span>
-                      <ArrowRight size={15} className="shrink-0 text-faint" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {/* next step */}
-          <Section title="Next step">
-            {next ? (
-              <div className="card p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  {next.critical && <span className="chip border-stamp/30 text-stamp">Critical</span>}
-                  {nextRun && <span className="chip border-accent/25 bg-accent-soft text-accent">{STAGE_META[nextRun.stage].label}</span>}
-                </div>
-                <h2 className="display mt-2 text-[18px] leading-snug sm:text-[20px]">{next.title}</h2>
-                {next.localName && <p className="tnum mt-1 font-mono text-[12px] text-muted">{next.localName}</p>}
-                <p className="mt-2 line-clamp-2 max-w-[60ch] text-[14px] leading-relaxed text-ink-2">{next.description}</p>
-                <p className="mt-3 flex items-start gap-2 text-[12.5px] text-muted">
-                  {next.verificationStatus === "verified" ? <BadgeCheck size={15} className="mt-px shrink-0 text-ok" /> : <CircleAlert size={15} className="mt-px shrink-0 text-stamp" />}
-                  <span className="min-w-0">
-                    {next.officialSourceName}
-                    {next.verificationStatus === "verified" && next.lastVerified ? (
-                      <>
-                        {" · verified "}
-                        <span className="tnum font-mono">{formatDate(next.lastVerified)}</span>
-                      </>
-                    ) : (
-                      " · source to confirm"
-                    )}
-                  </span>
-                </p>
-                <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-                  {next.doneForYouAvailable && (
-                    <Link href={`/autopilot/${next.id}`} className="btn-primary">
-                      {nextRun ? "Continue with Nomad" : "Let Nomad handle it"} <ArrowRight size={15} />
-                    </Link>
-                  )}
-                  <Link href={`/tasks/${next.id}`} className="btn-ghost">
-                    See the steps
+                      <Link href={`/autopilot/${r.taskId}`} className="min-w-0 flex-1">
+                        <span className="block text-[15.5px] leading-snug text-ink">{e.text}</span>
+                        <span className="mt-0.5 block text-[13px] text-muted">
+                          {r.taskTitle}, {when(e.ts)}
+                        </span>
+                      </Link>
+                    </motion.li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <div className="flex items-center gap-5">
+                <IllustrationTile name="documents" size={84} />
+                <div>
+                  <p className="text-[16px] font-medium text-ink">Nothing is running yet.</p>
+                  <p className="mt-1 text-[14.5px] text-muted">Start a procedure and you will watch Nomad fill the form, check your documents and find an appointment.</p>
+                  <Link href="/autopilot" className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-accent">
+                    See what Nomad can prepare <ArrowRight size={14} />
                   </Link>
                 </div>
               </div>
-            ) : (
-              <p className="card p-5 text-[14px] text-ink-2">Nothing pending. Every procedure unlocked so far is done.</p>
             )}
-          </Section>
-
-          {/* deadlines */}
-          <Section title="Upcoming deadlines" aside={<Link href="/deadlines" className="text-[12.5px] font-semibold text-accent">All deadlines</Link>}>
-            {upcoming.length ? (
-              <ul className="card divide-y divide-line overflow-hidden">
-                {upcoming.map(({ t, due }) => (
-                  <li key={t.id}>
-                    <Link href={`/tasks/${t.id}`} className="flex items-start gap-4 px-4 py-3.5 transition hover:bg-hover">
-                      <span className="tnum w-[92px] shrink-0 font-mono text-[12.5px] font-medium text-stamp">{due ? `≈ ${formatDate(due)}` : "Date TBC"}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-semibold text-ink">{t.title}</span>
-                        <span className="block text-[12.5px] text-muted">
-                          {t.deadline}
-                          {t.verificationStatus === "todo" && " · confirm the rule on the official page"}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="card p-5 text-[14px] text-ink-2">No open deadlines with a known rule.</p>
-            )}
-            <p className="mt-2 px-1 text-[12px] text-muted">Dates are estimated from your arrival date. The rule on the official page is what counts.</p>
-          </Section>
+          </section>
         </div>
 
         {/* ---------------- side column ---------------- */}
-        <div className="space-y-6">
-          <Section title="Your plan">
-            <div className="card p-5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="display text-[20px]">{PLAN_LABEL[plan]}</p>
-                <Pill>
-                  <b className="tnum font-mono">{activeRuns}</b> in Autopilot
-                </Pill>
-              </div>
-              <p className="mt-1.5 text-[13.5px] text-ink-2">{PLAN_LINE[plan]}</p>
-              {plan !== "first-class" && (
-                <Link href="/plans" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-accent">
-                  Compare plans <ArrowUpRight size={14} />
+        <div className="mt-16 space-y-14 lg:mt-0">
+          <section aria-label="Next dates">
+            <Reveal>
+              <div className="mb-6 flex items-baseline justify-between gap-4">
+                <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink">Coming up</h2>
+                <Link href="/deadlines" className="text-[14px] font-semibold text-accent">
+                  All dates
                 </Link>
-              )}
-            </div>
-          </Section>
+              </div>
+            </Reveal>
+            {upcoming.length ? (
+              <ol className="relative">
+                <span className="absolute bottom-4 left-[59px] top-4 w-[2px] rounded-full bg-sunk" aria-hidden />
+                {upcoming.map(({ t, due }) => (
+                  <Reveal key={t.id} y={14}>
+                    <li>
+                      <Link href={`/tasks/${t.id}`} className="group -mx-2 flex items-center rounded-[20px] px-2 py-3 transition hover:bg-card hover:shadow-[var(--shadow)]">
+                        <span className="w-[56px] shrink-0 text-center">
+                          {due ? (
+                            <>
+                              <span className="fig block text-[30px] leading-none">{dayNum(due)}</span>
+                              <span className="text-[13px] text-muted">{monthShort(due)}</span>
+                            </>
+                          ) : (
+                            <span className="text-[13px] text-muted">Date to confirm</span>
+                          )}
+                        </span>
+                        <span className="relative z-10 mx-3.5 h-[11px] w-[11px] shrink-0 rounded-full bg-card shadow-[inset_0_0_0_3px_#6a5cff] ring-[5px] ring-[var(--bg)]" aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15.5px] font-semibold leading-snug text-ink">{t.title}</span>
+                          <span className="block text-[13.5px] text-muted">
+                            {t.deadline}
+                            {due ? `, ${relativeDays(due)}` : ""}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  </Reveal>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-[15px] text-ink-2">No open deadlines with a known rule.</p>
+            )}
+            <p className="mt-3 text-[13px] text-muted">Dates are estimated from your arrival. The rule on the official page is what counts.</p>
+          </section>
 
           {top && (
-            <Section title="Your mentor match" aside={<Link href="/mentors" className="text-[12.5px] font-semibold text-accent">All mentors</Link>}>
-              <Link href="/mentors" className="card block p-5">
-                <p className="text-[15px] font-semibold text-ink">{top.mentor.name}</p>
-                <p className="mt-0.5 text-[13px] text-muted">{top.mentor.move}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {top.reasons.slice(0, 3).map((r) => (
-                    <span key={r} className="chip border-line text-ink-2">
-                      {r}
-                    </span>
-                  ))}
+            <Reveal>
+              <section aria-label="Your mentor match">
+                <div className="mb-5 flex items-baseline justify-between gap-4">
+                  <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink">Your mentor</h2>
+                  <Link href="/mentors" className="text-[14px] font-semibold text-accent">
+                    All mentors
+                  </Link>
                 </div>
-              </Link>
-            </Section>
+                <Link href="/mentors" className="group flex items-center gap-4">
+                  <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-[22px] font-semibold text-white shadow-[0_14px_28px_-12px_rgba(58,54,235,.7)] transition group-hover:scale-105" aria-hidden>
+                    {top.mentor.name
+                      .split(" ")
+                      .map((w) => w[0])
+                      .slice(0, 2)
+                      .join("")}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-semibold text-ink">{top.mentor.name}</span>
+                    <span className="block text-[14px] text-muted">{top.mentor.move}</span>
+                  </span>
+                </Link>
+                {top.reasons.length > 0 && <p className="mt-3 text-[14.5px] leading-relaxed text-ink-2">Matched because of {top.reasons.slice(0, 3).join(", ").toLowerCase()}.</p>}
+              </section>
+            </Reveal>
           )}
 
-          <Section title="Quick links">
-            <div className="grid grid-cols-2 gap-3">
-              <Link href="/chat/assistant" className="card p-4">
-                <MessageCircle size={18} className="text-accent" />
-                <span className="mt-4 block text-[14px] font-semibold text-ink">Assistant</span>
-                <span className="block text-[12px] text-muted">Answers with the official source</span>
-              </Link>
-              <Link href="/documents" className="card p-4">
-                <FolderCheck size={18} className="text-accent" />
-                <span className="mt-4 block text-[14px] font-semibold text-ink">Documents</span>
-                <span className="tnum block font-mono text-[11.5px] text-muted">{docs.length} in your wallet</span>
-              </Link>
-            </div>
-          </Section>
+          <Reveal>
+            <section aria-label="Your plan and shortcuts">
+              <p className="text-[15px] leading-relaxed text-ink-2">
+                You are on <b className="text-ink">{PLAN_LABEL[plan]}</b>, with {activeRuns.length === 0 ? "nothing" : activeRuns.length === 1 ? "one procedure" : `${activeRuns.length} procedures`} on Autopilot.
+                {plan !== "first-class" && (
+                  <>
+                    {" "}
+                    <Link href="/plans" className="inline-flex items-center gap-0.5 font-semibold text-accent">
+                      Compare plans <ArrowUpRight size={14} />
+                    </Link>
+                  </>
+                )}
+              </p>
+              <ul className="mt-5 divide-y divide-line/60">
+                <li>
+                  <Link href="/chat/assistant" className="group flex items-center justify-between py-3.5 text-[16px] font-medium text-ink">
+                    Ask the assistant <ArrowRight size={17} className="text-faint transition group-hover:translate-x-1 group-hover:text-ink" />
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/documents" className="group flex items-center justify-between py-3.5 text-[16px] font-medium text-ink">
+                    <span>
+                      Your documents <span className="font-normal text-muted">({docs.length} in your wallet)</span>
+                    </span>
+                    <ArrowRight size={17} className="text-faint transition group-hover:translate-x-1 group-hover:text-ink" />
+                  </Link>
+                </li>
+              </ul>
+            </section>
+          </Reveal>
         </div>
       </div>
     </main>

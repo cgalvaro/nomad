@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useId } from "react";
+import { motion } from "motion/react";
 import { ThemeCycle, useTheme } from "@/components/AppShell";
-import { NomadMark, Wordmark } from "@/components/ui";
+import { Logo, LogoMark } from "@/components/brand/Logo";
 
 const SECTIONS = [
   { id: "office", href: "/office", label: "University" },
@@ -12,32 +14,38 @@ const SECTIONS = [
 
 /**
  * Shared slim header for the public partner pages (/office, /employer, /expert).
- * Same height (h-14) and gutters as the app top bar: wordmark, section switcher, theme, demo note.
+ * Logo, section switcher with an animated underline, theme toggle. The pages sit on a navy hero, so the bar is transparent over it.
  */
 export default function PublicHeader({ current }: { current: "office" | "employer" | "expert" }) {
   const { theme, set } = useTheme();
+  const gid = useId();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-[var(--blur-bg)] backdrop-blur-md backdrop-saturate-150">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 lg:px-8">
+    <header className="sticky top-0 z-30 bg-[var(--blur-bg)] backdrop-blur-md backdrop-saturate-150">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 lg:px-8">
         <Link href="/" aria-label="Nomad home" className="shrink-0">
-          <span className="sm:hidden"><NomadMark size={26} /></span>
-          <span className="hidden sm:inline"><Wordmark size={18} /></span>
+          <span className="sm:hidden">
+            <LogoMark size={30} />
+          </span>
+          <span className="hidden sm:inline">
+            <Logo size={19} />
+          </span>
         </Link>
-        <nav className="ml-auto flex items-center gap-0.5 rounded-xl border border-line bg-sunk p-0.5" aria-label="Partner pages">
-          {SECTIONS.map((s) => (
-            <Link
-              key={s.id}
-              href={s.href}
-              aria-current={current === s.id ? "page" : undefined}
-              className={`whitespace-nowrap rounded-lg px-2 py-1 text-[12.5px] sm:px-2.5 sm:text-[13px] font-semibold transition ${
-                current === s.id ? "bg-card text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-ink"
-              }`}
-            >
-              {s.label}
-            </Link>
-          ))}
+        <nav className="ml-auto flex items-center gap-1" aria-label="Partner pages">
+          {SECTIONS.map((s) => {
+            const on = current === s.id;
+            return (
+              <Link
+                key={s.id}
+                href={s.href}
+                aria-current={on ? "page" : undefined}
+                className={`relative whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold transition-colors sm:px-4 ${on ? "text-ink" : "text-muted hover:text-ink"}`}
+              >
+                {on && <motion.span layoutId={`pub-nav-${gid}`} className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-[#2330e8] to-[#6a5cff]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                {s.label}
+              </Link>
+            );
+          })}
         </nav>
-        <span className="hidden shrink-0 text-[12.5px] text-muted md:inline">Demo data</span>
         <ThemeCycle theme={theme} set={set} />
       </div>
     </header>

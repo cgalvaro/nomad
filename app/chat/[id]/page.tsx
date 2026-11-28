@@ -2,21 +2,83 @@
 
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
-import { ArrowUp, Lock } from "lucide-react";
+import { ArrowLeft, ArrowUp, Lock } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { getDestination } from "@/lib/content";
 import { threadsFor, deliverDue, scheduleReply } from "@/lib/chats";
 import { getMentor } from "@/lib/mentors";
 import { B2B_KEYS, fmtTime, useStore, type MentorThread, type MsgRec } from "@/lib/b2b";
 import { useApp } from "@/lib/store";
 import { Header } from "@/components/ui";
+import { Mentors } from "@/components/illustrations";
 import Mono from "@/components/b2b/Mono";
 
 function Bubble({ from, text, ts }: { from: "me" | "them"; text: string; ts?: string }) {
+  const reduce = useReducedMotion();
+  const me = from === "me";
   return (
-    <div className={`flex flex-col ${from === "me" ? "items-end" : "items-start"}`}>
-      <p className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-snug ${from === "me" ? "rounded-br-md bg-ink text-paper" : "rounded-bl-md border border-line bg-card"}`}>{text}</p>
-      {ts && <span className="mt-1 px-1 font-mono text-[11px] tabular-nums text-ink-3">{fmtTime(ts)}</span>}
+    <motion.div
+      initial={reduce ? false : { opacity: 0, y: 12, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+      style={{ transformOrigin: me ? "100% 100%" : "0% 100%" }}
+      className={`flex flex-col ${me ? "items-end" : "items-start"}`}
+    >
+      <p
+        className={`max-w-[85%] whitespace-pre-line rounded-[22px] px-4 py-2.5 text-[15px] leading-snug sm:max-w-[75%] ${
+          me ? "rounded-br-md bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white shadow-[0_8px_20px_-10px_rgba(58,54,235,0.7)]" : "rounded-bl-md bg-sunk text-ink"
+        }`}
+      >
+        {text}
+      </p>
+      {ts && <span className="tnum mt-1 px-1.5 text-[12px] text-muted">{fmtTime(ts)}</span>}
+    </motion.div>
+  );
+}
+
+function Typing({ name }: { name: string }) {
+  return (
+    <div className="flex items-center gap-2.5" aria-live="polite">
+      <span className="flex items-center gap-1 rounded-[22px] rounded-bl-md bg-sunk px-4 py-3.5" aria-hidden>
+        {[0, 1, 2].map((d) => (
+          <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-faint" style={{ animationDelay: `${d * 140}ms`, animationDuration: "1s" }} />
+        ))}
+      </span>
+      <span className="text-[13px] text-muted">{name} is typing</span>
     </div>
+  );
+}
+
+function ChatHeader({ title, sub, right }: { title: string; sub?: string; right?: React.ReactNode }) {
+  return (
+    <div className="sticky top-14 z-20 flex items-center gap-3 bg-[var(--blur-bg)] px-4 py-3 backdrop-blur-md sm:px-5 lg:top-0">
+      <Link href="/chat" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sunk text-ink transition hover:bg-hover" aria-label="Back to chats">
+        <ArrowLeft size={17} />
+      </Link>
+      {right}
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate font-display text-[19px] font-semibold leading-tight tracking-[-0.03em] text-ink">{title}</h1>
+        {sub && <p className="truncate text-[13px] text-muted">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Composer({ value, onChange, placeholder, disabled, onSubmit }: { value: string; onChange: (v: string) => void; placeholder: string; disabled?: boolean; onSubmit: () => void }) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit();
+      }}
+    >
+      <div className="field-soft flex items-center gap-2 !rounded-full p-1.5 pl-5 shadow-[var(--shadow)] focus-within:shadow-[0_0_0_2px_var(--accent)]">
+        <input value={value} onChange={(e) => onChange(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[15px] outline-none" placeholder={placeholder} aria-label="Message" disabled={disabled} />
+        <button className="btn-primary !h-10 !w-10 !p-0 disabled:opacity-40" type="submit" aria-label="Send message" disabled={disabled || !value.trim()}>
+          <ArrowUp size={17} />
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -78,39 +140,30 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
 
     return (
       <main className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col">
-        <Header back="/chat" eyebrow={`Mentor · ${m.nationalityLabel}, ${m.city}`} title={m.name} subtitle={m.move} right={<Mono name={m.name} size={36} />} />
-        <div className="flex-1 space-y-3 px-5">
+        <ChatHeader title={m.name} sub={`Mentor, ${m.nationalityLabel} in ${m.city}`} right={<Mono name={m.name} size={44} />} />
+        <div className="flex-1 space-y-3 px-4 pt-4 sm:px-5">
+          <p className="mx-auto max-w-[44ch] pb-2 text-center text-[13.5px] leading-snug text-muted">{m.move}</p>
           {thread.messages.map((x, i) => (
             <Bubble key={i} from={x.from} text={x.text} ts={x.ts} />
           ))}
-          {typing && <p className="px-1 text-[12.5px] text-ink-3">{m.name.split(" ")[0]} is typing…</p>}
-          <p className="pt-2 text-center text-[12px] text-ink-3">Demo: this mentor is fictional and replies are scripted. Nothing is sent to a real person.</p>
+          {typing && <Typing name={m.name.split(" ")[0]} />}
+          <p className="mx-auto max-w-[48ch] pt-4 text-center text-[12.5px] leading-snug text-muted">This is a demo. {m.name.split(" ")[0]} is fictional and replies are scripted, so nothing goes to a real person.</p>
           <div ref={bottom} />
         </div>
-        <div className="sticky bottom-24 mt-4 px-5 pb-2 lg:bottom-6">
+        <div className="sticky bottom-24 mt-4 px-4 pb-2 sm:px-5 lg:bottom-6">
           {locked ? (
-            <div className="flex items-start gap-3 rounded-xl border border-line bg-card p-4">
-              <Lock size={16} className="mt-0.5 shrink-0 text-ink-3" />
-              <div className="text-[13px] leading-snug text-ink-2">
-                <p className="font-semibold text-ink">Mentor chat is included in First Class</p>
-                <p className="mt-0.5">Your free intro message is sent. To keep talking with {m.name.split(" ")[0]}, switch to First Class.</p>
-                <Link href="/plans" className="mt-2 inline-block font-semibold text-accent">See plans</Link>
+            <div className="flex items-center gap-4 rounded-[24px] bg-gradient-to-br from-accent-soft to-sunk p-4 shadow-[var(--shadow)]">
+              <Mentors size={64} className="hidden shrink-0 sm:block" />
+              <div className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">
+                <p className="flex items-center gap-1.5 text-[15.5px] font-semibold text-ink">
+                  <Lock size={14} className="text-muted" /> Mentor chat is part of First Class
+                </p>
+                <p className="mt-1">Your free intro message is sent. To keep talking with {m.name.split(" ")[0]}, switch to First Class.</p>
+                <Link href="/plans" className="btn-primary mt-3 !px-4 !py-2 !text-[13px]">See plans</Link>
               </div>
             </div>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                send();
-              }}
-            >
-              <div className="flex items-center gap-2 rounded-full border border-line bg-card p-1.5 pl-4 focus-within:border-accent">
-                <input value={text} onChange={(e) => setText(e.target.value)} className="flex-1 bg-transparent text-[14px] outline-none" placeholder={typing ? "Waiting for a reply…" : "Write a message"} aria-label="Message" disabled={typing} />
-                <button className="grid h-9 w-9 place-items-center rounded-full bg-ink text-paper disabled:opacity-40" type="submit" aria-label="Send message" disabled={typing || !text.trim()}>
-                  <ArrowUp size={16} />
-                </button>
-              </div>
-            </form>
+            <Composer value={text} onChange={setText} onSubmit={send} disabled={typing} placeholder={typing ? "Waiting for a reply" : "Write a message"} />
           )}
         </div>
       </main>
@@ -122,37 +175,30 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
   if (!t) return <Header title="Chat not found" back="/chat" />;
   const mine = extra[id] ?? [];
 
+  const submitCommunity = () => {
+    const v = text.trim();
+    if (!v) return;
+    updateExtra((p) => ({ ...p, [id]: [...(p[id] ?? []), { from: "me", text: v, ts: new Date().toISOString() }] }));
+    setText("");
+    log("community_message", { thread: t.id, partner: t.id === "advisor" || t.id === "accommodation" });
+  };
+
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col">
-      <Header back="/chat" eyebrow={`${t.group} · ${t.role}`} title={t.name} right={<Mono name={t.name} size={36} />} />
-      <div className="flex-1 space-y-3 px-5">
+      <ChatHeader title={t.name} sub={t.role} right={<Mono name={t.name} size={44} />} />
+      <div className="flex-1 space-y-3 px-4 pt-4 sm:px-5">
         {t.messages.map((m, i) => (
           <Bubble key={i} from={m.from} text={m.text} />
         ))}
         {mine.map((m, i) => (
           <Bubble key={`x${i}`} from="me" text={m.text} ts={m.ts} />
         ))}
-        {mine.length > 0 && <p className="pt-2 text-center text-[12px] text-ink-3">Demo: messages are not delivered to real people</p>}
+        {mine.length > 0 && <p className="pt-3 text-center text-[12.5px] text-muted">This is a demo, so your messages are not delivered to real people.</p>}
         <div ref={bottom} />
       </div>
-      <form
-        className="sticky bottom-24 mt-4 px-5 pb-2 lg:bottom-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const v = text.trim();
-          if (!v) return;
-          updateExtra((p) => ({ ...p, [id]: [...(p[id] ?? []), { from: "me", text: v, ts: new Date().toISOString() }] }));
-          setText("");
-          log("community_message", { thread: t.id, partner: t.id === "advisor" || t.id === "accommodation" });
-        }}
-      >
-        <div className="flex items-center gap-2 rounded-full border border-line bg-card p-1.5 pl-4 focus-within:border-accent">
-          <input value={text} onChange={(e) => setText(e.target.value)} className="flex-1 bg-transparent text-[14px] outline-none" placeholder="Write a message" aria-label="Message" />
-          <button className="grid h-9 w-9 place-items-center rounded-full bg-ink text-paper" type="submit" aria-label="Send message">
-            <ArrowUp size={16} />
-          </button>
-        </div>
-      </form>
+      <div className="sticky bottom-24 mt-4 px-4 pb-2 sm:px-5 lg:bottom-6">
+        <Composer value={text} onChange={setText} onSubmit={submitCommunity} placeholder="Write a message" />
+      </div>
     </main>
   );
 }

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, Check } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { defaultIntro, getMentor, rankMentors, firstName } from "@/lib/mentors";
 import { scheduleReply } from "@/lib/chats";
 import { B2B_KEYS, useStore, type MentorThread } from "@/lib/b2b";
 import { Header } from "@/components/ui";
-import Mono from "@/components/b2b/Mono";
+import { Reveal } from "@/components/motion";
+import Mono, { naturalReasons } from "@/components/b2b/Mono";
 
 export default function MentorProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -48,86 +50,109 @@ export default function MentorProfile({ params }: { params: Promise<{ id: string
   };
 
   return (
-    <main>
-      <Header back="/mentors" eyebrow={`Mentor · ${mentor.nationalityLabel}, ${mentor.city}`} title={mentor.name} subtitle={mentor.move} right={<Mono name={mentor.name} size={40} />} />
-      <div className="grid gap-8 px-5 pb-10 lg:max-w-5xl lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="space-y-6">
-          {reasons.length > 0 && (
-            <div className="rounded-xl border border-accent/25 bg-accent-soft px-4 py-3">
-              <p className="eyebrow !text-accent">Why this match</p>
-              <p className="mt-1 text-[13px] text-accent">{reasons.join(" · ")}</p>
-            </div>
-          )}
-          <p className="text-[15px] leading-relaxed text-ink-2">{mentor.bio}</p>
+    <main className="pb-10">
+      <header className="px-4 pb-8 pt-6 sm:px-5 lg:pt-10">
+        <Link href="/mentors" className="mb-6 grid h-10 w-10 place-items-center rounded-full bg-card text-ink shadow-[var(--shadow)] transition hover:-translate-x-0.5" aria-label="Back to mentors">
+          <ArrowLeft size={17} />
+        </Link>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+          <Mono name={mentor.name} size={112} />
+          <div>
+            <p className="eyebrow">
+              {mentor.nationalityLabel} mentor in {mentor.city}
+            </p>
+            <h1 className="display mt-1 text-[38px] sm:text-[52px] lg:text-[60px]">{mentor.name}</h1>
+            <p className="mt-2 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">{mentor.move}</p>
+          </div>
+        </div>
+      </header>
 
-          <section>
-            <h2 className="eyebrow mb-2">Procedures done</h2>
-            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+      <div className="grid gap-12 px-4 sm:px-5 lg:max-w-5xl lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="space-y-10">
+          {reasons.length > 0 && (
+            <Reveal>
+              <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Why we matched you</h2>
+              <p className="mt-2 text-[16px] leading-relaxed text-ink-2">{naturalReasons(reasons)}</p>
+            </Reveal>
+          )}
+          <Reveal>
+            <p className="text-[16px] leading-[1.7] text-ink">{mentor.bio}</p>
+          </Reveal>
+
+          <Reveal>
+            <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Procedures done</h2>
+            <ul className="mt-2">
               {mentor.procedures.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[14px]">
-                  <span>{p.label}</span>
-                  <span className="font-mono text-[12px] tabular-nums text-ink-3">{p.when}</span>
+                <li key={p.id} className="flex items-center gap-3 border-b border-line py-3 text-[15px] last:border-0">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2330e8] to-[#6a5cff] text-white">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <span className="flex-1 text-ink">{p.label}</span>
+                  <span className="tnum text-[14px] text-muted">{p.when}</span>
                 </li>
               ))}
             </ul>
-          </section>
+          </Reveal>
 
-          <dl className="grid grid-cols-2 gap-4 text-[13px]">
-            <div>
-              <dt className="eyebrow">University</dt>
-              <dd className="mt-1 text-ink-2">{mentor.university}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Languages</dt>
-              <dd className="mt-1 text-ink-2">{mentor.languages.join(", ")}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Response time</dt>
-              <dd className="mt-1 text-ink-2">{mentor.response}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Passport</dt>
-              <dd className="mt-1 text-ink-2">{mentor.country}</dd>
-            </div>
-          </dl>
+          <Reveal>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 text-[15px]">
+              {[
+                ["University", mentor.university],
+                ["Languages", mentor.languages.join(", ")],
+                ["Usually replies", mentor.response],
+                ["Passport", mentor.country],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-[13.5px] text-muted">{k}</dt>
+                  <dd className="mt-0.5 font-medium text-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
         </div>
 
-        <aside className="card h-fit space-y-3 p-5 lg:sticky lg:top-6">
-          {existing ? (
-            <>
-              <p className="eyebrow">Already in your chats</p>
-              <p className="text-[14px] text-ink-2">You have a conversation with {firstName(mentor)}.</p>
-              <Link href={`/chat/${threadId}`} className="btn-primary inline-flex">Open chat</Link>
-            </>
-          ) : (
-            <>
-              <p className="eyebrow">Request {firstName(mentor)} as your mentor</p>
-              <label className="block">
-                <span className="sr-only">First message</span>
-                <textarea
-                  value={intro}
-                  onChange={(e) => {
-                    setTouched(true);
-                    setIntro(e.target.value);
-                  }}
-                  rows={6}
-                  className="w-full resize-y rounded-lg border border-line bg-card p-3 text-[14px] leading-snug outline-none focus:border-accent"
-                />
-              </label>
-              <button onClick={request} disabled={!intro.trim()} className="btn-primary w-full justify-center disabled:opacity-40">
-                {firstClass ? "Send request" : "Send free intro message"}
-              </button>
-              {firstClass ? (
-                <p className="text-[12.5px] text-ink-3">Included in your First Class plan. Chat as much as you need.</p>
-              ) : (
-                <p className="text-[12.5px] leading-snug text-ink-3">
-                  <b className="font-semibold text-ink-2">Included in First Class.</b> On your plan you can send this one intro message and read the reply.{" "}
-                  <Link href="/plans" className="font-semibold text-accent">See plans</Link>
-                </p>
-              )}
-              <p className="text-[12px] text-ink-3">Demo: {firstName(mentor)} is fictional; the reply is scripted.</p>
-            </>
-          )}
+        <aside className="h-fit lg:sticky lg:top-6">
+          <div className="card space-y-4 p-6">
+            {existing ? (
+              <>
+                <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">You are already talking</h2>
+                <p className="text-[14.5px] text-ink-2">You have a conversation with {firstName(mentor)}.</p>
+                <Link href={`/chat/${threadId}`} className="btn-primary w-full">
+                  Open chat
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Ask {firstName(mentor)} to be your mentor</h2>
+                <label className="block">
+                  <span className="sr-only">First message</span>
+                  <textarea
+                    value={intro}
+                    onChange={(e) => {
+                      setTouched(true);
+                      setIntro(e.target.value);
+                    }}
+                    rows={6}
+                    className="field-soft w-full resize-y p-4 text-[15px] leading-snug outline-none focus:shadow-[0_0_0_2px_var(--accent)]"
+                  />
+                </label>
+                <button onClick={request} disabled={!intro.trim()} className="btn-primary w-full">
+                  {firstClass ? "Send request" : "Send free intro message"}
+                </button>
+                {firstClass ? (
+                  <p className="text-[13.5px] text-muted">Included in your First Class plan. Chat as much as you need.</p>
+                ) : (
+                  <p className="text-[13.5px] leading-snug text-muted">
+                    Chat is part of First Class. On your plan you can send this one intro message and read the reply.{" "}
+                    <Link href="/plans" className="font-semibold text-accent hover:underline">
+                      See plans
+                    </Link>
+                  </p>
+                )}
+                <p className="text-[13px] text-muted">This is a demo, so {firstName(mentor)} is fictional and the reply is scripted.</p>
+              </>
+            )}
+          </div>
         </aside>
       </div>
     </main>

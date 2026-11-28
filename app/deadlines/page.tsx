@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarPlus } from "lucide-react";
-import { estimateDue, formatDate, getDestination, phaseLabel } from "@/lib/content";
+import { ArrowLeft, CalendarPlus } from "lucide-react";
+import { estimateDue, getDestination, phaseLabel } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
-import { Header, StatusBadge } from "@/components/ui";
+import { StatusBadge } from "@/components/ui";
+import { PlaneRoute } from "@/components/illustrations";
+import { FloatingCard, Reveal } from "@/components/motion";
+import { dayNum, longDate, monthLong, relativeDays, weekdayShort } from "@/components/autopilot/helpers";
+import type { Task } from "@/lib/types";
 
 function ics(events: { title: string; date: string; note: string }[]) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
@@ -29,6 +33,8 @@ function ics(events: { title: string; date: string; note: string }[]) {
   return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nomad//Demo//EN\r\n${body}\r\nEND:VCALENDAR`;
 }
 
+type Item = { key: string; date: string; title: string; note?: string; task?: Task; arrival?: boolean };
+
 export default function Deadlines() {
   const { profile, checklist, statuses, log } = useApp();
   if (!profile) return null;
@@ -42,6 +48,20 @@ export default function Deadlines() {
     ...withDates.filter((x) => x.due).map((x) => ({ title: x.t.title, date: x.due!, note: `${x.t.deadline}. Estimated from your arrival date. Check the official source.` })),
   ];
 
+  const dated: Item[] = [
+    { key: "arrival", date: profile.arrivalDate, title: `You land in ${dest.city}`, arrival: true },
+    ...withDates.filter((x) => x.due).map((x) => ({ key: x.t.id, date: x.due!, title: x.t.title, note: x.t.deadline, task: x.t })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const undated = withDates.filter((x) => !x.due);
+
+  const months: { label: string; items: Item[] }[] = [];
+  for (const it of dated) {
+    const label = monthLong(it.date);
+    const last = months[months.length - 1];
+    if (last && last.label === label) last.items.push(it);
+    else months.push({ label, items: [it] });
+  }
+
   function download() {
     const blob = new Blob([ics(calendarEvents)], { type: "text/calendar" });
     const url = URL.createObjectURL(blob);
@@ -54,44 +74,98 @@ export default function Deadlines() {
   }
 
   return (
-    <main>
-      <Header
-        back="/home"
-        eyebrow="Deadlines"
-        title="Don't miss a date"
-        subtitle="Legal deadlines from official sources. Dates are estimated from your arrival date; the rule itself is what counts."
-      />
-      <div className="space-y-5 px-4 sm:px-5 lg:max-w-3xl">
-        <ol className="card divide-y divide-line overflow-hidden">
-          <li className="flex flex-col gap-0.5 bg-bg-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4">
-            <span className="tnum shrink-0 font-mono text-[12.5px] font-medium text-ink sm:w-[104px]">{formatDate(profile.arrivalDate)}</span>
-            <span className="text-[14.5px] font-semibold text-ink">Arrival in {dest.city}</span>
-          </li>
-          {withDates.map(({ t, due }) => {
-            const st = statusOf(statuses, t.id);
-            return (
-              <li key={t.id}>
-                <Link href={`/tasks/${t.id}`} className="flex flex-col gap-1 px-4 py-3.5 transition hover:bg-hover sm:flex-row sm:items-start sm:gap-4">
-                  <span className={`tnum shrink-0 font-mono text-[12.5px] font-medium sm:w-[104px] sm:pt-px ${st === "completed" ? "text-muted line-through" : "text-stamp"}`}>
-                    {due ? `≈ ${formatDate(due)}` : phaseLabel[t.phase]}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14.5px] font-semibold text-ink">{t.title}</span>
-                    <span className="block text-[13px] text-muted">{t.deadline}</span>
-                    {t.verificationStatus === "todo" && <span className="mt-0.5 block text-[12px] text-stamp">Confirm the rule on the official page</span>}
-                  </span>
-                  <span className="self-start sm:self-auto"><StatusBadge status={st} /></span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-        {withDates.length === 0 && <p className="card p-5 text-[14px] text-ink-2">No legal deadlines with a known rule for your plan yet.</p>}
+    <main className="pb-28 lg:pb-14">
+      <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-5 lg:pt-10">
+        <Link href="/home" className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-muted transition hover:text-ink">
+          <ArrowLeft size={15} /> Home
+        </Link>
+        <div className="mt-6 grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <h1 className="display text-[40px] sm:text-[52px] lg:text-[64px]">Don&rsquo;t miss a date.</h1>
+            <p className="mt-4 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">These are legal deadlines from official sources. We estimate each date from the day you arrive, and the rule on the official page is what counts.</p>
+            <button className="btn-primary mt-7" onClick={download}>
+              <CalendarPlus size={16} /> Add them to my calendar
+            </button>
+            <p className="mt-3 text-[13.5px] text-muted">The file includes a reminder two days before each date.</p>
+          </div>
+          <FloatingCard className="hidden sm:block" amplitude={9}>
+            <PlaneRoute size={230} />
+          </FloatingCard>
+        </div>
 
-        <button className="btn-primary w-full sm:w-auto" onClick={download}>
-          <CalendarPlus size={16} /> Add to my calendar (.ics)
-        </button>
-        <p className="text-[12.5px] text-muted">Includes a reminder 2 days before each date.</p>
+        <div className="mt-16 space-y-14">
+          {months.map((m) => (
+            <section key={m.label}>
+              <Reveal>
+                <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink sm:text-[32px]">{m.label}</h2>
+              </Reveal>
+              <ol className="relative mt-6">
+                <span className="absolute bottom-4 left-[70px] top-4 w-[3px] rounded-full bg-sunk sm:left-[86px]" aria-hidden />
+                {m.items.map((it) => {
+                  const st = it.task ? statusOf(statuses, it.task.id) : "pending";
+                  const done = st === "completed";
+                  const body = (
+                    <>
+                      <span className="w-[72px] shrink-0 text-center sm:w-[88px]">
+                        <span className="block text-[13px] text-muted">{weekdayShort(it.date)}</span>
+                        <span className={`fig block text-[34px] leading-none sm:text-[42px] ${done ? "!text-faint" : ""}`}>{dayNum(it.date)}</span>
+                      </span>
+                      <span className={`relative z-10 -ml-[7px] mr-4 h-[13px] w-[13px] shrink-0 rounded-full ring-[6px] ring-[var(--bg)] sm:mr-6 ${it.arrival ? "bg-[#3dd68c]" : done ? "bg-[#6a5cff]" : "bg-card shadow-[inset_0_0_0_3px_#6a5cff]"}`} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className={`block text-[17px] font-semibold leading-snug tracking-[-0.02em] sm:text-[19px] ${done ? "text-muted line-through decoration-1" : "text-ink"}`}>{it.title}</span>
+                        <span className="mt-0.5 block text-[14px] text-muted">
+                          {it.arrival ? `${longDate(it.date)}, ${relativeDays(it.date)}` : `${it.note}, ${relativeDays(it.date)}`}
+                        </span>
+                        {it.task?.verificationStatus === "todo" && <span className="mt-0.5 block text-[13px] text-muted">Confirm the rule on the official page.</span>}
+                      </span>
+                      {it.task && (
+                        <span className="hidden shrink-0 sm:block">
+                          <StatusBadge status={st} />
+                        </span>
+                      )}
+                    </>
+                  );
+                  return (
+                    <li key={it.key}>
+                      <Reveal y={14}>
+                        {it.task ? (
+                          <Link href={`/tasks/${it.task.id}`} className="-mx-2 flex items-center rounded-[22px] px-2 py-3.5 transition hover:bg-card hover:shadow-[var(--shadow)]">
+                            {body}
+                          </Link>
+                        ) : (
+                          <div className="-mx-2 flex items-center px-2 py-3.5">{body}</div>
+                        )}
+                      </Reveal>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
+
+          {undated.length > 0 && (
+            <section>
+              <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink sm:text-[32px]">Date to be confirmed</h2>
+              <ul className="mt-5 space-y-4">
+                {undated.map(({ t }) => (
+                  <li key={t.id}>
+                    <Link href={`/tasks/${t.id}`} className="group flex items-center gap-4">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17px] font-semibold text-ink group-hover:text-accent">{t.title}</span>
+                        <span className="block text-[14px] text-muted">
+                          {t.deadline}, in {phaseLabel[t.phase].toLowerCase()}
+                        </span>
+                      </span>
+                      <StatusBadge status={statusOf(statuses, t.id)} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {withDates.length === 0 && <p className="text-[16px] text-ink-2">No legal deadlines with a known rule for your plan yet.</p>}
+        </div>
       </div>
     </main>
   );
