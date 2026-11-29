@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { APP_NAME, formatDate, getDestination, isBlocked } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
 import { askAssistantClient } from "@/lib/assistant-client";
-import { IS_STATIC, withBase } from "@/lib/base-path";
+import { FUNCTIONS_URL, IS_STATIC, withBase } from "@/lib/base-path";
 
 declare global {
   interface Window {
@@ -32,7 +32,7 @@ export default function VoiceAgentMount() {
       language: "en",
       name: `${APP_NAME} voice assistant`,
       speak: "Speak English.",
-      sessionUrl: withBase("/api/session"),
+      sessionUrl: FUNCTIONS_URL ? `${FUNCTIONS_URL}/session` : withBase("/api/session"),
       navigate: (url: string) => router.push(url),
       context:
         "Nomad is the AI agent that handles the paperwork of moving to another country. It gives students, interns and workers a personalised checklist in the right order (with dependencies), each step with its official source and last-verified date. Autopilot prepares forms, documents and appointments and nothing is submitted without the user's OK. Also: mentors who made the same move, a 24/7 assistant and a city guide. Madrid first, then Italy and France.",
