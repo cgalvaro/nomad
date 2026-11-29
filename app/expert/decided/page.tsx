@@ -8,7 +8,7 @@ export default function Decided() {
   const { decided, loaded } = useExpertCases();
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Queue", href: "/expert" }, { label: "Decided" }]} title="Decided" lead="Every case you approved or sent back, newest first.." />
+      <PageHead crumbs={[{ label: "Queue", href: "/expert" }, { label: "Decided" }]} title="Decided" lead="Approved or sent back, newest first." />
       {loaded && decided.length === 0 && <p className="text-[15.5px] text-ink-2">Nothing decided yet. Open a case from the queue.</p>}
       <ul className="divide-y divide-[var(--line)] border-t border-line">
         {decided.map((d) => (

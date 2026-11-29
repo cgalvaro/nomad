@@ -62,7 +62,7 @@ export default function City() {
           <p className="eyebrow">{dest.country}</p>
           <h1 className="display mt-2 text-[40px] sm:text-[52px] lg:text-[64px]">{dest.city}, as a local sees it</h1>
           <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">
-            Where the offices, campuses and neighbourhoods are{hood ? `, with ${hood} in focus` : ""}. Travel times are approximate, by public transport.
+            Offices, campuses and neighbourhoods{hood ? `, ${hood} in focus` : ""}. Times by public transport, approximate.
           </p>
         </div>
       </header>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Hourglass, ShieldAlert, Wallet } from "lucide-react";
 import { CountUp, FloatingCard, Reveal, RevealGroup } from "@/components/motion";
 import { ApprovedStamp, Company, Contract, Documents } from "@/components/illustrations";
 import { PublicFooter, PublicHeader } from "@/components/landing/Chrome";
@@ -11,15 +11,15 @@ import { FaceAvatar } from "@/components/illustrations/faces";
 import { StatusText } from "@/components/ui";
 
 const PAINS = [
-  { title: "Slow", body: "Every permit means forms, certified documents and appointments across several offices. Weeks go by before the first file is complete." },
-  { title: "Risky", body: "Under Spain's LO 4/2000, employing a foreign worker without the right authorisation can be fined between €10,001 and €100,000 per worker." },
-  { title: "Expensive", body: "A relocation firm charges per case, and an HR team that learns the rules on the job pays for it in hours." },
+  { title: "Slow", Icon: Hourglass, big: "Weeks", body: "Forms, certified documents and appointments across several offices." },
+  { title: "Risky", Icon: ShieldAlert, big: "€10,001–€100,000", body: "Fine per worker without the right authorisation (Spain, LO 4/2000)." },
+  { title: "Expensive", Icon: Wallet, big: "Per case", body: "Relocation firms bill per case. In-house, HR pays in hours." },
 ];
 
 const FLOW = [
-  { title: "Nomad prepares every permit file", Art: Documents, body: "Forms, documents, fees and the appointment, built from the employee's passport and your contract." },
-  { title: "It tracks renewals and deadlines", Art: Contract, body: "Every permit end date and every filing window in one place, with reminders long before they bite." },
-  { title: "HR signs", Art: ApprovedStamp, body: "One clear summary per employee. Nothing is submitted without your OK." },
+  { title: "Nomad prepares every permit file", Art: Documents, body: "Forms, documents, fees, appointment. From the passport and your contract." },
+  { title: "It tracks renewals and deadlines", Art: Contract, body: "Every end date and filing window, with early reminders." },
+  { title: "HR signs", Art: ApprovedStamp, body: "One summary per employee. Nothing is sent without your OK." },
 ];
 
 const TEAM = [
@@ -47,7 +47,7 @@ export default function Business() {
           <h1 className="display max-w-[13ch] text-[46px] text-white sm:text-[72px] lg:text-[88px]">Hire anyone. Keep every permit in order.</h1>
         </Reveal>
         <Reveal delay={0.2}>
-          <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Nomad prepares the permit file for each foreign employee and watches the renewals. Your HR team reviews and signs.</p>
+          <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Nomad prepares every permit file and watches renewals. HR signs.</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link href="/signup?space=company" className="btn-light !px-7 !py-4 text-[16px]">
               Create your workspace <ArrowRight size={18} />
@@ -67,8 +67,14 @@ export default function Business() {
           <RevealGroup className="mt-16 grid gap-12 md:grid-cols-3 md:gap-10">
             {PAINS.map((p) => (
               <Reveal key={p.title}>
-                <h3 className="font-display text-[34px] font-semibold tracking-[-0.04em] text-ink">{p.title}</h3>
-                <p className="mt-3 max-w-[34ch] text-[16px] leading-relaxed text-ink-2">{p.body}</p>
+                <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-ink-2">
+                  <span className="grid h-10 w-10 place-items-center rounded-2xl bg-accent-soft text-accent">
+                    <p.Icon size={19} />
+                  </span>
+                  {p.title}
+                </span>
+                <p className="fig mt-5 text-[30px] leading-tight sm:text-[34px]">{p.big}</p>
+                <p className="mt-2 max-w-[34ch] text-[15.5px] leading-relaxed text-ink-2">{p.body}</p>
               </Reveal>
             ))}
           </RevealGroup>
@@ -98,7 +104,7 @@ export default function Business() {
         <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-5 py-24 sm:px-8 sm:py-36 lg:grid-cols-2">
           <Reveal>
             <h2 className="display text-[38px] sm:text-[56px]">Every foreign employee, one clear line.</h2>
-            <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">See who is ready, who is waiting for a document and whose permit renews next, without chasing anyone by email.</p>
+            <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">Who is ready, who is waiting, whose permit renews next.</p>
             <Link href="/signup?space=company" className="btn-primary mt-8">
               Create your workspace <ArrowRight size={16} />
             </Link>
@@ -129,7 +135,13 @@ export default function Business() {
               <CountUp to={39.99} decimals={2} prefix="€" />
             </p>
             <p className="mt-2 font-display text-[24px] font-semibold tracking-[-0.03em] text-ink sm:text-[32px]">per foreign employee, per quarter.</p>
-            <p className="mt-5 max-w-[46ch] text-[16px] leading-relaxed text-ink-2">No setup fee and no minimum. You only pay for the people you actually employ from abroad, and you can stop any time.</p>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {["No setup fee", "No minimum", "Stop any time"].map((t) => (
+                <li key={t} className="chip !bg-white/10 !text-ink">
+                  <Check size={13} className="text-mint" /> {t}
+                </li>
+              ))}
+            </ul>
           </Reveal>
           <Reveal delay={0.1} className="flex justify-center">
             <FloatingCard amplitude={8} duration={6}>

@@ -29,8 +29,8 @@ export default function Overview() {
         title={`Hello, ${first}`}
         lead={
           m.offers.mentoring
-            ? `You made the move from ${m.mentor.fromCountry || "abroad"} to ${m.mentor.city || "your city"}, and now you guide the students who follow. Here is who needs you this week.`
-            : "You bring students from your campus into Nomad. Here is how your referrals are doing."
+            ? `${m.mentor.fromCountry || "Abroad"} → ${m.mentor.city || "your city"}. Who needs you this week.`
+            : "How your referrals are doing."
         }
         art={
           <MentorArt size={230} />
@@ -106,7 +106,7 @@ export default function Overview() {
               <span className="fig text-[34px] text-ink">{eur(e.pendingTotal)}</span> pending. The next payout is on {dayMonth(e.nextPayout.date)}: {eur(e.nextPayout.amount)} for {e.nextPayout.label.split(" ")[0]}.
             </p>
           ) : (
-            <p className="text-[15px] text-muted">Nothing pending yet. Your first mentee, session or referral starts the count.</p>
+            <p className="text-[15px] text-muted">Nothing pending yet.</p>
           )}
           {m.offers.ambassador && (
             <p className="mt-6 text-[15px] leading-relaxed text-ink-2">

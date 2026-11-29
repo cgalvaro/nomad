@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Clock, Lock } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { isBlocked } from "@/lib/content";
 import { STAGE_META, type AutopilotRun, type StageGroup } from "@/lib/autopilot";
@@ -64,7 +64,14 @@ export default function AutopilotQueue() {
           <div className="mt-6 grid items-center gap-6 sm:grid-cols-[1fr_auto]">
             <div>
               <h1 className="display text-[36px] !text-white sm:text-[48px] lg:text-[56px]">Nomad handles the paperwork.</h1>
-              <p className="mt-4 max-w-[52ch] text-[15.5px] leading-relaxed text-lavender">The agent prepares each procedure from start to finish. Nothing is submitted until you approve and sign.</p>
+              <ol className="mt-5 flex flex-wrap items-center gap-2 text-[13.5px] font-medium text-white/90" aria-label="How Autopilot works">
+                {["Nomad prepares", "You review", "You sign"].map((t, i) => (
+                  <li key={t} className="inline-flex items-center gap-2">
+                    {i > 0 && <ArrowRight size={13} className="text-lavender" aria-hidden />}
+                    <span className="rounded-full bg-white/10 px-3 py-1.5">{t}</span>
+                  </li>
+                ))}
+              </ol>
               <div className="mt-6 flex flex-wrap items-end gap-x-10 gap-y-4">
                 <div>
                   <p className="fig text-[40px] leading-none !text-white">
@@ -76,7 +83,7 @@ export default function AutopilotQueue() {
                   <p className="fig text-[40px] leading-none !text-white">
                     about <CountUp to={saved} /> h
                   </p>
-                  <p className="mt-1.5 text-[13.5px] text-lavender">of your time, our estimate</p>
+                  <p className="mt-1.5 text-[13.5px] text-lavender">saved (estimate)</p>
                 </div>
               </div>
             </div>
@@ -93,7 +100,7 @@ export default function AutopilotQueue() {
             <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-[52ch]">
                 <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">You are on Compass.</h2>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">You see every step. Autopilot does them with you. Try it free for 14 days or compare plans.</p>
+                <p className="mt-1.5 text-[15px] text-ink-2">Try Autopilot free for 14 days.</p>
               </div>
               <div className="flex shrink-0 gap-2.5">
                 <button className="btn-primary" onClick={() => startTrial()}>
@@ -124,7 +131,7 @@ export default function AutopilotQueue() {
           </p>
         )}
 
-        {list.length === 0 && <p className="text-[15px] text-ink-2">Nothing is running yet. Pick a procedure below and Nomad starts preparing it.</p>}
+        {list.length === 0 && <p className="text-[15px] text-ink-2">Nothing running yet. Pick one below.</p>}
 
         {GROUPS.map((g) => {
           const items = list.filter((r) => STAGE_META[r.stage].group === g.id);
@@ -161,8 +168,8 @@ export default function AutopilotQueue() {
         {available.length > 0 && (
           <section>
             <Reveal>
-              <h2 className="font-display mb-1 text-[24px] font-semibold tracking-[-0.035em] text-ink">Nomad can prepare</h2>
-              <p className="mb-5 text-[15px] text-muted">Pick one and the agent gets to work.</p>
+              <h2 className="font-display mb-5 text-[24px] font-semibold tracking-[-0.035em] text-ink">Nomad can prepare</h2>
+              
             </Reveal>
             <RevealGroup className="space-y-2" stagger={0.06} y={14}>
               {available.map((t) => {
@@ -173,9 +180,13 @@ export default function AutopilotQueue() {
                       <IllustrationTile task={t} size={64} className={blocked ? "opacity-50" : ""} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[16px] font-semibold tracking-[-0.02em] text-ink">{t.title}</p>
-                        <p className="truncate text-[13.5px] text-muted">
-                          {t.localName ?? t.category}
-                          {t.hoursSavedEstimate ? `, saves about ${t.hoursSavedEstimate} h (estimate)` : ""}
+                        <p className="mt-0.5 flex items-center gap-2 text-[13.5px] text-muted">
+                          <span className="truncate">{t.localName ?? t.category}</span>
+                          {t.hoursSavedEstimate ? (
+                            <span className="chip shrink-0 !py-0.5" title="Time saved, our estimate">
+                              <Clock size={12} /> ~{t.hoursSavedEstimate} h
+                            </span>
+                          ) : null}
                         </p>
                       </div>
                       {blocked ? (

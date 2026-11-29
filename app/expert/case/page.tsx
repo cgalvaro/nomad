@@ -211,7 +211,7 @@ export default function CasePage() {
                 ))}
               </dl>
             </div>
-            <p className="mt-2 text-[13px] text-muted">The small icon after each value shows whether it came from the traveller&apos;s profile or was typed in by them.</p>
+            <p className="mt-2 text-[13px] text-muted">Icon after each value: from profile or typed by the traveller.</p>
           </section>
 
           <section>
@@ -270,7 +270,7 @@ export default function CasePage() {
                 Request changes
               </button>
             </div>
-            <p className="mt-3 text-[13px] text-muted">Your decision is saved with your name and the time, and appears under Decided.</p>
+            <p className="mt-3 text-[13px] text-muted">Saved with your name and time, under Decided.</p>
           </section>
         </div>
       </div>

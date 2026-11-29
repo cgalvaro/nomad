@@ -23,7 +23,7 @@ export default function Renewals() {
 
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "Renewals" }]} title="Renewals" lead="When each permit needs renewing over the next twelve months. Nomad starts the file well before the window closes." />
+      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "Renewals" }]} title="Renewals" lead="Next 12 months. Nomad starts each file well before the window closes." />
 
       {soon.length > 0 && (
         <section className="mb-14">

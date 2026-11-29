@@ -28,7 +28,7 @@ export default function OfficeOverview() {
     <Page>
       <PageHead
         title={`Good to see you, ${session?.userName.split(" ")[0] ?? "there"}`}
-        lead={`${INTAKE} at ${session?.orgName ?? "your university"}. See which incoming non-EU students have activated Nomad, where their procedures stall and who is about to miss the TIE window, without reading anyone's documents.`}
+        lead={`${INTAKE} at ${session?.orgName ?? "your university"}. Who activated, where they stall, who is near the TIE window.`}
         art={<University size={200} />}
       />
       <Stats

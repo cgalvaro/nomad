@@ -21,7 +21,7 @@ export default function Queue() {
     <Page>
       <PageHead
         title="Review queue"
-        lead={`${session?.userName.split(" ")[0] ?? "Reviewer"}, agents prepared these files. Check the form and the documents, then approve or send the case back with a note.`}
+        lead={`${session?.userName.split(" ")[0] ?? "Reviewer"}, check form and documents. Approve or send back.`}
         art={<ApprovedStamp size={150} />}
       />
       <Stats

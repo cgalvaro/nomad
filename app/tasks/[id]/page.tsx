@@ -3,17 +3,24 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect } from "react";
-import { ArrowLeft, ArrowRight, Bot, Check, Lock, MessageCircle, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, CalendarCheck, CalendarClock, Check, Clock, Euro, FileText, Lock, MessageCircle, PenLine, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getDestination, isBlocked, unlocksOf } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
 import RunStatusPill from "@/components/autopilot/RunStatusPill";
 import { docIllustration, longDate } from "@/components/autopilot/helpers";
-import { StatusBadge, TaskSources } from "@/components/ui";
-import { Documents, illustrationForTask, illustrationNameForTask } from "@/components/illustrations";
+import { Lead, StatusBadge, TaskSources } from "@/components/ui";
+import { illustrationForTask, illustrationNameForTask } from "@/components/illustrations";
 import { FloatingCard, Reveal } from "@/components/motion";
 import DocSlot from "@/components/documents/DocSlot";
 import UploadZone from "@/components/documents/UploadZone";
 import { NO_PROOF_STEPS, proofHint, proofType, removeDocument, useDocuments } from "@/lib/documents";
+
+const AUTOPILOT_DOES = [
+  { Icon: FileText, t: "Pre-fills the form" },
+  { Icon: ShieldCheck, t: "Checks your documents" },
+  { Icon: CalendarCheck, t: "Finds an appointment" },
+  { Icon: PenLine, t: "You review and sign" },
+];
 
 export default function TaskDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -52,10 +59,10 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
   const blockedNow = st !== "completed" && missing.length > 0;
   const first = missing[0];
   const Art = illustrationForTask(task);
-  const facts: [string, string][] = [
-    ["Takes about", task.estimatedTime],
-    ["Costs", task.cost],
-    ["Deadline", task.deadline ?? "None"],
+  const facts: [string, string, typeof Clock][] = [
+    ["Time", task.estimatedTime, Clock],
+    ["Cost", task.cost, Euro],
+    ["Deadline", task.deadline ?? "None", CalendarClock],
   ];
 
   return (
@@ -75,11 +82,16 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                 <StatusBadge status={st} blocked={blockedNow && st === "pending"} />
                 {st === "completed" && completedOn[task.id] && <span className="text-[13.5px] text-muted">Completed on {longDate(completedOn[task.id])}</span>}
               </div>
-              <dl className="mt-7 grid grid-cols-3 gap-x-5 gap-y-3">
-                {facts.map(([k, v]) => (
-                  <div key={k} className="min-w-0">
-                    <dt className="text-[13px] text-muted">{k}</dt>
-                    <dd className="mt-0.5 text-[15px] font-semibold leading-snug text-ink sm:text-[16px]">{v}</dd>
+              <dl className="mt-7 max-w-[560px] space-y-3">
+                {facts.map(([k, v, Icon]) => (
+                  <div key={k} className="flex items-start gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-card text-accent shadow-[var(--shadow)]">
+                      <Icon size={16} aria-hidden />
+                    </span>
+                    <div className="min-w-0 pt-0.5">
+                      <dt className="text-[12.5px] text-muted">{k}</dt>
+                      <dd className="text-[15px] font-semibold leading-snug text-ink">{v}</dd>
+                    </div>
                   </div>
                 ))}
               </dl>
@@ -94,10 +106,10 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
       <div className="mx-auto mt-12 flex max-w-6xl flex-col gap-12 px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-16">
         <div className="contents lg:flex lg:flex-col lg:gap-14">
           <div className="order-1 flex flex-col gap-6 lg:order-none">
-            <p className="display max-w-[34ch] text-[22px] font-medium !leading-[1.3] tracking-[-0.025em] sm:text-[26px]">{task.description}</p>
+            <Lead text={task.description} />
             {task.warning && (
-              <p className="flex max-w-[60ch] gap-3 text-[15px] leading-relaxed text-ink">
-                <ShieldAlert size={20} className="mt-0.5 shrink-0 text-accent" />
+              <p className="flex max-w-[60ch] gap-3 rounded-2xl bg-stamp-soft px-4 py-3 text-[14.5px] leading-relaxed text-ink">
+                <ShieldAlert size={18} className="mt-0.5 shrink-0 text-stamp" />
                 {task.warning}
               </p>
             )}
@@ -121,8 +133,12 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
 
           {task.documentsNeeded.length > 0 && (
             <section className="order-4 lg:order-none" aria-label="Documents">
-              <h2 className="font-display mb-1 text-[26px] font-semibold tracking-[-0.035em] text-ink">What to bring</h2>
-              <p className="mb-5 text-[14.5px] text-muted">Upload each one as you get it. Nomad checks it, and your wallet keeps it for every step that needs it.</p>
+              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink">What to bring</h2>
+                <span className="flex items-center gap-1.5 text-[13px] text-muted">
+                  <ShieldCheck size={13} className="text-ok" /> Checked and kept in your wallet
+                </span>
+              </div>
               <ul className="grid gap-x-8 sm:grid-cols-2">
                 {task.documentsNeeded.map((d) => (
                   <li key={d}>
@@ -187,9 +203,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
               ) : (
                 <>
                   <h2 className="font-display mb-1 text-[26px] font-semibold tracking-[-0.035em] text-ink">Done with this step?</h2>
-                  <p className="mb-5 text-[14.5px] leading-relaxed text-muted">
-                    Upload {proofHint(task)}. Nomad checks it and ticks the step for you.
-                  </p>
+                  <p className="mb-5 text-[14.5px] leading-relaxed text-muted">Upload {proofHint(task)}. Nomad ticks the step.</p>
                   <UploadZone
                     docType={proofType(task.id)}
                     label="Your proof"
@@ -288,12 +302,19 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
               ) : (
                 <>
                   <h2 className="font-display mt-1.5 text-[30px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">Let Nomad handle it.</h2>
-                  <p className="mt-3 text-[14.5px] leading-relaxed text-ink-2">The agent pre-fills the form, checks your documents and finds an appointment. You review and sign. Nothing is submitted without you.</p>
-                  <div className="mt-5 flex justify-center">
-                    <FloatingCard amplitude={6}>
-                      <Documents size={120} />
-                    </FloatingCard>
-                  </div>
+                  <ul className="mt-5 space-y-2.5">
+                    {AUTOPILOT_DOES.map(({ Icon, t }) => (
+                      <li key={t} className="flex items-center gap-3 text-[14.5px] text-ink">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                          <Icon size={15} />
+                        </span>
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-4 flex items-center gap-1.5 text-[13px] text-muted">
+                    <Lock size={12} /> Nothing is submitted without you
+                  </p>
                   <button
                     className="btn-primary mt-2 w-full py-3.5"
                     onClick={() => {
@@ -348,8 +369,6 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
           <div className="order-6 lg:order-none">
             <h2 className="font-display mb-3 text-[20px] font-semibold tracking-[-0.03em] text-ink">Official source</h2>
             <TaskSources task={task} />
-            {task.lastVerified && task.verificationStatus === "verified" && <p className="mt-2 px-1 text-[13px] text-muted">Last checked on {longDate(task.lastVerified)}.</p>}
-            {task.deadline && st !== "completed" && <p className="mt-4 px-1 text-[14px] text-ink-2">Deadline: {task.deadline}.</p>}
           </div>
         </aside>
       </div>

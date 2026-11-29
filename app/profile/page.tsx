@@ -222,7 +222,7 @@ export default function Profile() {
                   ))}
                 </div>
               </div>
-              <p className="py-3.5 text-[14px] leading-relaxed text-muted">Your details are stored on this device. Resetting below erases them.</p>
+              <p className="py-3.5 text-[14px] leading-relaxed text-muted">Stored on this device only.</p>
             </Group>
           </Reveal>
 

@@ -36,7 +36,7 @@ export default function Earnings() {
 
   return (
     <Page>
-      <PageHead title="Earnings" lead="What you earn, and why. Every figure below is counted from your mentees, your sessions and your referrals." />
+      <PageHead title="Earnings" lead="Counted from your mentees, sessions and referrals." />
 
       <Stats
         items={[

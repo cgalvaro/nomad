@@ -108,7 +108,7 @@ export default function Chats() {
           <LogoMark size={44} />
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-semibold tracking-[-0.02em] text-ink">Nomad assistant</span>
-            <span className="mt-0.5 block text-[14px] leading-snug text-ink-2">Answers with official sources and the date each was last verified.</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-ink-2">Every answer with official source and date.</span>
             <span className="mt-1.5 block truncate text-[13.5px] text-muted">Try: &ldquo;What do I need to register my address?&rdquo;</span>
           </span>
           <ArrowRight size={18} className="shrink-0 text-ink-2 transition group-hover:translate-x-1" />

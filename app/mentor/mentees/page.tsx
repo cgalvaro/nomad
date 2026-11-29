@@ -22,7 +22,7 @@ export default function Mentees() {
     <Page>
       <PageHead
         title="Mentees"
-        lead={`${active.length} of ${MAX_MENTEES} places taken. Each mentee is a student on First Class who made, or is making, the same move as you.`}
+        lead={`${active.length} of ${MAX_MENTEES} places taken. First Class students on your route.`}
         actions={
           m.pendingRequests.length > 0 ? (
             <Link href="/mentor/requests" className="btn btn-primary">

@@ -40,7 +40,7 @@ export default function Community({ headline = "This year's nomads guide the nex
         <Reveal>
           <h2 className="display max-w-[16ch] text-[40px] sm:text-[64px]">{headline}</h2>
           <p className="mt-5 max-w-[54ch] text-[17px] leading-relaxed text-ink-2">
-            {body ?? "A mentor is someone who already made your exact move: same passport, same destination. They answer the questions no official page does, and when you land, you become one."}
+            {body ?? "Someone who made your exact move: same passport, same city. When you land, you become one."}
           </p>
         </Reveal>
         <div className="relative mt-14" style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}>

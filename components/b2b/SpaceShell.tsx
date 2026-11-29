@@ -82,25 +82,25 @@ const COPY: Record<PartnerSpace, { kicker: string; gateTitle: string; gateLead: 
   university: {
     kicker: "Nomad for universities",
     gateTitle: "The University space is private",
-    gateLead: "This is where the international office follows incoming students: who activated Nomad, who is stuck and who is about to miss the TIE window.",
+    gateLead: "Follow incoming students: who activated, who is stuck, who is near the TIE window.",
     landing: "/universities",
   },
   company: {
     kicker: "Nomad for companies",
     gateTitle: "The Company space is private",
-    gateLead: "This is where HR and mobility teams follow every foreign employee: permits, documents, renewals and the files HR signs.",
+    gateLead: "Every foreign employee: permits, documents, renewals and files to sign.",
     landing: "/business",
   },
   expert: {
     kicker: "Nomad Expert Console",
     gateTitle: "The Expert console is private",
-    gateLead: "Internal to Nomad. Lawyers and gestores review the work Autopilot prepared before a traveller signs.",
+    gateLead: "Internal. Lawyers and gestores review Autopilot's work before a traveller signs.",
     landing: "/experts",
   },
   mentor: {
     kicker: "Nomad for mentors and ambassadors",
     gateTitle: "The Mentor space is private",
-    gateLead: "This is where mentors follow the students they guide, where campus ambassadors follow the students they brought in, and where both see what they earn.",
+    gateLead: "Your mentees, your referrals and what you earn.",
     landing: "/mentoring",
   },
 };

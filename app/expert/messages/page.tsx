@@ -21,8 +21,8 @@ export default function Messages() {
         title="Messages"
         lead={
           unread > 0
-            ? `${unread} ${unread === 1 ? "message is" : "messages are"} waiting for you. Open a case to write to the traveller at any time, not only when they upload something.`
-            : "Every conversation with an applicant. Open a case to write to the traveller at any time, not only when they upload something."
+            ? `${unread} ${unread === 1 ? "message" : "messages"} waiting. Write to a traveller any time.`
+            : "Every conversation with an applicant. Write any time."
         }
       />
       <div className="divide-y divide-[var(--line)] border-t border-line">

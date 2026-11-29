@@ -348,7 +348,7 @@ export default function Onboarding() {
                         </button>
                       ))}
                     </div>
-                    {mode === "worker" && <p className="mt-3 text-[13.5px] text-muted">Madrid content covers the student to work route first. For other routes you get the general plan, and we mark what is not verified yet.</p>}
+                    {mode === "worker" && <p className="mt-3 text-[13.5px] text-muted">Madrid covers student to work first. Other routes get the general plan, unverified steps marked.</p>}
                   </fieldset>
                   {mode === "worker" ? (
                     <label className="block">
@@ -370,7 +370,7 @@ export default function Onboarding() {
                     <label className="block">
                       <span className={LABEL}>Invite code from your university (optional)</span>
                       <input className={`${FIELD} font-mono uppercase tracking-[0.06em]`} value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="From your admission email" autoComplete="off" />
-                      <span className="mt-2 block text-[13px] text-muted">If your international office invited you, they may cover the person-led plan.</span>
+                      <span className="mt-2 block text-[13px] text-muted">Invited by your university? They may cover the person-led plan.</span>
                     </label>
                   )}
                 </>

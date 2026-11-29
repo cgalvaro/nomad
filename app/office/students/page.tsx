@@ -29,7 +29,7 @@ export default function Students() {
 
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Students" }]} title="Students" lead="Everyone in the current intake. Open a student to see their plan, where they are stuck and when their TIE window closes." />
+      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Students" }]} title="Students" lead="The current intake. Open one for their plan, blockers and TIE window." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, origin, programme" aria-label="Search students" className={`${fieldCls} !w-72 !py-2.5 !text-[14.5px]`} />
         <select value={f} onChange={(e) => setF(e.target.value as "All" | Status)} aria-label="Filter by status" className={`${fieldCls} !w-auto !py-2.5 !text-[14.5px]`}>

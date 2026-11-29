@@ -25,7 +25,7 @@ export default function EmployerOverview() {
     <Page>
       <PageHead
         title={`Welcome back, ${first}`}
-        lead="Every foreign employee, where their permit stands and what is waiting for you. Nomad prepares each file and HR signs it. Nothing reaches an authority without your approval."
+        lead="Every foreign employee and what waits for you. Nomad prepares, HR signs."
         art={<Company size={190} />}
         actions={
           <Link href="/employer/hire" className="btn btn-primary">
@@ -52,7 +52,7 @@ export default function EmployerOverview() {
         <div className="space-y-14">
           <section>
             <H2>Waiting for you</H2>
-            {attention.length === 0 && <p className="text-[15px] text-ink-2">Nothing is waiting. Nomad will tell you when it is.</p>}
+            {attention.length === 0 && <p className="text-[15px] text-ink-2">Nothing waiting.</p>}
             <ul className="space-y-1">
               {attention.slice(0, 5).map(({ e, a }, i) => (
                 <Reveal key={e.id} delay={i * 0.04}>

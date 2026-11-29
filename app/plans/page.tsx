@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { CalendarRange, Check, GraduationCap, X } from "lucide-react";
 import { animate } from "motion/react";
 import { useApp, type Plan, type PlanPayer } from "@/lib/store";
 import { formatDate } from "@/lib/content";
@@ -90,7 +90,17 @@ export default function Plans() {
       <header className="px-4 pb-8 pt-8 text-center sm:px-5 lg:pt-14">
         <p className="eyebrow">Plans</p>
         <h1 className="display mx-auto mt-2 max-w-[18ch] text-[40px] sm:text-[56px] lg:text-[72px]">Start free. Add help when it matters.</h1>
-        <p className="mx-auto mt-4 max-w-[52ch] text-[16px] leading-relaxed text-ink-2">Quarterly, cancel anytime. Your university or employer can pay for the plans with a person on your side.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <span className="chip">
+            <CalendarRange size={13} /> Quarterly
+          </span>
+          <span className="chip">
+            <X size={13} /> Cancel anytime
+          </span>
+          <span className="chip">
+            <GraduationCap size={13} /> University or employer can pay
+          </span>
+        </div>
       </header>
 
       <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-5">
@@ -158,7 +168,7 @@ export default function Plans() {
         <Reveal>
           <section className="mx-auto max-w-3xl pt-4">
             <h2 className="font-display text-[26px] font-semibold tracking-[-0.035em] text-ink">Who pays</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">Autopilot and First Class can be paid by you, your university or your employer. Pick who is paying when you switch.</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">For Autopilot and First Class.</p>
             <div className="mt-4 max-w-md">
               <Tabs<string>
                 options={PAYERS.map((p) => p.label)}
@@ -171,7 +181,7 @@ export default function Plans() {
               />
             </div>
             <p className="mt-6 text-[15px] leading-relaxed text-ink-2">
-              Employers pay <span className="tnum font-semibold text-ink">€39.99</span> per foreign employee per quarter: permit, renewals and deadlines in one place.{" "}
+              Employers: <span className="tnum font-semibold text-ink">€39.99</span> per foreign employee a quarter.{" "}
               <Link href="/employer" className="font-semibold text-accent underline underline-offset-[3px]">
                 Employer workspace
               </Link>

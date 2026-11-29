@@ -6,7 +6,8 @@ import Mono from "@/components/b2b/Mono";
 import { H2, Page, PageHead } from "@/components/b2b/kit";
 import { personHref } from "@/components/b2b/employer/bits";
 import { FINE_MAX, FINE_MIN, PRICE_CENTS, RISK_LABEL, RISK_TONE, riskOf, useEmployees } from "@/components/b2b/employer/model";
-import { StatusText } from "@/components/ui";
+import { AlertTriangle, CalendarClock, Scale, Users } from "lucide-react";
+import { More, StatusText } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { eur } from "@/lib/b2b";
 
@@ -22,7 +23,7 @@ export default function Compliance() {
 
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "Compliance" }]} title="What irregular employment costs" lead="Hiring someone from abroad is not only a form to fill in. If the authorisation lapses while they work for you, the fine lands on the company." />
+      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "Compliance" }]} title="What irregular employment costs" lead="If an authorisation lapses while they work for you, the fine lands on the company." />
 
       <Reveal>
         <section className="max-w-3xl">
@@ -30,10 +31,26 @@ export default function Compliance() {
             {money(FINE_MIN)} to {money(FINE_MAX)}
           </p>
           <p className="mt-4 text-[18px] leading-relaxed text-ink">per worker, for employing a foreign national without the authorisation to work.</p>
-          <p className="mt-4 max-w-[62ch] text-[16px] leading-relaxed text-ink-2">
+          <div className="mt-5 flex flex-wrap gap-2">
+            <span className="chip">
+              <Users size={13} /> Counted per person
+            </span>
+            <span className="chip">
+              <AlertTriangle size={13} className="text-stamp" /> Very serious infringement
+            </span>
+            <span className="chip">
+              <CalendarClock size={13} /> Riskiest: study-to-work gap, renewals
+            </span>
+          </div>
+          <More className="mt-4">
             Spanish immigration law treats this as a very serious infringement, and the fine is counted per person, not per company. Three people whose permits quietly lapsed is not one problem, it is three. The risk is highest at the moments nobody is watching: the gap between a student stay ending and the work permit starting, and the renewal window.
+          </More>
+          <p className="mt-4 flex max-w-[62ch] items-start gap-2 rounded-2xl bg-sunk px-3 py-2 text-[12.5px] leading-relaxed text-muted">
+            <Scale size={13} className="mt-0.5 shrink-0" />
+            <span>
+              <b className="font-semibold text-ink-2">Source: Ley Orgánica 4/2000</b>, art. 54.1.d and art. 55. Check the current text with your legal counsel.
+            </span>
           </p>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-muted">Source: Ley Orgánica 4/2000, art. 54.1.d (infringement) and art. 55 (penalty scale). Check the current text with your legal counsel.</p>
         </section>
       </Reveal>
 

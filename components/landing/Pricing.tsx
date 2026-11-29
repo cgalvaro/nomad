@@ -99,7 +99,7 @@ export default function Pricing({ cta = "/signup?space=traveller" }: { cta?: str
         </Reveal>
 
         <Reveal className="mx-auto mt-16 max-w-[56ch] space-y-2 text-center text-[15px] leading-relaxed text-ink-2">
-          <p>Your university or employer can pay for you. Ask for an invite code before you start.</p>
+          <p>Your university or employer can pay. Ask for an invite code.</p>
           <p className="text-muted">
             Hiring from abroad? Companies pay <span className="tnum font-semibold text-ink-2">€39.99</span> per foreign employee per quarter.{" "}
             <Link href="/business" className="font-semibold text-accent underline-offset-4 hover:underline">

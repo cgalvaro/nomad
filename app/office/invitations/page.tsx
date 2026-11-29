@@ -52,7 +52,7 @@ Questions? Reply to this email and the International Office will help.`;
 
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Invitations" }]} title="Invitations" lead="Students join with a code. Share it in the admission email, or import a list and Nomad invites them directly." />
+      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Invitations" }]} title="Invitations" lead="Share the code in the admission email, or import a list." />
 
       <div className="grid gap-16 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-20">
         <section>
@@ -84,12 +84,12 @@ Questions? Reply to this email and the International Office will help.`;
               </div>
             </article>
           </div>
-          <p className="mt-3 text-[13.5px] text-muted">This is the text for the admission email. Edit it as you like before you send it.</p>
+          <p className="mt-3 text-[13.5px] text-muted">Admission email text. Edit freely.</p>
         </section>
 
         <section>
           <H2>Import a cohort</H2>
-          <p className="mb-4 text-[14.5px] leading-relaxed text-ink-2">Paste emails from your admissions list, one per line or separated by commas. Nomad finds the addresses and ignores the rest.</p>
+          <p className="mb-4 text-[14.5px] leading-relaxed text-ink-2">Paste emails, one per line or comma-separated.</p>
           <textarea value={pasted} onChange={(e) => { setPasted(e.target.value); setSent(null); }} rows={7} placeholder={"marta.ortiz@email.com\nrohan.mehta@email.com"} aria-label="Student emails" className={fieldCls} />
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <button type="button" className="btn btn-primary" disabled={emails.length === 0 || sent !== null} onClick={() => setSent(emails.length)}>

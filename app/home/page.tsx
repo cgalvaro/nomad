@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bot, CalendarClock, Check, Clock, Euro, Sparkles } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { cityCode, estimateDue, getDestination, isBlocked, originCode, progressOf } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
@@ -12,7 +12,7 @@ import { useSession } from "@/lib/session";
 import { lastFromExpert, travellerThreadId, unreadFor, useMessageThreads, visibleTo } from "@/lib/expert-messages";
 import Mono from "@/components/b2b/Mono";
 import { IllustrationTile, MadridSkyline, illustrationForTask } from "@/components/illustrations";
-import { StatusText, type StatusTone } from "@/components/ui";
+import { SourceBadge, StatusText, type StatusTone } from "@/components/ui";
 import { CountUp, FloatingCard, Reveal, RevealGroup } from "@/components/motion";
 import { dayMonth, dayNum, daysUntil, longDate, monthShort, relativeDays } from "@/components/autopilot/helpers";
 import type { Phase } from "@/lib/types";
@@ -137,25 +137,20 @@ export default function Home() {
           <h1 className="display relative mt-3 max-w-[16ch] text-[40px] !text-white sm:max-w-[18ch] sm:text-[56px] lg:text-[68px]">
             {delta > 0 ? `You land in ${dest.city} on ${longDate(profile.arrivalDate)}.` : delta === 0 ? `You land in ${dest.city} today.` : `You landed in ${dest.city} on ${longDate(profile.arrivalDate)}.`}
           </h1>
-          <p className="relative mt-4 max-w-[46ch] text-[16px] leading-relaxed text-white/85">
+          <p className="relative mt-5 inline-flex items-baseline gap-2 rounded-full bg-white/15 px-4 py-2 text-[15px] text-white/85 backdrop-blur">
             {delta > 0 ? (
               <>
-                That is <CountUp to={delta} className="font-semibold text-white" /> {delta === 1 ? "day" : "days"} away. Here is what needs you, and what Nomad can take off your plate.
+                <CountUp to={delta} className="fig text-[22px] !text-white" /> {delta === 1 ? "day" : "days"} to go
               </>
             ) : delta === 0 ? (
-              "Welcome. Here is what needs you first, and what Nomad can take off your plate."
+              "Welcome to " + dest.city
+            ) : -delta < 60 ? (
+              <>
+                Day <CountUp to={-delta + 1} className="fig text-[22px] !text-white" /> in {dest.city}
+              </>
             ) : (
               <>
-                {-delta < 60 ? (
-                  <>
-                    Day <CountUp to={-delta + 1} className="font-semibold text-white" /> in {dest.city}.
-                  </>
-                ) : (
-                  <>
-                    <CountUp to={-delta} className="font-semibold text-white" /> days in {dest.city} so far.
-                  </>
-                )}{" "}
-                Here is what needs you, and what Nomad can take off your plate.
+                <CountUp to={-delta} className="fig text-[22px] !text-white" /> days in {dest.city}
               </>
             )}
           </p>
@@ -174,7 +169,7 @@ export default function Home() {
               </span>
             </div>
             <p className="mt-1 text-[14.5px] text-muted">
-              <CountUp to={prog.done} /> of {prog.total} procedures done, <CountUp to={prog.pct} suffix="%" /> of the way.
+              <CountUp to={prog.done} />/{prog.total} done · <CountUp to={prog.pct} suffix="%" />
             </p>
             <div className="relative mt-8">
               <div className="absolute left-[18px] right-[18px] top-[17px] h-[4px] rounded-full bg-sunk" aria-hidden>
@@ -223,7 +218,7 @@ export default function Home() {
               <Reveal>
                 <div className="relative overflow-hidden rounded-[32px] bg-card p-6 shadow-[var(--shadow-lift)] sm:p-9">
                   <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-accent-soft blur-3xl" aria-hidden />
-                  <div className="relative grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-10">
+                  <div className="relative grid items-center gap-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:gap-8">
                     <div className="min-w-0">
                       {focusRun ? (
                         <StatusText tone="warn">{STAGE_META[focusRun.stage].label}</StatusText>
@@ -234,8 +229,24 @@ export default function Home() {
                       )}
                       <h3 className="display mt-3 text-[28px] sm:text-[30px] lg:text-[32px]">{focusTask.title}</h3>
                       {focusTask.localName && <p className="mt-1 text-[14px] text-muted">{focusTask.localName}</p>}
-                      <p className="mt-3 max-w-[48ch] text-[16px] leading-relaxed text-ink-2">{focusRun ? focusLine(focusRun) : <span className="line-clamp-3">{focusTask.description}</span>}</p>
-                      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                      {focusRun ? (
+                        <p className="mt-3 max-w-[48ch] text-[16px] leading-relaxed text-ink-2">{focusLine(focusRun)}</p>
+                      ) : (
+                        <div className="mt-4 flex flex-col items-start gap-2">
+                          <span className="chip max-w-full" title={focusTask.estimatedTime}>
+                            <Clock size={13} /> <span className="truncate">{focusTask.estimatedTime}</span>
+                          </span>
+                          <span className="chip max-w-full" title={focusTask.cost}>
+                            <Euro size={13} /> <span className="truncate">{focusTask.cost}</span>
+                          </span>
+                          {focusTask.deadline && (
+                            <span className="chip max-w-full" title={focusTask.deadline}>
+                              <CalendarClock size={13} /> <span className="truncate">{focusTask.deadline}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         {focusRun ? (
                           <Link href={`/autopilot/${focusRun.taskId}`} className="btn-primary py-3.5">
                             {focusRun.stage === "ready_for_review" ? "Review and sign" : "Finish the details"} <ArrowRight size={16} />
@@ -251,14 +262,12 @@ export default function Home() {
                           See the steps
                         </Link>
                       </div>
-                      {focusTask.verificationStatus === "verified" && focusTask.lastVerified && (
-                        <p className="mt-5 text-[13px] text-muted">
-                          From {focusTask.officialSourceName}, checked on {dayMonth(focusTask.lastVerified)} {new Date(focusTask.lastVerified).getFullYear()}.
-                        </p>
-                      )}
+                      <div className="mt-5">
+                        <SourceBadge name={focusTask.officialSourceName} url={focusTask.officialSourceUrl} lastVerified={focusTask.lastVerified} status={focusTask.verificationStatus} compact />
+                      </div>
                     </div>
-                    <FloatingCard className="mx-auto sm:mx-0" amplitude={8}>
-                      <FocusArt size={200} className="h-[170px] w-[170px] sm:h-[230px] sm:w-[230px]" />
+                    <FloatingCard className="order-first mx-auto xl:order-none xl:mx-0" amplitude={8}>
+                      <FocusArt size={200} className="h-[130px] w-[130px] xl:h-[170px] xl:w-[170px]" />
                     </FloatingCard>
                   </div>
                 </div>
@@ -350,8 +359,8 @@ export default function Home() {
               <div className="flex items-center gap-5">
                 <IllustrationTile name="documents" size={84} />
                 <div>
-                  <p className="text-[16px] font-medium text-ink">Nothing is running yet.</p>
-                  <p className="mt-1 text-[14.5px] text-muted">Start a procedure and you will watch Nomad fill the form, check your documents and find an appointment.</p>
+                  <p className="text-[16px] font-medium text-ink">Nothing running yet.</p>
+                  <p className="mt-1 text-[14.5px] text-muted">Forms, documents, appointment: Nomad prepares them.</p>
                   <Link href="/autopilot" className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-accent">
                     See what Nomad can prepare <ArrowRight size={14} />
                   </Link>
@@ -405,7 +414,7 @@ export default function Home() {
             ) : (
               <p className="text-[15px] text-ink-2">No open deadlines with a known rule.</p>
             )}
-            <p className="mt-3 text-[13px] text-muted">Dates are estimated from your arrival. The rule on the official page is what counts.</p>
+            <p className="mt-3 text-[13px] text-muted">Estimated from your arrival. The official rule counts.</p>
           </section>
 
           {top && (
@@ -430,24 +439,34 @@ export default function Home() {
                     <span className="block text-[14px] text-muted">{top.mentor.move}</span>
                   </span>
                 </Link>
-                {top.reasons.length > 0 && <p className="mt-3 text-[14.5px] leading-relaxed text-ink-2">Matched because of {top.reasons.slice(0, 3).join(", ").toLowerCase()}.</p>}
+                {top.reasons.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Matched because of">
+                    {top.reasons.slice(0, 3).map((r) => (
+                      <span key={r} className="chip">
+                        <Check size={12} className="text-ok" /> {r}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </section>
             </Reveal>
           )}
 
           <Reveal>
             <section aria-label="Your plan and shortcuts">
-              <p className="text-[15px] leading-relaxed text-ink-2">
-                You are on <b className="text-ink">{PLAN_LABEL[plan]}</b>, with {activeRuns.length === 0 ? "nothing" : activeRuns.length === 1 ? "one procedure" : `${activeRuns.length} procedures`} on Autopilot.
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="chip">
+                  <Sparkles size={13} className="text-accent" /> {PLAN_LABEL[plan]}
+                </span>
+                <span className="chip">
+                  <Bot size={13} /> {activeRuns.length} on Autopilot
+                </span>
                 {plan !== "first-class" && (
-                  <>
-                    {" "}
-                    <Link href="/plans" className="inline-flex items-center gap-0.5 font-semibold text-accent">
-                      Compare plans <ArrowUpRight size={14} />
-                    </Link>
-                  </>
+                  <Link href="/plans" className="inline-flex items-center gap-0.5 text-[13.5px] font-semibold text-accent">
+                    Compare plans <ArrowUpRight size={14} />
+                  </Link>
                 )}
-              </p>
+              </div>
               <ul className="mt-5 divide-y divide-line/60">
                 <li>
                   <Link href="/chat/assistant" className="group flex items-center justify-between py-3.5 text-[16px] font-medium text-ink">

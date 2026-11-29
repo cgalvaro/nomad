@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, ArrowUpRight, Check, Info, Lock } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Info, Lock } from "lucide-react";
 import { formatDate } from "@/lib/content";
 import type { Task, TaskStatus } from "@/lib/types";
 import { Logo, LogoMark } from "./brand/Logo";
@@ -103,7 +103,10 @@ export function Pill({ children, className = "" }: { children: React.ReactNode; 
   return <span className={`pill ${className}`}>{children}</span>;
 }
 
-/** Official source as a quiet row: sentence-case caption + source name. On every task and every assistant answer. */
+/**
+ * Official source as a small seal: check + "Official" + verification date, then the source name.
+ * On every task and every assistant answer. Never drop the date.
+ */
 export function SourceBadge({
   name,
   url,
@@ -120,34 +123,108 @@ export function SourceBadge({
   const verified = status === "verified" && !!url;
   const Inner = (
     <>
-      <span className={`grid shrink-0 place-items-center rounded-full ${compact ? "h-7 w-7" : "h-8 w-8"} ${verified ? "bg-ok-soft text-ok" : "bg-sunk text-muted"}`}>
-        {verified ? <Check size={compact ? 14 : 15} strokeWidth={2.6} /> : <Info size={compact ? 14 : 15} />}
+      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${verified ? "bg-ok-soft text-ok" : "bg-card text-muted"}`}>
+        {verified ? <Check size={11} strokeWidth={3} /> : <Info size={11} />}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] text-muted">{verified ? `Official source, verified ${lastVerified ? formatDate(lastVerified) : ""}` : "Source pending, to be verified"}</span>
-        <span className="block truncate text-[13.5px] font-medium text-ink">{name}</span>
-      </span>
-      {url && <ArrowUpRight size={15} className="shrink-0 text-muted" />}
+      <span className="shrink-0 font-semibold text-ink-2">{verified ? `Official · ${lastVerified ? formatDate(lastVerified) : "date unknown"}` : "Source pending"}</span>
+      <span className={`min-w-0 truncate text-muted ${compact ? "max-w-[18ch]" : "max-w-[34ch]"}`}>{name}</span>
+      {url && <ArrowUpRight size={13} className="shrink-0 text-muted" />}
     </>
   );
-  const cls = `flex items-center gap-3 rounded-2xl bg-sunk ${compact ? "p-2" : "p-2.5"}`;
+  const cls = "inline-flex max-w-full items-center gap-2 rounded-full bg-sunk py-1 pl-1 pr-3 text-[12.5px]";
+  const title = verified ? `Official source: ${name}, verified ${lastVerified ? formatDate(lastVerified) : ""}` : `Source pending, to be verified: ${name}`;
   return url ? (
-    <a href={url} target="_blank" rel="noreferrer" className={`${cls} transition hover:bg-hover hover:shadow-[inset_0_0_0_1.5px_var(--line-2)]`}>
+    <a href={url} target="_blank" rel="noreferrer" title={title} className={`${cls} transition hover:bg-hover hover:shadow-[inset_0_0_0_1.5px_var(--line-2)]`}>
       {Inner}
     </a>
   ) : (
-    <div className={cls}>{Inner}</div>
+    <span title={title} className={cls}>
+      {Inner}
+    </span>
+  );
+}
+
+/** Folded detail: "More details" disclosure for secondary text. Keeps the info, hides the wall. */
+export function More({ children, label = "More details", className = "" }: { children: React.ReactNode; label?: string; className?: string }) {
+  return (
+    <details className={`more group ${className}`}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[13.5px] font-semibold text-accent [&::-webkit-details-marker]:hidden">
+        <ChevronDown size={15} className="transition group-open:rotate-180" aria-hidden />
+        <span className="group-open:hidden">{label}</span>
+        <span className="hidden group-open:inline">Less</span>
+      </summary>
+      <div className="mt-3 text-[14.5px] leading-relaxed text-ink-2">{children}</div>
+    </details>
+  );
+}
+
+/** First sentence up front, the rest folded under "More details". Nothing is dropped. */
+export function Lead({ text, className = "" }: { text: string; className?: string }) {
+  const m = text.match(/^(.+?[.!?])\s+(?=[A-Z(])/);
+  const head = m ? m[1] : text;
+  const rest = m ? text.slice(m[0].length) : "";
+  return (
+    <div className={className}>
+      <p className="max-w-[58ch] text-[17px] leading-relaxed text-ink">{head}</p>
+      {rest && <More className="mt-2">{rest}</More>}
+    </div>
+  );
+}
+
+/** Progress ring (0-100) with an optional centre label. */
+export function Ring({ value, size = 64, stroke = 7, children, label }: { value: number; size?: number; stroke?: number; children?: React.ReactNode; label?: string }) {
+  const gid = useId();
+  const v = Math.max(0, Math.min(100, value));
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? `${v}%`}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <defs>
+          <linearGradient id={`rg${gid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--blue)" />
+            <stop offset="1" stopColor="var(--violet)" />
+          </linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--sunk)" strokeWidth={stroke} fill="none" />
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={`url(#rg${gid})`}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - v / 100) }}
+          transition={{ duration: 1, ease: [0.2, 0.7, 0.2, 1] }}
+        />
+      </svg>
+      {children && <span className="absolute inset-0 grid place-items-center">{children}</span>}
+    </span>
+  );
+}
+
+/** Big number + short label. For scannable stat rows. */
+export function Stat({ value, label, tone }: { value: React.ReactNode; label: React.ReactNode; tone?: "ok" | "warn" | "accent" }) {
+  const c = tone === "ok" ? "!text-ok" : tone === "warn" ? "!text-stamp" : tone === "accent" ? "!text-accent" : "";
+  return (
+    <div className="min-w-0">
+      <p className={`fig text-[30px] leading-none sm:text-[36px] ${c}`}>{value}</p>
+      <p className="mt-1.5 text-[13px] leading-snug text-muted">{label}</p>
+    </div>
   );
 }
 
 export function TaskSources({ task }: { task: Task }) {
   return (
-    <div className="space-y-2">
+    <div className="flex flex-wrap gap-2">
       <SourceBadge name={task.officialSourceName} url={task.officialSourceUrl} lastVerified={task.lastVerified} status={task.verificationStatus} />
       {task.extraSources?.map((s) => (
         <SourceBadge key={s.url} name={s.name} url={s.url} lastVerified={s.lastVerified} status="verified" />
       ))}
-      {task.todo && <p className="px-1 text-[12.5px] leading-relaxed text-muted">{task.todo}</p>}
+      {task.todo && <p className="w-full px-1 text-[12.5px] leading-relaxed text-muted">{task.todo}</p>}
     </div>
   );
 }
