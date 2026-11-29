@@ -6,6 +6,7 @@ import { CircleCheck, PencilLine, UserRound } from "lucide-react";
 import { BankCard, Documents, Padron, Passport, ResidenceCard, Visa } from "@/components/illustrations";
 import { H2, Page, PageHead, fieldCls, useQueryId } from "@/components/b2b/kit";
 import { caseHref, useExpertCases } from "@/components/b2b/expert/model";
+import Conversation from "@/components/b2b/expert/Conversation";
 import RunStatusPill from "@/components/autopilot/RunStatusPill";
 import Timeline from "@/components/autopilot/Timeline";
 import { useSession } from "@/lib/session";
@@ -242,6 +243,15 @@ export default function CasePage() {
             </ul>
             {entries.some((e) => e.rec?.specimen) && <p className="mt-3 text-[13px] text-muted">Some files are generated demo specimens, marked as such on the image.</p>}
           </section>
+
+          <Conversation
+            cur={cur}
+            docs={entries.map((e) => ({ label: e.label, hasFile: !!e.rec }))}
+            onAskDocument={(label, reason) => {
+              const rec = entries.find((e) => e.label === label)?.rec;
+              if (rec) store.review(rec.id, "ask", `${by} asked for a new one: ${reason}`, by);
+            }}
+          />
 
           <section>
             <H2>Appointment and fee</H2>

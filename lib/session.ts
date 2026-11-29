@@ -116,7 +116,17 @@ export function readSession(): Session | null {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as Session;
-    if (s && SPACES.some((x) => x.id === s.space) && typeof s.userName === "string" && typeof s.orgName === "string" && typeof s.email === "string") return s;
+    if (s && SPACES.some((x) => x.id === s.space) && typeof s.userName === "string" && typeof s.orgName === "string" && typeof s.email === "string") {
+      // Demo sessions always use the current demo names, so renamed demo people never linger from an old session.
+      if (s.email === "demo@nomad.es" && s.space !== "traveller") {
+        const accounts = SPACES.find((x) => x.id === s.space)!.accounts;
+        if (!accounts.some((a) => a.userName === s.userName)) {
+          const a = accounts[0];
+          return { ...s, orgName: a.orgName, userName: a.userName, role: a.role ?? s.role };
+        }
+      }
+      return s;
+    }
   } catch {}
   return null;
 }

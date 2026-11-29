@@ -16,6 +16,7 @@ import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill
 import FormReview from "@/components/autopilot/FormReview";
 import SignaturePanel from "@/components/autopilot/SignaturePanel";
 import Timeline from "@/components/autopilot/Timeline";
+import ExpertNote from "@/components/autopilot/ExpertNote";
 import DocSlot from "@/components/documents/DocSlot";
 import { matchRecord, useDocuments } from "@/lib/documents";
 import { dayNum, docIllustration, longDate, monthShort, thingsCount, weekdayShort } from "@/components/autopilot/helpers";
@@ -460,8 +461,10 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               <Link href="/expert" className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-accent">
                 Open the expert console (demo) <ArrowUpRight size={14} />
               </Link>
+              <ExpertNote taskId={taskId} bare />
             </section>
           )}
+          {run.stage !== "expert_review" && <ExpertNote taskId={taskId} />}
 
           {run.expert?.decision === "approved" && run.stage === "ready_for_review" && (
             <p className="flex items-start gap-3 text-[14.5px] leading-relaxed text-ink">

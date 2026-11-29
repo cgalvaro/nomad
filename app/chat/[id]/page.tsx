@@ -9,6 +9,8 @@ import { threadsFor, deliverDue, scheduleReply } from "@/lib/chats";
 import { getMentor } from "@/lib/mentors";
 import { B2B_KEYS, fmtTime, useStore, type MentorThread, type MsgRec } from "@/lib/b2b";
 import { useApp } from "@/lib/store";
+import { useSession } from "@/lib/session";
+import { sendFromTraveller, threadKey, unreadFor, useMessageThread } from "@/lib/expert-messages";
 import { Header } from "@/components/ui";
 import { Mentors } from "@/components/illustrations";
 import Mono from "@/components/b2b/Mono";
@@ -82,6 +84,60 @@ function Composer({ value, onChange, placeholder, disabled, onSubmit }: { value:
   );
 }
 
+/** The thread with the Nomad expert who checks a procedure. The expert can write at any time; the traveller can reply. */
+function ExpertThreadView({ taskId, name }: { taskId: string; name: string }) {
+  const { session, ready: sessionReady } = useSession();
+  const key = session?.email ? threadKey(session.email, taskId) : null;
+  const { thread, ready, markRead } = useMessageThread(key);
+  const [text, setText] = useState("");
+  const bottom = useRef<HTMLDivElement>(null);
+  const count = thread?.messages.length ?? 0;
+  const unread = thread ? unreadFor(thread, "traveller") : 0;
+
+  // Opening the thread, or a new message arriving while it is open, marks it as read.
+  useEffect(() => {
+    if (unread > 0) markRead("traveller");
+  }, [unread, markRead]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [count]);
+
+  if (!sessionReady || !ready) return null;
+  if (!thread || !key) return <Header title="No messages yet" back="/chat" subtitle="Your Nomad expert has not written to you about this procedure." />;
+
+  const send = () => {
+    const v = text.trim();
+    if (!v) return;
+    sendFromTraveller(key, name, v);
+    setText("");
+  };
+
+  return (
+    <main className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col">
+      <ChatHeader title="Your Nomad expert" sub={`${thread.expertName}, about ${thread.title}`} right={<Mono name={thread.expertName} size={44} />} />
+      <div className="flex-1 space-y-3 px-4 pt-4 sm:px-5">
+        <p className="mx-auto max-w-[44ch] pb-2 text-center text-[13.5px] leading-snug text-muted">
+          {thread.expertName} checks your {thread.title.toLowerCase()} and can write to you at any time.{" "}
+          <Link href={`/autopilot/${taskId}`} className="font-semibold text-accent">
+            Open the procedure
+          </Link>
+        </p>
+        {thread.messages.map((m) => (
+          <div key={m.id}>
+            <Bubble from={m.from === "traveller" ? "me" : "them"} text={m.text} ts={m.ts} />
+            {m.attachmentDocType && <p className="mt-1 px-1.5 text-[12.5px] text-muted">Asked for a new file: {m.attachmentDocType}</p>}
+          </div>
+        ))}
+        <p className="mx-auto max-w-[48ch] pt-4 text-center text-[12.5px] leading-snug text-muted">This is a demo, so the expert console runs in the same browser.</p>
+        <div ref={bottom} />
+      </div>
+      <div className="sticky bottom-24 mt-4 px-4 pb-2 sm:px-5 lg:bottom-6">
+        <Composer value={text} onChange={setText} onSubmit={send} placeholder={`Reply to ${thread.expertName.split(" ")[0]}`} />
+      </div>
+    </main>
+  );
+}
+
 export default function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { profile, log } = useApp();
@@ -114,6 +170,7 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
     bottom.current?.scrollIntoView({ block: "end" });
   }, [msgCount, pendingAt, extra[id]?.length]);
 
+  if (id.startsWith("expert-")) return profile ? <ExpertThreadView taskId={id.slice("expert-".length)} name={profile.name} /> : null;
   if (!profile || !ready) return null;
 
   if (mentorThread) {

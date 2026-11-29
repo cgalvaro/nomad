@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ComponentType, type ReactNode } from "react";
-import { BookOpenCheck, Building2, CalendarClock, CalendarDays, CheckCheck, CreditCard, GraduationCap, Inbox, LayoutDashboard, LineChart, Link2, LogOut, Mail, Scale, ShieldCheck, UserPlus, UserRound, Users, Wallet } from "lucide-react";
+import { BookOpenCheck, Building2, CalendarClock, CalendarDays, CheckCheck, CreditCard, GraduationCap, Inbox, LayoutDashboard, LineChart, Link2, LogOut, Mail, MessageSquare, Scale, ShieldCheck, UserPlus, UserRound, Users, Wallet } from "lucide-react";
 import { motion } from "motion/react";
 import { ThemeCycle, ThemeToggle, useTheme } from "@/components/AppShell";
 import { Logo } from "@/components/brand/Logo";
@@ -11,6 +11,7 @@ import Mono from "@/components/b2b/Mono";
 import { FaceAvatar } from "@/components/illustrations";
 import { avatarFor, offersOf, useMentorSpace } from "@/lib/mentor-space";
 import { spaceInfo, useSession } from "@/lib/session";
+import { useUnreadMessages } from "@/lib/expert-messages";
 
 export type PartnerSpace = "university" | "company" | "expert" | "mentor";
 
@@ -46,6 +47,7 @@ const NAVS: Record<PartnerSpace, ShellNav[]> = {
   ],
   expert: [
     { href: "/expert", label: "Queue", Icon: Inbox, exact: true },
+    { href: "/expert/messages", label: "Messages", Icon: MessageSquare },
     { href: "/expert/decided", label: "Decided", Icon: CheckCheck },
     { href: "/expert/guidelines", label: "Guidelines", Icon: BookOpenCheck },
   ],
@@ -234,6 +236,7 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
   const { session, ready } = useSession();
   const { theme, set } = useTheme();
   const { model } = useMentorSpace();
+  const expertUnread = useUnreadMessages("expert", space === "expert" ? session?.email : null);
   const pending = !!session && session.space === space && !!session.needsSetup;
   useEffect(() => {
     if (ready && pending) router.replace("/setup");
@@ -248,7 +251,7 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
   const waiting = model?.pendingRequests.length ?? 0;
   const nav: Item[] = NAVS[space]
     .filter((n) => !n.only || (n.only === "mentoring" ? offers.mentoring : offers.ambassador))
-    .map((n) => (n.href === "/mentor/requests" ? { ...n, badge: waiting } : n));
+    .map((n) => (n.href === "/mentor/requests" ? { ...n, badge: waiting } : n.href === "/expert/messages" ? { ...n, badge: expertUnread } : n));
   const SpaceIcon = SPACE_ICON[space];
   const first = session.userName.split(" ")[0];
 

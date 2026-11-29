@@ -7,10 +7,16 @@ import { Page, PageHead, Stats } from "@/components/b2b/kit";
 import { caseHref, useExpertCases } from "@/components/b2b/expert/model";
 import RunStatusPill from "@/components/autopilot/RunStatusPill";
 import { useSession } from "@/lib/session";
+import { EXAMPLE_OWNER, threadKey, unreadFor, useMessageThreads } from "@/lib/expert-messages";
 
 export default function Queue() {
   const { session } = useSession();
   const { cases, liveCases, examples, decided, decidedToday, loaded } = useExpertCases();
+  const { threads } = useMessageThreads();
+  const unreadOf = (caseId: string, example: boolean) => {
+    const t = threads.find((x) => x.key === threadKey(example ? EXAMPLE_OWNER : (session?.email ?? ""), caseId));
+    return t ? unreadFor(t, "expert") : 0;
+  };
   return (
     <Page>
       <PageHead
@@ -38,7 +44,15 @@ export default function Queue() {
             cases.map((c) => (
               <Link key={c.id} href={caseHref(c.id)} className="group -mx-3 grid items-center gap-x-5 gap-y-0.5 rounded-xl px-3 py-4 transition-colors hover:bg-hover md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_24px]">
                 <span className="min-w-0">
-                  <span className="block truncate text-[15.5px] font-semibold text-ink">{c.title}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="truncate text-[15.5px] font-semibold text-ink">{c.title}</span>
+                    {unreadOf(c.id, c.example) > 0 && (
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-medium text-ink-2">
+                        <span className="h-2 w-2 rounded-full bg-violet" aria-hidden />
+                        New message
+                      </span>
+                    )}
+                  </span>
                   <span className="block font-mono text-[12.5px] text-muted">{c.form}</span>
                 </span>
                 <span className="truncate text-[14.5px] text-ink-2">{c.applicant}</span>

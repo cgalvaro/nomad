@@ -8,6 +8,9 @@ import { statusOf, useApp } from "@/lib/store";
 import { STAGE_META, type AutopilotRun, type RunEntry } from "@/lib/autopilot";
 import { rankMentors } from "@/lib/mentors";
 import { useDocuments } from "@/lib/documents";
+import { useSession } from "@/lib/session";
+import { lastFromExpert, travellerThreadId, unreadFor, useMessageThreads, visibleTo } from "@/lib/expert-messages";
+import Mono from "@/components/b2b/Mono";
 import { IllustrationTile, MadridSkyline, illustrationForTask } from "@/components/illustrations";
 import { StatusText, type StatusTone } from "@/components/ui";
 import { CountUp, FloatingCard, Reveal, RevealGroup } from "@/components/motion";
@@ -74,7 +77,10 @@ export default function Home() {
   const { profile, checklist, statuses, runs, plan, inPerson } = useApp();
   const wallet = useDocuments();
   const reduce = useReducedMotion();
+  const { session } = useSession();
+  const { threads: expertThreads } = useMessageThreads();
   if (!profile) return null;
+  const expertUnread = visibleTo(expertThreads, "traveller", session?.email).filter((t) => unreadFor(t, "traveller") > 0);
 
   const dest = getDestination(profile.destinationId);
   const firstName = profile.name.split(" ")[0];
@@ -259,6 +265,28 @@ export default function Home() {
               </Reveal>
             ) : (
               <p className="text-[16px] text-ink-2">Nothing pending. Every procedure unlocked so far is done.</p>
+            )}
+
+            {expertUnread.length > 0 && (
+              <RevealGroup className="mt-6 space-y-2" stagger={0.07} y={12}>
+                {expertUnread.map((t) => {
+                  const last = lastFromExpert(t);
+                  return (
+                    <Reveal key={t.key}>
+                      <Link href={`/chat/${travellerThreadId(t.caseId)}`} className="group -mx-3 flex items-center gap-4 rounded-[22px] px-3 py-2.5 transition hover:bg-card hover:shadow-[var(--shadow)]">
+                        <Mono name={t.expertName} size={56} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[16px] font-semibold text-ink">{t.expertName} wrote to you</span>
+                          <span className="block truncate text-[13.5px] text-muted">
+                            {t.title}: {last?.text}
+                          </span>
+                        </span>
+                        <ArrowRight size={17} className="text-faint transition group-hover:translate-x-1 group-hover:text-ink" />
+                      </Link>
+                    </Reveal>
+                  );
+                })}
+              </RevealGroup>
             )}
 
             {others.length > 0 && (

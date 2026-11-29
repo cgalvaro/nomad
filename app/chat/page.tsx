@@ -8,6 +8,8 @@ import { threadsFor, deliverDue, type ChatFilter } from "@/lib/chats";
 import { getMentor } from "@/lib/mentors";
 import { B2B_KEYS, fmtTime, useStore, type MentorThread, type MsgRec } from "@/lib/b2b";
 import { useApp } from "@/lib/store";
+import { useSession } from "@/lib/session";
+import { lastMessage, travellerThreadId, unreadFor, useMessageThreads, visibleTo } from "@/lib/expert-messages";
 import { Tabs } from "@/components/ui";
 import { LogoMark } from "@/components/brand/Logo";
 import { Mentors } from "@/components/illustrations";
@@ -23,10 +25,14 @@ interface Row {
   unread: number;
   last: string;
   sortKey: number;
+  /** Name shown in the avatar when it differs from the row name. */
+  avatar?: string;
 }
 
 export default function Chats() {
   const { profile } = useApp();
+  const { session } = useSession();
+  const { threads: expertThreads } = useMessageThreads();
   const reduce = useReducedMotion();
   const [filter, setFilter] = useState<ChatFilter>("All");
   const [q, setQ] = useState("");
@@ -65,11 +71,27 @@ export default function Chats() {
       const last = t.messages[t.messages.length - 1];
       return [{ id: t.id, name: m.name, role: `Mentor, ${m.nationalityLabel} in ${m.city}`, group: "Mentors", time: fmtTime(last?.ts ?? t.updated), unread: t.unread, last: last ? (last.from === "me" ? `You: ${last.text}` : last.text) : "", sortKey: new Date(last?.ts ?? t.updated).getTime() }];
     });
+    const expertRows: Row[] = visibleTo(expertThreads, "traveller", session?.email)
+      .filter((t) => t.messages.length > 0)
+      .map((t) => {
+        const last = lastMessage(t);
+        return {
+          id: travellerThreadId(t.caseId),
+          name: "Your Nomad expert",
+          avatar: t.expertName,
+          role: `${t.expertName}, ${t.title}`,
+          group: "Work",
+          time: fmtTime(last.ts),
+          unread: unreadFor(t, "traveller"),
+          last: last.from === "traveller" ? `You: ${last.text}` : last.text,
+          sortKey: new Date(last.ts).getTime(),
+        };
+      });
     // Threads you wrote in float above the untouched seeded ones.
     const touched = base.filter((r) => r.sortKey > 0);
     const rest = base.filter((r) => r.sortKey <= 0);
-    return [...[...mentorRows, ...touched].sort((a, b) => b.sortKey - a.sortKey), ...rest];
-  }, [profile, mt, extra]);
+    return [...[...expertRows, ...mentorRows, ...touched].sort((a, b) => b.sortKey - a.sortKey), ...rest];
+  }, [profile, mt, extra, expertThreads, session?.email]);
 
   if (!profile) return null;
   const shown = rows.filter((t) => (filter === "All" || t.group === filter) && (t.name + t.role).toLowerCase().includes(q.toLowerCase()));
@@ -115,7 +137,7 @@ export default function Chats() {
             {shown.map((t, i) => (
               <motion.li key={t.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03 }}>
                 <Link href={`/chat/${t.id}`} className="-mx-3 flex items-center gap-3.5 rounded-2xl px-3 py-3 transition hover:bg-hover">
-                  <Mono name={t.name} size={48} />
+                  <Mono name={t.avatar ?? t.name} size={48} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={`truncate text-[16px] tracking-[-0.01em] text-ink ${t.unread > 0 ? "font-semibold" : "font-medium"}`}>{t.name}</span>
