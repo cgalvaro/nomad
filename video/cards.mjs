@@ -20,7 +20,7 @@ for (const [name, html] of Object.entries(cards)) {
   await writeFile(`cards/${name}.html`, html);
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, recordVideo: { dir: 'out/tmp/rec-card-' + name, size: { width: 1920, height: 1080 } } });
   const p = await ctx.newPage(); await p.goto('file:///' + process.cwd().replace(/\\/g, '/') + `/cards/${name}.html`);
-  await p.waitForTimeout(name === 'open' ? 4600 : 4800); await ctx.close();
+  await p.waitForTimeout(name === 'open' ? 3900 : 4200); await ctx.close();
   const d = 'out/tmp/rec-card-' + name; const f = (await readdir(d)).find((x) => x.endsWith('.webm'));
   await rename(`${d}/${f}`, `out/tmp/card-${name}.webm`);
 }

@@ -5,9 +5,9 @@ import { readdirSync, existsSync, statSync } from 'node:fs';
 const version = process.env.VERSION ?? (() => { const n = readdirSync('out').filter((f) => /^nomad-demo-v\d+\.mp4$/.test(f)).map((f) => +f.match(/\d+/)[0]); return (Math.max(0, ...n) + 1); })();
 const X = 0.4;
 // [file, target seconds, trim-start seconds]
-const clips = [
-  ['card-open', 4.0, 0.35], ['scene-1-arrive', 7.0, 0.5], ['scene-2-plan', 7.0, 0.5], ['scene-3-autopilot', 21.0, 0.5],
-  ['scene-4-expert', 7.0, 0.5], ['scene-5a-company', 3.6, 0.5], ['scene-5b-university', 3.6, 0.5], ['scene-6-resolved', 6.0, 0.5], ['card-close', 4.5, 0.35],
+ const clips = [
+  ['card-open', 4.0, 0.35], ['scene-1-arrive', 7.5, 0.5], ['scene-2-plan', 6.5, 0.5], ['scene-3-autopilot', 23.0, 0.5],
+  ['scene-4-expert', 6.8, 0.5], ['scene-5a-company', 3.4, 0.5], ['scene-5b-university', 3.4, 0.5], ['scene-6-resolved', 5.5, 0.5], ['card-close', 4.2, 0.35],
 ].filter(([f]) => existsSync(`out/tmp/${f}.webm`));
 
 function probeDur(f) { const r = spawnSync(ffmpeg, ['-i', f], { encoding: 'utf8' }); const m = r.stderr.match(/Duration: (\d+):(\d+):([\d.]+)/); return +m[1] * 3600 + +m[2] * 60 + +m[3]; }

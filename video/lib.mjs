@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 export const B = 'http://localhost:4100/proyecto';
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const PACE = +(process.env.PACE ?? 0.7);
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms * PACE));
 
 export async function startServer() {
   try { if ((await fetch(B + '/')).ok) return { kill() {} }; } catch {}
@@ -67,7 +68,7 @@ export async function pointer(page, loc, ms = 650) {
   await glide(page, b.x + b.width / 2 + (Math.random() * 8 - 4), b.y + b.height / 2, ms); return b;
 }
 export async function click(page, loc, ms = 650) { await pointer(page, loc, ms); await sleep(120); await page.mouse.down(); await sleep(60); await page.mouse.up(); await sleep(250); }
-export async function type(page, loc, text, delay = 55) { await click(page, loc, 500); await loc.first().pressSequentially(text, { delay }); }
+export async function type(page, loc, text, delay = 55) { await click(page, loc, 500); await loc.first().pressSequentially(text, { delay: delay * PACE }); }
 
 export async function login(browser, space, email = 'demo@nomad.es') {
   const { ctx, page } = await setup(browser);
