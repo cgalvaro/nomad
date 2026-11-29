@@ -1,12 +1,13 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { writeFile, mkdir, rm } from 'node:fs/promises';
 import ffmpegPath from 'ffmpeg-static';
-export const B = 'http://localhost:4100/proyecto';
+export const B = process.env.BASE ?? 'http://localhost:3107'; // npm run dev (main); static export: http://localhost:4100/proyecto
 export const PACE = +(process.env.PACE ?? 1);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms * PACE));
 
 export async function startServer() {
   try { if ((await fetch(B + '/')).ok) return { kill() {} }; } catch {}
+  if (!B.includes('4100')) throw new Error('start the app first: npm run dev -- -p 3107');
   const p = spawn(process.execPath, ['../scripts/serve-pages.mjs'], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch(B + '/')).ok) return p; } catch {} await sleep(250); }
   throw new Error('server not up');
