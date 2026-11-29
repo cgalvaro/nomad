@@ -1,0 +1,1 @@
+{"name":"nomad-video","private":true,"type":"module","scripts":{"video":"python music.py && node cards.mjs && node record.mjs && node compose.mjs"},"devDependencies":{"playwright":"1.58.2","ffmpeg-static":"^5.2.0"}}
