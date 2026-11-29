@@ -35,3 +35,6 @@ next-env.d.ts
 **/.impeccable/live/*.png
 # impeccable-ignore-end
 .next-pages/
+
+video/node_modules
+video/out/tmp

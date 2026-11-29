@@ -56,7 +56,7 @@ const MOBILE_TABS: { href: string; label: string; Icon: IconType }[] = [
 ];
 
 const PUBLIC_EXACT = ["/"];
-const WIDE_PUBLIC = ["/onboarding", "/signin", "/signup", "/setup", "/business", "/universities", "/experts", "/office", "/employer", "/expert", "/mentor"];
+const WIDE_PUBLIC = ["/onboarding", "/signin", "/signup", "/setup", "/business", "/universities", "/experts", "/mentoring", "/office", "/employer", "/expert", "/mentor"];
 
 const PLAN_LABEL: Record<string, string> = { compass: "Compass", autopilot: "Autopilot", "first-class": "First Class" };
 

@@ -101,7 +101,7 @@ const COPY: Record<PartnerSpace, { kicker: string; gateTitle: string; gateLead: 
     kicker: "Nomad for mentors and ambassadors",
     gateTitle: "The Mentor space is private",
     gateLead: "This is where mentors follow the students they guide, where campus ambassadors follow the students they brought in, and where both see what they earn.",
-    landing: "/experts",
+    landing: "/mentoring",
   },
 };
 

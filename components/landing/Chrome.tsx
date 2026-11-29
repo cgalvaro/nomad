@@ -8,17 +8,18 @@ import { Logo } from "@/components/brand/Logo";
 import { ThemeCycle, useTheme } from "@/components/AppShell";
 import { spaceInfo, useSession, type Space } from "@/lib/session";
 
-export type Audience = "travellers" | "business" | "universities" | "experts";
+export type Audience = "travellers" | "business" | "universities" | "experts" | "mentors";
 
 export const AUDIENCES: { id: Audience; label: string; href: string }[] = [
   { id: "travellers", label: "For travellers", href: "/" },
   { id: "business", label: "For companies", href: "/business" },
   { id: "universities", label: "For universities", href: "/universities" },
   { id: "experts", label: "For experts", href: "/experts" },
+  { id: "mentors", label: "For mentors", href: "/mentoring" },
 ];
 
 /** The space each landing belongs to. Sign in and Sign up always point at it. */
-export const AUDIENCE_SPACE: Record<Audience, Space> = { travellers: "traveller", business: "company", universities: "university", experts: "expert" };
+export const AUDIENCE_SPACE: Record<Audience, Space> = { travellers: "traveller", business: "company", universities: "university", experts: "expert", mentors: "mentor" };
 
 const OPEN_LABEL: Record<Space, string> = { traveller: "Open your plan", university: "Open the University space", company: "Open the Company space", expert: "Open the Expert console", mentor: "Open the Mentor space" };
 
@@ -90,11 +91,11 @@ export function PublicHeader({ active }: { active: Audience; cta?: { label: stri
     return () => window.removeEventListener("scroll", on);
   }, []);
   const switcher = (
-    <nav aria-label="Who is Nomad for" className="flex items-center gap-0.5 overflow-x-auto rounded-full p-1">
+    <nav aria-label="Who is Nomad for" className="flex items-center gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {AUDIENCES.map((a) => {
         const on = a.id === active;
         return (
-          <Link key={a.id} href={a.href} aria-current={on ? "page" : undefined} className={`relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${on ? (scrolled ? "text-white" : "text-[#13155e]") : scrolled ? "text-ink-2 hover:text-ink" : "text-white/80 hover:text-white"}`}>
+          <Link key={a.id} href={a.href} aria-current={on ? "page" : undefined} className={`relative whitespace-nowrap rounded-full px-3 py-1.5 text-[13.5px] md:px-2.5 lg:px-3.5 font-medium transition-colors ${on ? (scrolled ? "text-white" : "text-[#13155e]") : scrolled ? "text-ink-2 hover:text-ink" : "text-white/80 hover:text-white"}`}>
             {on && <motion.span layoutId="aud-pill" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }} className={`absolute inset-0 -z-0 rounded-full ${scrolled ? "bg-gradient-to-r from-blue to-violet" : "bg-white"}`} />}
             <span className="relative">{a.label}</span>
           </Link>
@@ -108,7 +109,7 @@ export function PublicHeader({ active }: { active: Audience; cta?: { label: stri
         <Link href="/" aria-label="Nomad">
           <Logo size={20} variant={scrolled ? "color" : "white"} />
         </Link>
-        <div className="hidden md:block">{switcher}</div>
+        <div className="hidden min-w-0 md:block">{switcher}</div>
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           <span className="hidden sm:block">
             <ThemeCycle theme={theme} set={set} />
