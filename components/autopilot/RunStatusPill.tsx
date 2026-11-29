@@ -17,8 +17,3 @@ export default function RunStatusPill({ stage, className = "" }: { stage: RunSta
     </StatusText>
   );
 }
-
-/** Quiet honesty line shown on submission states. */
-export function SandboxNote({ className = "" }: { className?: string }) {
-  return <p className={`text-[12.5px] text-muted ${className}`}>Sandbox: nothing is sent to any authority.</p>;
-}

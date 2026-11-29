@@ -93,7 +93,7 @@ export default function AutopilotQueue() {
             <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-[52ch]">
                 <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">You are on Compass.</h2>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">You see every step. Autopilot does them with you. Try it free for 14 days or compare plans. This is a demo, so no payment is taken.</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">You see every step. Autopilot does them with you. Try it free for 14 days or compare plans.</p>
               </div>
               <div className="flex shrink-0 gap-2.5">
                 <button className="btn-primary" onClick={() => startTrial()}>
@@ -194,7 +194,6 @@ export default function AutopilotQueue() {
             </RevealGroup>
           </section>
         )}
-        <p className="text-[13px] text-muted">This is a sandbox. Nothing is sent to any authority.</p>
       </div>
     </main>
   );

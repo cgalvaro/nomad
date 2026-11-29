@@ -21,14 +21,14 @@ export default function Queue() {
     <Page>
       <PageHead
         title="Review queue"
-        lead={`${session?.userName.split(" ")[0] ?? "Reviewer"}, agents prepared these files. Check the form and the documents, then approve or send the case back with a note. Live cases come from the same browser as the traveller app.`}
+        lead={`${session?.userName.split(" ")[0] ?? "Reviewer"}, agents prepared these files. Check the form and the documents, then approve or send the case back with a note.`}
         art={<ApprovedStamp size={150} />}
       />
       <Stats
         items={[
-          { label: "Cases waiting", to: cases.length, note: `${liveCases.length} live, ${examples.length} ${examples.length === 1 ? "example" : "examples"}` },
+          { label: "Cases waiting", to: cases.length, note: liveCases.length > 0 ? `${liveCases.length} from Autopilot` : undefined },
           { label: "Decided today", to: decidedToday, note: decided.length > decidedToday ? `${decided.length} in total` : undefined },
-          { label: "Live cases", to: liveCases.length },
+          { label: "New from travellers", to: liveCases.length },
         ]}
       />
 
@@ -57,20 +57,13 @@ export default function Queue() {
                 </span>
                 <span className="truncate text-[14.5px] text-ink-2">{c.applicant}</span>
                 <span className="text-[14px] text-ink-2">
-                  {c.example ? `${c.status} (example)` : c.stage ? <RunStatusPill stage={c.stage} /> : c.status}
+                  {c.example ? c.status : c.stage ? <RunStatusPill stage={c.stage} /> : c.status}
                 </span>
                 <ChevronRight size={17} className="hidden text-faint transition-transform group-hover:translate-x-0.5 md:block" aria-hidden />
               </Link>
             ))}
         </div>
         {loaded && cases.length === 0 && <p className="py-10 text-center text-[15px] text-muted">The queue is empty. Nice work.</p>}
-        {liveCases.length === 0 && (
-          <p className="mt-4 max-w-[70ch] text-[13.5px] leading-relaxed text-muted">
-            No live cases yet. Start a procedure in Autopilot with First Class and it shows up here.{" "}
-            {examples.length > 0 ? `The ${examples.length === 1 ? "case" : "cases"} above ${examples.length === 1 ? "is an example" : "are examples"}.` : "The example cases are all decided."}
-          </p>
-        )}
-        <p className="mt-10 text-[13px] text-muted">This is a sandbox. Nothing is sent to any authority, and the traveller still has to sign.</p>
       </section>
     </Page>
   );

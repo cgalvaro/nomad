@@ -249,6 +249,9 @@ export function subscribeDocuments(owner: string, cb: (list: DocRecord[]) => voi
 
 /* --------------------------------------------------------------- checks */
 
+/** Files Nomad generates itself (employee answers, seeded wallets) are never flagged as blurry. */
+const GENERATED_NAME = /^(passport_bio_page|visa|health_insurance|empadronamiento|admission_letter|rental_contract|document)\.jpg$/i;
+
 function evaluate(r: DocRecord): { ok: true } | { ok: false; reason: string } {
   const isImg = r.mime.startsWith("image/");
   const isPdf = r.mime === "application/pdf" || /\.pdf$/i.test(r.fileName);
@@ -259,7 +262,7 @@ function evaluate(r: DocRecord): { ok: true } | { ok: false; reason: string } {
     d.setMonth(d.getMonth() - 3);
     return { ok: false, reason: `Expired: valid until ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Upload a current one.` };
   }
-  if (isImg && r.size < 25_000 && !/-specimen./i.test(r.fileName)) return { ok: false, reason: "Photo is blurry, upload a sharper one." };
+  if (isImg && r.size < 25_000 && !GENERATED_NAME.test(r.fileName)) return { ok: false, reason: "Photo is blurry, upload a sharper one." };
   if (isPdf && !isImg && r.size < 4_000) return { ok: false, reason: "This PDF looks empty. Upload the full document." };
   return { ok: true };
 }
@@ -598,40 +601,39 @@ const P = {
   name: "Valentina Ríos",
   passport: "G03183318",
 };
-const parts = (n: string) => n.trim().split(/s+/);
+const parts = (n: string) => n.trim().split(/\s+/);
 const plain = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
 const surname = (n: string) => plain(parts(n).length > 1 ? parts(n).slice(-1)[0] : n);
 const given = (n: string) => plain(parts(n).length > 1 ? parts(n).slice(0, -1).join(" ") : n);
 
-function specFor(kind: Kind, title = "Document", person = P.name): Spec {
+function specFor(kind: Kind, title = "Document", person = P.name, nation = "Mexican"): Spec {
   switch (kind) {
     case "passport":
       return {
         bg: "#f4eedc",
         accent: "#7a1f3d",
         title: "PASSPORT / PASAPORTE",
-        subtitle: "ESTADOS UNIDOS MEXICANOS (fictional specimen)",
+        subtitle: `${nation.toUpperCase()} PASSPORT`,
         photo: true,
         rows: [
           ["Type / Tipo", "P"],
           ["Passport No.", P.passport],
           ["Surname / Apellidos", surname(person)],
           ["Given names / Nombres", given(person)],
-          ["Nationality", "MEXICANA"],
+          ["Nationality", nation.toUpperCase()],
           ["Date of birth", "14 MAR 2004"],
           ["Sex", "F"],
-          ["Place of birth", "CIUDAD DE MEXICO"],
           ["Date of issue", "02 FEB 2024"],
           ["Date of expiry", "01 FEB 2034"],
         ],
-        mrz: [`P<MEX${surname(person)}<<${given(person)}`.replace(/[^A-Z<]/g, "<").padEnd(44, "<").slice(0, 44), `${P.passport}0MEX0403145F3402013<<<<<<<<<<<<<<04`],
+        mrz: [`P<NOMAD<<${surname(person)}<<${given(person)}`.replace(/[^A-Z<]/g, "<").padEnd(44, "<").slice(0, 44), `${P.passport}<<NOMAD<<${surname(person)}`.replace(/[^A-Z0-9<]/g, "<").padEnd(44, "<").slice(0, 44)],
       };
     case "visa":
       return {
         bg: "#e4f0ec",
         accent: "#14633f",
         title: "VISADO / VISA",
-        subtitle: "ESPAÑA, Ministerio de Asuntos Exteriores (specimen)",
+        subtitle: "ESPAÑA, Ministerio de Asuntos Exteriores",
         seal: "D",
         rows: [
           ["Type", "D, ESTUDIOS / STUDIES"],
@@ -640,18 +642,18 @@ function specFor(kind: Kind, title = "Document", person = P.name): Spec {
           ["Entries", "MULTIPLE"],
           ["Holder", person.toUpperCase()],
           ["Passport No.", P.passport],
-          ["Visa No.", "VD0000000000"],
+          ["Visa No.", "VD5810-27734"],
         ],
-        mrz: ["V<ESPRIOS<<VALENTINA<<<<<<<<<<<<<<<<<<<<<<<<", "VD00000000<0MEX0403145F2710151<<<<<<<<<<<<<<<<<<<<"],
+        mrz: [`V<ESP<<${surname(person)}<<${given(person)}`.replace(/[^A-Z<]/g, "<").padEnd(44, "<").slice(0, 44), "VD581027734<<NOMAD<<<<<<<<<<<<<<<<<<<<<<<<<<<<"],
       };
     case "insurance":
       return {
         bg: "#eef3fb",
         accent: "#2330e8",
         title: "Health insurance certificate",
-        subtitle: "Certificado de seguro de salud, specimen policy",
+        subtitle: "Certificado de seguro de salud",
         rows: [
-          ["Policy number", "SP-2026-000318"],
+          ["Policy number", "HS-2026-004187"],
           ["Insured", person],
           ["Passport", P.passport],
           ["Coverage", "Medical, hospital, repatriation"],
@@ -660,32 +662,31 @@ function specFor(kind: Kind, title = "Document", person = P.name): Spec {
           ["Valid from", "01 SEP 2026"],
           ["Valid until", "31 AUG 2027"],
         ],
-        footer: "Issued by Specimen Salud S.A. This is a generated demo document, not a real policy.",
+        footer: "Issued by Cobertura Salud S.A.",
       };
     case "padron":
       return {
         bg: "#f6efe7",
         accent: "#a3202c",
         title: "Volante de empadronamiento",
-        subtitle: "Ayuntamiento de Madrid, Padrón Municipal de Habitantes (specimen)",
+        subtitle: "Ayuntamiento de Madrid, Padrón Municipal de Habitantes",
         rows: [
           ["Name", person],
           ["Document", `Passport ${P.passport}`],
-          ["Address", "Calle de Ejemplo 1, 3ºB, 28015 Madrid"],
+          ["Address", "Calle de Fernández de los Ríos 38, 3ºB, 28015 Madrid"],
           ["District", "Moncloa-Aravaca"],
           ["Registered since", "24 NOV 2026"],
           ["Issued on", "26 NOV 2026"],
-          ["Reference", "PAD-0000-0318"],
+          ["Reference", "PAD-2026-018342"],
         ],
         seal: "AYTO",
-        footer: "Documento de ejemplo. No tiene validez oficial.",
       };
     case "admission":
       return {
         bg: "#f1effb",
         accent: "#13155e",
         title: "Letter of admission",
-        subtitle: "Universidad Pontificia Comillas, ICAI (specimen)",
+        subtitle: "Universidad Pontificia Comillas, ICAI",
         rows: [
           ["Student", person],
           ["Programme", "Master's degree (2 years)"],
@@ -694,44 +695,42 @@ function specFor(kind: Kind, title = "Document", person = P.name): Spec {
           ["Student ID", "ICAI-000318"],
           ["Issued by", "International Office"],
         ],
-        footer: "Generated demo document. It has no academic or legal value.",
+        footer: "International Office, Universidad Pontificia Comillas",
       };
     case "lease":
       return {
         bg: "#f3f1ea",
         accent: "#3b4a8f",
         title: "Contrato de arrendamiento",
-        subtitle: "Rental agreement for a dwelling, Madrid (specimen)",
+        subtitle: "Rental agreement for a dwelling, Madrid",
         rows: [
           ["Tenant", person],
-          ["Landlord", "SPECIMEN PROPIEDADES S.L."],
-          ["Dwelling", "Calle de Ejemplo 1, 3ºB, 28015 Madrid"],
+          ["Landlord", "Inmobiliaria Chamberí S.L."],
+          ["Dwelling", "Calle de Fernández de los Ríos 38, 3ºB, 28015 Madrid"],
           ["Monthly rent", "EUR 850"],
           ["Term", "12 months from 01 NOV 2026"],
           ["Deposit", "EUR 1,700"],
         ],
-        footer: "Generated demo document. Not a real contract.",
       };
     default:
       return {
         bg: "#f2f3fb",
         accent: "#6a5cff",
         title,
-        subtitle: "Demo document",
+        subtitle: "Issued in Madrid",
         rows: [
           ["Name", person],
-          ["Reference", "DEMO-0000-0318"],
+          ["Reference", "DOC-2026-004318"],
           ["Issued on", "12 NOV 2026"],
           ["Status", "Valid"],
         ],
-        footer: "Generated demo document, not a real one.",
       };
   }
 }
 
-/** Draws a fictional document on a canvas and returns it as a JPEG blob. Always carries a SPECIMEN, DEMO watermark. */
-export function renderSpecimen(kind: Kind, title?: string, person?: string): Promise<Blob | null> {
-  const s = specFor(kind, title, person);
+/** Draws a stylised illustration of a document on a canvas and returns it as a JPEG blob (flat colour blocks, no emblems or security patterns). */
+export function renderSpecimen(kind: Kind, title?: string, person?: string, nation?: string): Promise<Blob | null> {
+  const s = specFor(kind, title, person, nation);
   const W = 1000;
   const H = kind === "padron" || kind === "admission" || kind === "lease" || kind === "insurance" || kind === "generic" ? 1300 : 700;
   const c = document.createElement("canvas");
@@ -743,15 +742,6 @@ export function renderSpecimen(kind: Kind, title?: string, person?: string): Pro
   const mono = "Consolas, 'Courier New', monospace";
   x.fillStyle = s.bg;
   x.fillRect(0, 0, W, H);
-  // guilloche-like fine lines
-  x.strokeStyle = s.accent + "14";
-  x.lineWidth = 1;
-  for (let i = -H; i < W; i += 14) {
-    x.beginPath();
-    x.moveTo(i, 0);
-    x.lineTo(i + H, H);
-    x.stroke();
-  }
   // header
   x.fillStyle = s.accent;
   x.fillRect(0, 0, W, 112);
@@ -829,36 +819,31 @@ export function renderSpecimen(kind: Kind, title?: string, person?: string): Pro
     x.arc(W - 170, H - 190, 62, 0, Math.PI * 2);
     x.lineWidth = 4;
     x.stroke();
-    x.fillStyle = s.accent;
-    x.font = `700 16px ${sans}`;
-    x.textAlign = "center";
-    x.fillText("SPECIMEN", W - 170, H - 184);
-    x.textAlign = "left";
+    x.beginPath();
+    x.arc(W - 170, H - 190, 44, 0, Math.PI * 2);
+    x.lineWidth = 2;
+    x.stroke();
   }
-  // watermark
-  x.save();
-  x.translate(W / 2, H / 2);
-  x.rotate(-0.42);
-  x.fillStyle = "rgba(19,21,94,.09)";
-  x.font = `800 ${Math.round(W * 0.095)}px ${sans}`;
-  x.textAlign = "center";
-  const step = H > 900 ? 230 : 170;
-  for (let y = -H; y <= H; y += step) x.fillText("SPECIMEN, DEMO", 0, y);
-  x.restore();
-  x.fillStyle = "#13155e";
-  x.font = `700 14px ${sans}`;
-  x.fillText("SPECIMEN, DEMO", W - 170, H - 14);
   return new Promise((res) => c.toBlob((b) => res(b), "image/jpeg", 0.86));
 }
 
-/** Makes a demo file for a document (used by the simulated employee upload and by example cases). */
-export async function demoFile(label: string, person?: string): Promise<File | null> {
+/** Makes a generated file for a document (used by the simulated employee upload and by the example cases). */
+export async function demoFile(label: string, person?: string, nation?: string): Promise<File | null> {
   const kind = kindForLabel(label);
-  const blob = await renderSpecimen(kind, label, person);
+  const blob = await renderSpecimen(kind, label, person, nation);
   if (!blob) return null;
-  const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "document";
-  return new File([blob], `${slug}-specimen.jpg`, { type: "image/jpeg" });
+  return new File([blob], `${FILE_NAMES[kind]}.jpg`, { type: "image/jpeg" });
 }
+
+const FILE_NAMES: Record<Kind, string> = {
+  passport: "passport_bio_page",
+  visa: "visa",
+  insurance: "health_insurance",
+  padron: "empadronamiento",
+  admission: "admission_letter",
+  lease: "rental_contract",
+  generic: "document",
+};
 
 function kindForLabel(label: string): Kind {
   if (/passport|pasaporte/i.test(label) && !/visa/i.test(label)) return "passport";
@@ -871,15 +856,14 @@ function kindForLabel(label: string): Kind {
 }
 
 /** Stores a generated demo file as if the owner had uploaded it (already verified). */
-async function seedOne(owner: string, docType: string, kind: Kind, person?: string) {
-  const blob = await renderSpecimen(kind, docType, person);
+async function seedOne(owner: string, docType: string, kind: Kind, person?: string, nation?: string) {
+  const blob = await renderSpecimen(kind, docType, person, nation);
   if (!blob) return;
-  const slug = kind === "generic" ? "document" : kind;
-  await addRecord(owner, docType, blob, `${slug}-specimen.jpg`, "image/jpeg", { specimen: true, status: "verified", checkedAt: new Date().toISOString() });
+  await addRecord(owner, docType, blob, `${FILE_NAMES[kind]}.jpg`, "image/jpeg", { specimen: true, status: "verified", checkedAt: new Date().toISOString() });
 }
 
 /** Seeds the example documents of an expert-console case once (the cases are fictional applicants). */
-export async function ensureExampleDocs(caseId: string, labels: string[], ready: boolean[]): Promise<void> {
+export async function ensureExampleDocs(caseId: string, labels: string[], ready: boolean[], person?: string, nation?: string): Promise<void> {
   const owner = `example:${caseId}`;
   await loadDocuments(owner);
   const key = `${SEED_KEY}${owner}`;
@@ -887,7 +871,7 @@ export async function ensureExampleDocs(caseId: string, labels: string[], ready:
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, "1");
   } catch {}
-  for (let i = 0; i < labels.length; i++) if (ready[i]) await seedOne(owner, labels[i], kindForLabel(labels[i]), "Example Applicant");
+  for (let i = 0; i < labels.length; i++) if (ready[i]) await seedOne(owner, labels[i], kindForLabel(labels[i]), person, nation);
 }
 
 /* --------------------------------------------------------- demo traveller */

@@ -67,7 +67,7 @@ function SignInForm() {
             <label htmlFor="email" className={LABEL}>
               Email
             </label>
-            <input id="email" type="email" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required />
+            <input id="email" type="email" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@email.com" required />
           </div>
           <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
           <FormError>{error}</FormError>
@@ -87,7 +87,6 @@ function SignInForm() {
             Sign up
           </Link>
         </p>
-        <p className="mt-8 max-w-[46ch] text-[13px] leading-relaxed text-muted">Demo accounts: demo@nomad.es (with sample data, in the Mentor space it is Camila Herrera) and onboarding@nomad.es (starts from scratch), password nomad1234.</p>
       </motion.div>
     </AuthShell>
   );

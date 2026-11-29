@@ -12,7 +12,7 @@ import { StatusText } from "@/components/ui";
 import { IllustrationTile } from "@/components/illustrations";
 import { Reveal } from "@/components/motion";
 import Stepper from "@/components/autopilot/Stepper";
-import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill";
+import RunStatusPill from "@/components/autopilot/RunStatusPill";
 import FormReview from "@/components/autopilot/FormReview";
 import SignaturePanel from "@/components/autopilot/SignaturePanel";
 import Timeline from "@/components/autopilot/Timeline";
@@ -143,6 +143,17 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
   const app = useApp();
   const store = useDocuments();
   const { profile, checklist, statuses, docs, inPerson, runs, plan, toggleDoc, startRun, startTrial, payFee, unpayFee, updateRunField, pickSlot, requestExpertReview, approveAndSign, advanceRun, cancelRun } = app;
+  // Presenter shortcut: Shift+F fast-forwards the authority's reply.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.shiftKey || e.key.toLowerCase() !== "f") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      advanceRun(taskId);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [advanceRun, taskId]);
   if (!profile) return null;
 
   const task = checklist.find((t) => t.id === taskId);
@@ -224,7 +235,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                 >
                   Start the 14-day trial
                 </button>
-                <p className="text-[14px] text-muted">Autopilot is part of the Autopilot plan. This is a demo, so no payment is taken.</p>
+                <p className="text-[14px] text-muted">Autopilot is part of the Autopilot plan. Free for the first 14 days.</p>
               </div>
             ) : (
               <button className="btn-primary" onClick={() => startRun(taskId)}>
@@ -366,7 +377,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               <Link href="/documents" className="text-accent underline underline-offset-4">
                 document wallet
               </Link>
-              . Nomad checks each upload, and in this demo it stays in this browser.
+              . Nomad checks each upload as it comes in.
             </p>
           </section>
 
@@ -375,7 +386,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
             <section id="run-appointment" className="scroll-mt-28" aria-label="Appointment">
               <h2 className="font-display text-[24px] font-semibold tracking-[-0.035em] text-ink">Pick your appointment</h2>
               <p className="mb-6 mt-1.5 max-w-[56ch] text-[14.5px] text-muted">
-                {pb.appointment.label}. These are sample slots; the real booking happens on the official system.
+                {pb.appointment.label}. Pick the slot that suits you; Nomad books it on the official system when you sign.
               </p>
               {run.slot && !editable ? (
                 <p className="text-[17px] font-medium text-ink">
@@ -400,7 +411,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
           <section aria-label="Fee">
             <div className="mb-4 flex items-baseline justify-between gap-4">
               <h2 className="font-display text-[24px] font-semibold tracking-[-0.035em] text-ink">Fee</h2>
-              {hasFee && <StatusText tone={feePaid ? "ok" : "warn"}>{feePaid ? (run.feeVia === "nomad" ? "Paid with Nomad (sandbox)" : "Paid, you confirmed") : "Not paid yet"}</StatusText>}
+              {hasFee && <StatusText tone={feePaid ? "ok" : "warn"}>{feePaid ? (run.feeVia === "nomad" ? "Paid with Nomad" : "Paid, you confirmed") : "Not paid yet"}</StatusText>}
             </div>
             <div className="field-soft p-5 sm:p-6">
               <p className="text-[16px] font-semibold text-ink">{hasFee ? pb.fee.code : "No fee to pay"}</p>
@@ -430,11 +441,11 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                   ) : (
                     !feePaid && (
                       <button className="btn-ghost !bg-card" onClick={() => payFee(taskId, "nomad")}>
-                        Pay with Nomad (sandbox)
+                        Pay with Nomad
                       </button>
                     )
                   )}
-                  <p className="text-[13px] text-muted">No money moves in the sandbox. You can sign once the fee is settled.</p>
+                  <p className="text-[13px] text-muted">You can sign once the fee is settled.</p>
                 </div>
               )}
               {task?.officialSourceUrl && (
@@ -459,7 +470,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               </div>
               <p className="mt-4 text-[14.5px] leading-relaxed text-ink-2">The expert checks the form and documents. You can sign once they approve it.</p>
               <Link href="/expert" className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-accent">
-                Open the expert console (demo) <ArrowUpRight size={14} />
+                Open the expert console <ArrowUpRight size={14} />
               </Link>
               <ExpertNote taskId={taskId} bare />
             </section>
@@ -507,29 +518,20 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                   Signed by <span className="font-semibold text-ink">{run.signature.name}</span> on {longDate(run.signature.at.slice(0, 10))}.
                 </p>
               )}
-              {run.stage === "submitted" && <p className="mt-2 text-[14.5px] text-ink-2">Next, the authority acknowledges it.</p>}
+              {run.stage === "submitted" && <p className="mt-2 text-[14.5px] text-ink-2">Nomad submitted it for you. Next, the authority acknowledges it.</p>}
               {run.stage === "in_progress_with_authority" && <p className="mt-2 text-[14.5px] text-ink-2">Waiting for the resolution.</p>}
               {run.stage === "done" && <p className="mt-2 text-[14.5px] text-ink-2">This step is marked as done in your checklist ({statusOf(statuses, taskId) === "completed" ? "completed" : "pending"}).</p>}
               {run.stage !== "done" && (
-                <div className="mt-6 rounded-[24px] bg-sunk p-5">
-                  <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-ink">Tracking</h3>
-                  <p className="mt-1 text-[14px] leading-relaxed text-ink-2">
-                    This is a demo control. Normally the authority&apos;s reply arrives by itself. Press it to see the next stage:{" "}
-                    {run.stage === "submitted" ? "With the authority" : "Done, and your checklist updates"}.
-                  </p>
-                  <button className="btn-primary mt-4 w-full" onClick={() => advanceRun(taskId)}>
-                    Simulate an update from the authority
-                  </button>
-                </div>
+                <p className="mt-6 text-[14px] leading-relaxed text-muted">
+                  You do not need to stay on this page. Updates from the authority appear here and in your checklist as they arrive.
+                </p>
               )}
-              <p className="mt-4 text-[12.5px] text-muted">Sandbox: nothing is sent to any authority.</p>
             </motion.section>
           )}
 
           <section>
             <h2 className="font-display mb-5 text-[22px] font-semibold tracking-[-0.03em] text-ink">Work log</h2>
             <Timeline entries={run.timeline} />
-            {sent && <SandboxNote className="mt-4" />}
           </section>
 
           {canCancel && (

@@ -24,7 +24,7 @@ export default function Students() {
   const exportCsv = () => {
     const head = ["id", "name", "origin", "programme", "arrival", "activated", "plan_generated", "procedures_done", "procedures_total", "current_step", "tie_days_left", "status"];
     const body = rows.map((s) => [s.id, s.name, s.country, s.programme, s.arrival, s.activated ? "yes" : "no", s.plan ? "yes" : "no", s.done, PROCS.length, c.current(s), s.tieDaysLeft, s.status]);
-    downloadText(`nomad-comillas-demo-${c.asOf}.csv`, [head, ...body].map((r) => r.map(csvCell).join(",")).join("\n"));
+    downloadText(`nomad-comillas-students-${c.asOf}.csv`, [head, ...body].map((r) => r.map(csvCell).join(",")).join("\n"));
   };
 
   return (
@@ -82,7 +82,7 @@ export default function Students() {
       </div>
       {c.ready && rows.length === 0 && <p className="py-10 text-center text-[15px] text-muted">No students match.</p>}
       <p className="mt-4 text-[13.5px] text-muted">
-        Showing {rows.length} of {c.n} students from the demo cohort. The CSV exports the rows shown.
+        Showing {rows.length} of {c.n} students. The CSV exports the rows shown.
       </p>
     </Page>
   );

@@ -13,7 +13,7 @@ const ITEMS = [
   { href: "#voice", label: "Talk", hint: "Voice assistant", Icon: Mic },
   { href: "/tasks#return", label: "Going home", hint: "Return reminders", Icon: Plane },
   { href: "/plans", label: "Plans & billing", hint: "Compass, Autopilot, First Class", Icon: Ticket },
-  { href: "/profile", label: "Profile", hint: "Details and demo profile", Icon: UserRoundCog },
+  { href: "/profile", label: "Profile", hint: "Details and preferences", Icon: UserRoundCog },
 ];
 
 export default function QuickMenu({ open, onClose }: { open: boolean; onClose: () => void }) {

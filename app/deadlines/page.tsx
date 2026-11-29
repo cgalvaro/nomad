@@ -16,7 +16,7 @@ function ics(events: { title: string; date: string; note: string }[]) {
     .map((e, i) =>
       [
         "BEGIN:VEVENT",
-        `UID:nomad-${i}-${e.date}@nomad.demo`,
+        `UID:nomad-${i}-${e.date}@nomad.es`,
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${e.date.replace(/-/g, "")}`,
         `SUMMARY:${e.title.replace(/[,;]/g, " ")}`,
@@ -30,7 +30,7 @@ function ics(events: { title: string; date: string; note: string }[]) {
       ].join("\r\n"),
     )
     .join("\r\n");
-  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nomad//Demo//EN\r\n${body}\r\nEND:VCALENDAR`;
+  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nomad//Deadlines//EN\r\n${body}\r\nEND:VCALENDAR`;
 }
 
 type Item = { key: string; date: string; title: string; note?: string; task?: Task; arrival?: boolean };

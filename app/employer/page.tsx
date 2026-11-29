@@ -103,7 +103,6 @@ export default function EmployerOverview() {
           </section>
         </div>
       </div>
-      <p className="mt-16 text-[13px] text-muted">Lumen Labs Madrid and its employees are fictional. Changes you make are saved in this browser only.</p>
     </Page>
   );
 }

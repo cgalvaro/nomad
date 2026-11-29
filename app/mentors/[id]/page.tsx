@@ -149,7 +149,6 @@ export default function MentorProfile({ params }: { params: Promise<{ id: string
                     </Link>
                   </p>
                 )}
-                <p className="text-[13px] text-muted">This is a demo, so {firstName(mentor)} is fictional and the reply is scripted.</p>
               </>
             )}
           </div>

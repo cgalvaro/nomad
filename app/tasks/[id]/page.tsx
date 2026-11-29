@@ -6,7 +6,7 @@ import { use, useEffect } from "react";
 import { ArrowLeft, ArrowRight, Bot, Check, Lock, MessageCircle, ShieldAlert } from "lucide-react";
 import { getDestination, isBlocked, unlocksOf } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
-import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill";
+import RunStatusPill from "@/components/autopilot/RunStatusPill";
 import { docIllustration, longDate } from "@/components/autopilot/helpers";
 import { StatusBadge, TaskSources } from "@/components/ui";
 import { Documents, illustrationForTask, illustrationNameForTask } from "@/components/illustrations";
@@ -264,7 +264,6 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                   <Link href={`/autopilot/${task.id}`} className="btn-primary mt-6 w-full">
                     {run.stage === "ready_for_review" || run.stage === "needs_input" ? "Review and sign" : "Open the run"} <ArrowRight size={16} />
                   </Link>
-                  {["submitted", "in_progress_with_authority", "done"].includes(run.stage) && <SandboxNote className="mt-3 !text-muted" />}
                 </>
               ) : st === "completed" ? (
                 <p className="font-display mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">This step is already done.</p>
@@ -307,7 +306,7 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
                   </button>
                   {plan === "compass" && (
                     <Link href="/plans" className="mt-3 block text-center text-[13.5px] text-ink-2 underline underline-offset-4">
-                      See the plans. This is a demo, no payment.
+                      See the plans
                     </Link>
                   )}
                 </>

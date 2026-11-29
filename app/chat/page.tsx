@@ -152,7 +152,6 @@ export default function Chats() {
             ))}
           </AnimatePresence>
         </ul>
-        <p className="text-[13px] text-muted">This is a demo. Mentors and replies are simulated, and nothing is delivered to real people.</p>
       </div>
     </main>
   );

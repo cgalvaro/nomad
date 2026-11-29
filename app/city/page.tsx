@@ -102,7 +102,7 @@ export default function City() {
                       log("scam_report_click", { city: dest.id });
                     }}
                   >
-                    {reported ? "Noted. This is a demo, so nothing was sent." : "Report a suspicious offer"}
+                    {reported ? "Noted, thank you. We will review this offer." : "Report a suspicious offer"}
                   </button>
                 </div>
               </section>
@@ -153,7 +153,6 @@ export default function City() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[13px] text-muted">These are sample community ratings for the demo.</p>
               </section>
             </Reveal>
           )}

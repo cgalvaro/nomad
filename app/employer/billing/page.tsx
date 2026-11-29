@@ -21,7 +21,7 @@ export default function Billing() {
   const company = session?.orgName ?? "Lumen Labs Madrid";
 
   const text = () =>
-    [`Invoice preview ${period.no}`, `Billed to: ${company}`, `Period: ${period.label}`, "", ...emps.map((e) => `${e.name}, ${PERMITS[e.permit].label}: ${eur(PRICE_CENTS / 100)}`), "", `Total: ${eur(total)}`, "", "Demo invoice. No payment is taken."].join("\n");
+    [`Invoice ${period.no}`, `Issued by: Nomad`, `Billed to: ${company}`, `Period: ${period.label}`, "", ...emps.map((e) => `${e.name}, ${PERMITS[e.permit].label}: ${eur(PRICE_CENTS / 100)}`), "", `Total: ${eur(total)}`].join("\n");
 
   return (
     <Page>
@@ -56,9 +56,9 @@ export default function Billing() {
               </button>
             }
           >
-            Invoice preview
+            Invoice
           </H2>
-          <article className="rounded-[20px] bg-white p-7 text-[#13155e] shadow-[var(--shadow-lift)] sm:p-9" aria-label="Invoice preview">
+          <article className="rounded-[20px] bg-white p-7 text-[#13155e] shadow-[var(--shadow-lift)] sm:p-9" aria-label="Invoice">
             <div className="flex items-start justify-between gap-4">
               <Logo size={18} variant="navy" />
               <div className="text-right text-[13px] text-[#6c6f93]">
@@ -91,7 +91,6 @@ export default function Billing() {
               <span className="tnum font-display text-[28px] font-semibold tracking-[-0.03em]">{eur(total)}</span>
             </div>
           </article>
-          <p className="mt-3 text-[13.5px] text-muted">This is a demo, so no invoice is issued and no payment is taken.</p>
         </section>
       </div>
     </Page>

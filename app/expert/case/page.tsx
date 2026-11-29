@@ -68,7 +68,7 @@ function ExpertDoc({ label, rec, ready, onGood, onAsk }: { label: string; rec?: 
               <label className="text-[13px] text-muted" htmlFor={`why-${label}`}>
                 What is wrong with it? The traveller sees this.
               </label>
-              <input id={`why-${label}`} value={reason} onChange={(e) => setReason(e.target.value)} className={`${fieldCls} mt-1.5`} placeholder="For example: the photo is cut off at the edges" autoFocus />
+              <input id={`why-${label}`} value={reason} onChange={(e) => setReason(e.target.value)} className={`${fieldCls} mt-1.5`} placeholder="For instance: the photo is cut off at the edges" autoFocus />
               <div className="mt-2.5 flex flex-wrap items-center gap-4 text-[13.5px]">
                 <button
                   className="font-semibold text-accent underline-offset-4 hover:underline disabled:opacity-40"
@@ -123,7 +123,7 @@ export default function CasePage() {
   const { profile, checklist, docs: walletDocs } = useApp();
   const store = useDocuments(cur?.example ? `example:${cur.id}` : undefined);
   useEffect(() => {
-    if (cur?.example) void ensureExampleDocs(cur.id, cur.docs.map((d) => d.label), cur.docs.map((d) => d.ready));
+    if (cur?.example) void ensureExampleDocs(cur.id, cur.docs.map((d) => d.label), cur.docs.map((d) => d.ready), cur.applicant, cur.fields.find((f) => f.label === "Nationality")?.value);
   }, [cur?.id, cur?.example]); // eslint-disable-line react-hooks/exhaustive-deps
   const entries = (() => {
     if (!cur) return [];
@@ -149,7 +149,7 @@ export default function CasePage() {
           title={d ? (d.kind === "approve" ? "Approved" : "Sent back with changes") : "That case is not in the queue"}
           lead={
             d
-              ? `${d.title} (${d.form}) for ${d.applicant}. ${d.kind === "approve" ? (d.example ? "Example case, nothing changes for a traveller." : "The traveller can now sign.") : d.example ? "Example case." : "It went back to the traveller."}`
+              ? `${d.title} (${d.form}) for ${d.applicant}. ${d.kind === "approve" ? "The traveller can now sign." : "It went back to the traveller."}`
               : "It may have been decided already, or the traveller withdrew it."
           }
           actions={
@@ -187,7 +187,6 @@ export default function CasePage() {
             <span className="font-mono text-[13.5px] text-muted">{cur.form}</span>
             <span>{cur.applicant}</span>
             {!cur.example && cur.stage && <RunStatusPill stage={cur.stage} />}
-            {cur.example && <span className="text-muted">Example case</span>}
           </span>
         }
       />
@@ -241,7 +240,6 @@ export default function CasePage() {
                 />
               ))}
             </ul>
-            {entries.some((e) => e.rec?.specimen) && <p className="mt-3 text-[13px] text-muted">Some files are generated demo specimens, marked as such on the image.</p>}
           </section>
 
           <Conversation

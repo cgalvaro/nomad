@@ -77,7 +77,7 @@ function SignUpForm() {
             <label htmlFor="email" className={LABEL}>
               Email
             </label>
-            <input id="email" type="email" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required />
+            <input id="email" type="email" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@email.com" required />
           </div>
           <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint="At least 8 characters." />
           <FormError>{error}</FormError>
@@ -101,7 +101,6 @@ function SignUpForm() {
             Sign in
           </Link>
         </p>
-        <p className="mt-8 max-w-[46ch] text-[13px] leading-relaxed text-muted">This is a demo. Your account lives in this browser only, and nothing is sent anywhere.</p>
       </motion.div>
     </AuthShell>
   );

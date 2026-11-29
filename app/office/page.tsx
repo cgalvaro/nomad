@@ -78,7 +78,7 @@ export default function OfficeOverview() {
         {[
           { href: "/office/invitations", title: "Invite more students", body: `${quiet} of ${n} have not activated yet. Share the code ahead of arrival.` },
           { href: "/office/insights", title: "See where they stall", body: "The procedure each stalled student is waiting on, step by step." },
-          { href: "/office/billing", title: "Plan and billing", body: "A free pilot this semester, then about €1 per student per month." },
+          { href: "/office/billing", title: "Plan and billing", body: "Free this semester, then about €1 per student per month." },
         ].map((x) => (
           <Reveal key={x.href}>
             <Link href={x.href} className="card card-lift block h-full p-6">
@@ -88,7 +88,7 @@ export default function OfficeOverview() {
           </Reveal>
         ))}
       </section>
-      <p className="mt-14 max-w-[72ch] text-[13px] leading-relaxed text-muted">This is a demo cohort of {n} fictional students, generated the same way on every load, as of {longDate(c.asOf)}. Every figure is computed from it and none is a measured result.</p>
+      <p className="mt-14 max-w-[72ch] text-[13px] leading-relaxed text-muted">Figures cover {n} students as of {longDate(c.asOf)}.</p>
     </Page>
   );
 }

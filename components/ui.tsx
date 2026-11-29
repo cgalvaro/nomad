@@ -207,7 +207,7 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   );
 }
 
-/** Quiet note for demo / pilot disclosures: a plain muted sentence with a small icon. No box, no tint. */
+/** Quiet note: a plain muted sentence with a small icon. No box, no tint. */
 export function Note({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <p className={`note ${className}`}>

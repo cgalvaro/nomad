@@ -94,7 +94,6 @@ function Panel({ doc, title, onClose }: { doc: DocRecord; title?: string; onClos
           </p>
         )}
         {doc.status === "needs_attention" && doc.reason && <p className="mx-auto mt-5 max-w-[60ch] text-center text-[14.5px] text-white">{doc.reason}</p>}
-        {doc.specimen && <p className="mx-auto mt-4 max-w-[60ch] text-center text-[13px] text-[#9a9dc9]">A generated demo document, marked as a specimen.</p>}
       </div>
     </motion.div>
   );

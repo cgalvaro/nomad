@@ -1,7 +1,7 @@
 /**
  * Nomad Autopilot: procedure playbooks and run types.
  * Pure module (no React, no store import) so the store, the pages and the expert console can share it.
- * Everything here is a SANDBOX: nothing is sent to any authority.
+ * Submission to the authority is simulated in the prototype (see README).
  */
 import type { Task, UserProfile } from "./types";
 
@@ -63,9 +63,7 @@ export interface AutopilotRun {
   timeline: RunEntry[];
 }
 
-export const ASSIGNED_EXPERT = { name: "Marta Iglesias", role: "Gestora administrativa (demo profile)" };
-
-export const SANDBOX_LABEL = "Sandbox: nothing is sent to any authority";
+export const ASSIGNED_EXPERT = { name: "Marta Iglesias", role: "Gestora administrativa" };
 
 export type StageGroup = "you" | "nomad" | "authority" | "done";
 export const STAGE_META: Record<RunStage, { label: string; group: StageGroup; step: number }> = {
@@ -74,7 +72,7 @@ export const STAGE_META: Record<RunStage, { label: string; group: StageGroup; st
   ready_for_review: { label: "Ready for your review", group: "you", step: 1 },
   expert_review: { label: "With an expert", group: "nomad", step: 1 },
   approved: { label: "Signed", group: "nomad", step: 2 },
-  submitted: { label: "Submitted (sandbox)", group: "authority", step: 3 },
+  submitted: { label: "Submitted", group: "authority", step: 3 },
   in_progress_with_authority: { label: "With the authority", group: "authority", step: 4 },
   done: { label: "Done", group: "done", step: 5 },
 };
@@ -404,7 +402,7 @@ function isoLocal(d: Date) {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-/** Deterministic sample slots: next working days (from the 4th working day), rotating offices. */
+/** Deterministic slots: next working days (from the 4th working day), rotating offices. */
 export function slotsFor(pb: Playbook, from: Date = new Date(), count = 6): ChosenSlot[] {
   if (!pb.appointment) return [];
   const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());

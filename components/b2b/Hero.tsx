@@ -16,7 +16,7 @@ export interface Kpi {
 
 /**
  * Shared hero for the partner pages: deep navy panel, big headline, an illustration, KPIs as large counting numbers
- * and the demo disclosure as one quiet sentence at the foot.
+ * and an optional note as one quiet sentence at the foot.
  */
 export function B2BHero({
   eyebrow,

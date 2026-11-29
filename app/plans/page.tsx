@@ -176,7 +176,6 @@ export default function Plans() {
                 Employer workspace
               </Link>
             </p>
-            <Note className="mt-8">This is pilot pricing. No payment is taken in this demo, and switching plan only changes what you see.</Note>
           </section>
         </Reveal>
       </div>

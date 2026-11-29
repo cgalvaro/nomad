@@ -100,7 +100,7 @@ export default function AutopilotCard({ className = "" }: { className?: string }
           )}
         </AnimatePresence>
       </div>
-      <p className="mt-3 text-center text-[12.5px] text-muted">{signed ? "Demo only. Nothing is sent to any authority." : "Nothing is submitted until you approve."}</p>
+      <p className="mt-3 text-center text-[12.5px] text-muted">{signed ? "Submitted for you. Nomad tracks the reply." : "Nothing is submitted until you approve."}</p>
     </div>
   );
 }

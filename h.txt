@@ -1,0 +1,337 @@
+app/api/assistant/route.ts:25:    // Fall back to the offline, source-cited answer so the demo never breaks.
+app/autopilot/page.tsx:96:                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">You see every step. Autopilot does them with you. Try it free for 14 days or compare plans. This is a demo, so no payment is taken.</p>
+app/autopilot/page.tsx:197:        <p className="text-[13px] text-muted">This is a sandbox. Nothing is sent to any authority.</p>
+app/autopilot/[taskId]/page.tsx:227:                <p className="text-[14px] text-muted">Autopilot is part of the Autopilot plan. This is a demo, so no payment is taken.</p>
+app/autopilot/[taskId]/page.tsx:369:              . Nomad checks each upload, and in this demo it stays in this browser.
+app/autopilot/[taskId]/page.tsx:378:                {pb.appointment.label}. These are sample slots; the real booking happens on the official system.
+app/autopilot/[taskId]/page.tsx:403:              {hasFee && <StatusText tone={feePaid ? "ok" : "warn"}>{feePaid ? (run.feeVia === "nomad" ? "Paid with Nomad (sandbox)" : "Paid, you confirmed") : "Not paid yet"}</StatusText>}
+app/autopilot/[taskId]/page.tsx:433:                        Pay with Nomad (sandbox)
+app/autopilot/[taskId]/page.tsx:437:                  <p className="text-[13px] text-muted">No money moves in the sandbox. You can sign once the fee is settled.</p>
+app/autopilot/[taskId]/page.tsx:462:                Open the expert console (demo) <ArrowUpRight size={14} />
+app/autopilot/[taskId]/page.tsx:517:                    This is a demo control. Normally the authority&apos;s reply arrives by itself. Press it to see the next stage:{" "}
+app/autopilot/[taskId]/page.tsx:521:                    Simulate an update from the authority
+app/autopilot/[taskId]/page.tsx:525:              <p className="mt-4 text-[12.5px] text-muted">Sandbox: nothing is sent to any authority.</p>
+app/autopilot/[taskId]/page.tsx:532:            {sent && <SandboxNote className="mt-4" />}
+app/business/page.tsx:120:              <p className="px-3 pb-2 pt-1 text-[12.5px] text-faint">Example workspace with invented people.</p>
+app/chat/assistant/page.tsx:22: * Reveals the latest answer progressively, like a live reply.
+app/chat/page.tsx:42:  // Deliver simulated replies that came due while the user was elsewhere.
+app/chat/page.tsx:53:      // Messages the user sent in this thread are the latest ones.
+app/chat/page.tsx:155:        <p className="text-[13px] text-muted">This is a demo. Mentors and replies are simulated, and nothing is delivered to real people.</p>
+app/chat/[id]/page.tsx:131:        <p className="mx-auto max-w-[48ch] pt-4 text-center text-[12.5px] leading-snug text-muted">This is a demo, so the expert console runs in the same browser.</p>
+app/chat/[id]/page.tsx:155:  // Deliver the simulated reply when due (works across page changes: pending is persisted).
+app/chat/[id]/page.tsx:207:          <p className="mx-auto max-w-[48ch] pt-4 text-center text-[12.5px] leading-snug text-muted">This is a demo. {m.name.split(" ")[0]} is fictional and replies are scripted, so nothing goes to a real person.<
+app/chat/[id]/page.tsx:253:        {mine.length > 0 && <p className="pt-3 text-center text-[12.5px] text-muted">This is a demo, so your messages are not delivered to real people.</p>}
+app/city/page.tsx:105:                    {reported ? "Noted. This is a demo, so nothing was sent." : "Report a suspicious offer"}
+app/city/page.tsx:156:                <p className="mt-2 text-[13px] text-muted">These are sample community ratings for the demo.</p>
+app/deadlines/page.tsx:19:        `UID:nomad-${i}-${e.date}@nomad.demo`,
+app/deadlines/page.tsx:33:  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nomad//Demo//EN\r\n${body}\r\nEND:VCALENDAR`;
+app/documents/page.tsx:133:        <p className="mt-16 max-w-[60ch] text-[13.5px] text-muted">In this demo your files stay in this browser. Nothing is sent anywhere, and the automatic check is a simulation.</p>
+app/employer/billing/page.tsx:24:    [`Invoice preview ${period.no}`, `Billed to: ${company}`, `Period: ${period.label}`, "", ...emps.map((e) => `${e.name}, ${PERMITS[e.permit].label}: ${eur(PRICE_CENTS / 100)}`), "", `Total: ${eur(total)}`
+app/employer/billing/page.tsx:94:          <p className="mt-3 text-[13.5px] text-muted">This is a demo, so no invoice is issued and no payment is taken.</p>
+app/employer/compliance/page.tsx:34:            Spanish immigration law treats this as a very serious infringement, and the fine is counted per person, not per company. Three people whose permits quietly lapsed is not one problem, it is thr
+app/employer/page.tsx:106:      <p className="mt-16 text-[13px] text-muted">Lumen Labs Madrid and its employees are fictional. Changes you make are saved in this browser only.</p>
+app/employer/people/view/page.tsx:17:/** How long the demo employee takes to answer a request. */
+app/employer/people/view/page.tsx:39:  /** The simulated employee answers a request with a demo file a few seconds later, even if HR left the page and came back. */
+app/employer/people/view/page.tsx:54:          const f = await demoFile(label, empName);
+app/employer/people/view/page.tsx:152:              Demo: move {first} to the next step
+app/employer/people/view/page.tsx:174:            <p className="-mt-3 mb-4 max-w-[52ch] text-[14px] text-muted">Ask {first} to upload a document, or upload it yourself. In this demo {first} answers a few seconds after you ask.</p>
+app/employer/people/view/page.tsx:277:              <p className="mt-4 text-[12.5px] text-lavender/70">This is a demo, so nothing is sent to any authority.</p>
+app/expert/case/page.tsx:71:              <input id={`why-${label}`} value={reason} onChange={(e) => setReason(e.target.value)} className={`${fieldCls} mt-1.5`} placeholder="For example: the photo is cut off at the edges" autoFocus />
+app/expert/case/page.tsx:117:  const [justDecided, setJustDecided] = useState<{ kind: "approve" | "changes"; example: boolean } | null>(null);
+app/expert/case/page.tsx:122:  /* The applicant's files: a live case reads this browser's wallet; the example cases carry generated specimens. */
+app/expert/case/page.tsx:124:  const store = useDocuments(cur?.example ? `example:${cur.id}` : undefined);
+app/expert/case/page.tsx:126:    if (cur?.example) void ensureExampleDocs(cur.id, cur.docs.map((d) => d.label), cur.docs.map((d) => d.ready));
+app/expert/case/page.tsx:127:  }, [cur?.id, cur?.example]); // eslint-disable-line react-hooks/exhaustive-deps
+app/expert/case/page.tsx:130:    if (cur.example) return cur.docs.map((d) => ({ label: d.label, rec: store.get(d.label), ready: d.ready, type: d.label }));
+app/expert/case/page.tsx:152:              ? `${d.title} (${d.form}) for ${d.applicant}. ${d.kind === "approve" ? (d.example ? "Example case, nothing changes for a traveller." : "The traveller can now sign.") : d.example ? "Example case." :
+app/expert/case/page.tsx:176:    setJustDecided({ kind, example: cur.example });
+app/expert/case/page.tsx:189:            {!cur.example && cur.stage && <RunStatusPill stage={cur.stage} />}
+app/expert/case/page.tsx:190:            {cur.example && <span className="text-muted">Example case</span>}
+app/expert/case/page.tsx:239:                    setJustDecided({ kind: "changes", example: cur.example });
+app/expert/case/page.tsx:244:            {entries.some((e) => e.rec?.specimen) && <p className="mt-3 text-[13px] text-muted">Some files are generated demo specimens, marked as such on the image.</p>}
+app/expert/decided/page.tsx:20:                {d.example ? " (example)" : ""}
+app/expert/guidelines/page.tsx:61:    title: "Student visa",
+app/expert/messages/page.tsx:42:                    {t.title}, {t.example ? "example case" : t.form}
+app/expert/page.tsx:14:  const { cases, liveCases, examples, decided, decidedToday, loaded } = useExpertCases();
+app/expert/page.tsx:16:  const unreadOf = (caseId: string, example: boolean) => {
+app/expert/page.tsx:17:    const t = threads.find((x) => x.key === threadKey(example ? EXAMPLE_OWNER : (session?.email ?? ""), caseId));
+app/expert/page.tsx:29:          { label: "Cases waiting", to: cases.length, note: `${liveCases.length} live, ${examples.length} ${examples.length === 1 ? "example" : "examples"}` },
+app/expert/page.tsx:49:                    {unreadOf(c.id, c.example) > 0 && (
+app/expert/page.tsx:60:                  {c.example ? `${c.status} (example)` : c.stage ? <RunStatusPill stage={c.stage} /> : c.status}
+app/expert/page.tsx:70:            {examples.length > 0 ? `The ${examples.length === 1 ? "case" : "cases"} above ${examples.length === 1 ? "is an example" : "are examples"}.` : "The example cases are all decided."}
+app/expert/page.tsx:73:        <p className="mt-10 text-[13px] text-muted">This is a sandbox. Nothing is sent to any authority, and the traveller still has to sign.</p>
+app/mentor/earnings/page.tsx:24:          { id: "mentees", title: "Active First Class mentees", rate: `${eur(RATES.perMenteeMonth)} per mentee, each month`, why: "While a student you guide has First Class, you are their mentor on the file."
+app/mentor/earnings/page.tsx:30:          { id: "activations", title: "Students who activate", rate: `${eur(RATES.perActivation)} per referred student`, why: "Paid when the student you referred starts their first procedure." },
+app/mentor/earnings/page.tsx:31:          { id: "subscriptions", title: "Referrals who subscribe", rate: `${eur(RATES.perSubscription)} per referred student`, why: "Paid on top when that student takes a paid plan." },
+app/mentor/earnings/page.tsx:74:        <p className="mt-4 text-[13.5px] text-muted">Example rates for the pilot, not final.</p>
+app/mentor/earnings/page.tsx:170:            <p className="mt-3 text-[13.5px] text-muted">Demo account, no money moves.</p>
+app/mentor/mentees/page.tsx:25:        lead={`${active.length} of ${MAX_MENTEES} places taken. Each mentee is a student on First Class who made, or is making, the same move as you.`}
+app/mentor/mentees/page.tsx:37:          <Empty title="No mentees yet" body="When you accept a request, the student appears here with their progress and next deadline." action={<Link href="/mentor/requests" className="btn btn-primary">See r
+app/mentor/mentees/view/page.tsx:19:  const msgCount = m && id ? messagesFor(id, state, now, m.isDemo).length : 0;
+app/mentor/mentees/view/page.tsx:33:  const mine = m.isDemo ? getMentor("camila-herrera") : undefined;
+app/mentor/mentees/view/page.tsx:35:  const msgs = messagesFor(x.id, state, now, m.isDemo);
+app/mentor/page.tsx:44:            <H2 aside={<TextLink href="/mentor/requests">All requests</TextLink>}>{m.pendingRequests.length > 0 ? `${m.pendingRequests.length} ${m.pendingRequests.length === 1 ? "student wants" : "students want"} you 
+app/mentor/page.tsx:46:              <p className="text-[15px] text-muted">When a student with your passport arrives in {m.mentor.city || "your city"}, the request shows up here.</p>
+app/mentor/profile/page.tsx:11:  const camila = m.isDemo ? getMentor("camila-herrera") : undefined;
+app/mentor/profile/page.tsx:55:                  <p className="mt-0.5 max-w-[40ch] text-[13.5px] leading-relaxed text-muted">Turn it off to stop receiving requests, for example during exams. Your current mentees stay.</p>
+app/mentor/referrals/page.tsx:48:    setSent(`Invitation for ${v} is on the list. In this demo nothing is emailed.`);
+app/mentor/referrals/page.tsx:55:      <PageHead title="Referrals" lead={`Bring students from your campus into Nomad. You earn ${eur(RATES.perActivation)} when a student activates, and ${eur(RATES.perSubscription)} more when they subscribe 
+app/mentor/referrals/page.tsx:70:          <p className="mt-4 max-w-[52ch] text-[13.5px] leading-relaxed text-muted">Put the code on a poster at your faculty, or share the link in your group chats. The drawing is a placeholder: it does not 
+app/mentor/requests/page.tsx:35:        lead={`Nomad matches a student with the mentor who made their exact move: the same passport, the same city and, when possible, the same university. Accept the ones you can help. You have ${Math.max(0,
+app/mentor/requests/page.tsx:39:        {m.pendingRequests.length === 0 && <Empty title="You are up to date" body="New requests appear here as soon as a student with your passport plans a move to your city." />}
+app/mentors/page.tsx:104:        <Note>These mentors are fictional examples of the community Nomad is building.</Note>
+app/mentors/[id]/page.tsx:152:                <p className="text-[13px] text-muted">This is a demo, so {firstName(mentor)} is fictional and the reply is scripted.</p>
+app/office/billing/page.tsx:14:      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Plan and billing" }]} title="Plan and billing" lead="A free pilot this semester. After it, about €1 per student per month, billed ye
+app/office/billing/page.tsx:31:          <p className="mt-3 text-[13.5px] text-muted">This is an illustrative estimate from the demo cohort. Final terms are agreed with each university.</p>
+app/office/insights/page.tsx:35:          <p className="mb-5 text-[14.5px] text-ink-2">The procedure each stalled student is waiting on.</p>
+app/office/insights/page.tsx:50:            {stuckBy.length === 0 && <li className="text-[14.5px] text-muted">No student is stuck.</li>}
+app/office/insights/page.tsx:107:                    No student at risk.
+app/office/invitations/page.tsx:21:Welcome to Madrid. Moving here as a non-EU student means a visa, empadronamiento, the TIE card and more, all with deadlines.
+app/office/invitations/page.tsx:87:          <p className="mt-3 text-[13.5px] text-muted">This is the text for the admission email. The link and code are examples for this demo.</p>
+app/office/invitations/page.tsx:93:          <textarea value={pasted} onChange={(e) => { setPasted(e.target.value); setSent(null); }} rows={7} placeholder={"ana@example.com\nrohan@example.com"} aria-label="Student emails" className={fieldCl
+app/office/invitations/page.tsx:104:          <p className="mt-4 text-[13.5px] leading-relaxed text-muted">This is a demo, so nothing is sent and the list is not stored.</p>
+app/office/page.tsx:54:          {atRisk.length === 0 && <p className="text-[15px] text-muted">No student is at risk.</p>}
+app/office/page.tsx:80:          { href: "/office/insights", title: "See where they stall", body: "The procedure each stalled student is waiting on, step by step." },
+app/office/page.tsx:81:          { href: "/office/billing", title: "Plan and billing", body: "A free pilot this semester, then about €1 per student per month." },
+app/office/page.tsx:91:      <p className="mt-14 max-w-[72ch] text-[13px] leading-relaxed text-muted">This is a demo cohort of {n} fictional students, generated the same way on every load, as of {longDate(c.asOf)}. Every figure is computed 
+app/office/students/page.tsx:27:    downloadText(`nomad-comillas-demo-${c.asOf}.csv`, [head, ...body].map((r) => r.map(csvCell).join(",")).join("\n"));
+app/office/students/page.tsx:32:      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Students" }]} title="Students" lead="Everyone in the current intake. Open a student to see their plan, where they are stuck and when 
+app/office/students/page.tsx:85:        Showing {rows.length} of {c.n} students from the demo cohort. The CSV exports the rows shown.
+app/office/students/view/page.tsx:83:              ["Student ID", s.id],
+app/office/students/view/page.tsx:99:            <p className="mt-3 text-[13.5px] leading-relaxed text-muted">The office sees progress, never documents. This is a demo, so no message is sent.</p>
+app/onboarding/page.tsx:17:/** Country of passport -> demonym (stored as nationalityLabel) and EU / non-EU. */
+app/onboarding/page.tsx:43:const PERMITS = ["Student visa or student residence", "Post-study job search permit", "Something else, or not sure"];
+app/onboarding/page.tsx:52:  { mode: "firstjob", title: "My first job after studies", hint: "Switching from a student permit to a work permit", Art: Contract },
+app/onboarding/page.tsx:53:  { mode: "worker", title: "I'm relocating for a job", hint: "Madrid content covers the student to work route first", Art: PlaneRoute },
+app/onboarding/page.tsx:351:                    {mode === "worker" && <p className="mt-3 text-[13.5px] text-muted">Madrid content covers the student to work route first. For other routes you get the general plan, and we mark what is not ver
+app/page.tsx:17:  { id: "firstjob", title: "First job after studies", Art: Contract, body: "Switch from a student permit to a work permit without missing the deadline." },
+app/page.tsx:170:                <p className="px-4 pb-3 pt-2 text-[12.5px] text-muted">Example queue. Demo only, nothing is sent to any authority.</p>
+app/plans/page.tsx:179:            <Note className="mt-8">This is pilot pricing. No payment is taken in this demo, and switching plan only changes what you see.</Note>
+app/profile/page.tsx:225:              <p className="py-3.5 text-[14px] leading-relaxed text-muted">Everything you enter stays in this browser. Nothing is uploaded or sent to any authority from this demo. Resetting below erases it.</p>
+app/profile/page.tsx:241:              <p className="mt-1 text-[14px] text-muted">This is a sandbox, so you can see Nomad through someone else&apos;s move.</p>
+app/signin/page.tsx:70:            <input id="email" type="email" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required />
+app/signin/page.tsx:90:        <p className="mt-8 max-w-[46ch] text-[13px] leading-relaxed text-muted">Demo accounts: demo@nomad.es (with sample data, in the Mentor space it is Camila Herrera) and onboarding@nomad.es (starts from scratch), 
+app/signup/page.tsx:80:            <input id="email" type="email" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required />
+app/signup/page.tsx:104:        <p className="mt-8 max-w-[46ch] text-[13px] leading-relaxed text-muted">This is a demo. Your account lives in this browser only, and nothing is sent anywhere.</p>
+app/tasks/[id]/page.tsx:267:                  {["submitted", "in_progress_with_authority", "done"].includes(run.stage) && <SandboxNote className="mt-3 !text-muted" />}
+app/tasks/[id]/page.tsx:310:                      See the plans. This is a demo, no payment.
+app/universities/page.tsx:85:            <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">The cohort view shows progress per student and what each one is waiting for. You step in only where it helps.</p>
+app/universities/page.tsx:98:            <h2 className="display text-[40px] sm:text-[60px]">A free pilot, then about €1 per student a month.</h2>
+app/universities/page.tsx:100:              Start with a free pilot for one intake. After that it is about <CountUp to={1} prefix="€" className="font-semibold text-ink" /> per student per month, billed yearly. Students can still upgrade t
+components/autopilot/ExpertNote.tsx:8:/** The latest message the expert wrote about a procedure, with a way to answer. Nothing when the expert has not written. */
+components/autopilot/RunStatusPill.tsx:22:export function SandboxNote({ className = "" }: { className?: string }) {
+components/autopilot/RunStatusPill.tsx:23:  return <p className={`text-[12.5px] text-muted ${className}`}>Sandbox: nothing is sent to any authority.</p>;
+components/autopilot/SignaturePanel.tsx:156:      <p className="mt-3 hidden text-[12.5px] text-muted lg:block">Sandbox: nothing is sent to any authority.</p>
+components/b2b/employer/model.ts:24:    blurb: "For graduates already in Spain on a student stay who are hired by the company.",
+components/b2b/employer/model.ts:111:/** Seed offsets are relative to the day the demo is first opened, then stored as absolute dates. */
+components/b2b/employer/model.ts:117:    e("e1", "Mateo Alvarado", "Colombian", "Backend engineer", "study-to-work", 2, 6, 330, "File must be submitted before the student stay expires."),
+components/b2b/expert/Conversation.tsx:55:  const owner = cur.example ? EXAMPLE_OWNER : (session?.email ?? "");
+components/b2b/expert/Conversation.tsx:77:    if (!v || !session || (!cur.example && !session.email)) return;
+components/b2b/expert/Conversation.tsx:79:      { caseId: cur.id, ownerEmail: owner, example: cur.example, title: cur.title, form: cur.form, applicant: cur.applicant, expertName: session.userName, expertRole: session.role },
+components/b2b/expert/Conversation.tsx:92:        Conversation with {cur.example ? cur.applicant : cur.applicant.split(" ")[0]}
+components/b2b/expert/Conversation.tsx:94:      <p className="mb-4 text-[13.5px] text-muted">{cur.example ? "An example applicant answers a few seconds after you write." : "The traveller sees this in Chats, under Your Nomad expert."}</p>
+components/b2b/expert/model.ts:15:  example: boolean;
+components/b2b/expert/model.ts:33:  example: boolean;
+components/b2b/expert/model.ts:40:export const EXAMPLES: Case[] = [
+components/b2b/expert/model.ts:45:    applicant: "Example applicant A",
+components/b2b/expert/model.ts:47:    example: true,
+components/b2b/expert/model.ts:49:      { label: "Full name", value: "Example Applicant A", source: "From profile" },
+components/b2b/expert/model.ts:57:      { label: "Student visa (copy)", ready: true },
+components/b2b/expert/model.ts:71:    applicant: "Example applicant B",
+components/b2b/expert/model.ts:73:    example: true,
+components/b2b/expert/model.ts:75:      { label: "Full name", value: "Example Applicant B", source: "From profile" },
+components/b2b/expert/model.ts:77:      { label: "Institution", value: "Example University", source: "From profile" },
+components/b2b/expert/model.ts:93:/** The review queue: live runs from the traveller app in this browser, plus two example cases. Decisions persist. */
+components/b2b/expert/model.ts:108:      example: false,
+components/b2b/expert/model.ts:131:      const d: Decision = { caseId: c.id, kind, note: note.trim(), at: new Date().toISOString(), title: c.title, form: c.form, applicant: c.applicant, example: c.example, by };
+components/b2b/expert/model.ts:139:      if (!c.example) {
+components/b2b/expert/model.ts:147:  const examples = EXAMPLES.filter((e) => !decisions[e.id]);
+components/b2b/expert/model.ts:148:  const cases = [...liveCases, ...examples];
+components/b2b/expert/model.ts:152:  return { loaded, cases, liveCases, examples, decisions, decided, decidedToday, decide };
+components/b2b/Hero.tsx:19: * and the demo disclosure as one quiet sentence at the foot.
+components/b2b/kit.tsx:9:/** Reads `?id=` (detail pages use a query because the demo records are created at runtime, which a static export can't pre-render). */
+components/b2b/office/model.ts:11:/** Arrival-phase procedures for a non-EU student in Madrid, in order. */
+components/b2b/office/model.ts:13:  { id: "student-visa", title: "Student visa" },
+components/documents/DocViewer.tsx:97:        {doc.specimen && <p className="mx-auto mt-4 max-w-[60ch] text-center text-[13px] text-[#9a9dc9]">A generated demo document, marked as a specimen.</p>}
+components/landing/AutopilotCard.tsx:103:      <p className="mt-3 text-center text-[12.5px] text-muted">{signed ? "Demo only. Nothing is sent to any authority." : "Nothing is submitted until you approve."}</p>
+components/landing/Chrome.tsx:144:            Nomad launches in Madrid first and opens more cities soon. Every procedure shows its official source and the date we last checked it, and anything simulated is labelled as such.
+components/landing/Visuals.tsx:108:/** Admitted students and where each one stands. Example data. */
+components/landing/Visuals.tsx:127:      <p className="pt-2 text-[12.5px] text-[#8b8dac]">Example cohort, not real students.</p>
+components/QuickMenu.tsx:15:  { href: "/plans", label: "Plans & billing", hint: "Compass, Autopilot, First Class", Icon: Ticket },
+components/QuickMenu.tsx:16:  { href: "/profile", label: "Profile", hint: "Details and demo profile", Icon: UserRoundCog },
+components/ui.tsx:210:/** Quiet note for demo / pilot disclosures: a plain muted sentence with a small icon. No box, no tint. */
+components/VoiceAgentMount.tsx:49:        { url: "/profile", title: "Profile", description: "Personal details, destination, documents, preferences, demo profile switch" },
+lib/assistant-offline.ts:72:    [/(after (my |the |i finish )?(studies|study|master|masters|master's|degree|graduat)|switch|modificaci[oó]n|ex-?26|hoja 58|sheet 58|first job|study to work|student to work|change (my )?(stay|status))/, ["stu
+lib/assistant-offline.ts:75:    [/(while (i )?(am |i'm )?(studying|study|a student|in (my )?(master|degree|studies))|during (my )?(studies|master|degree)|part-?time|30 ?h|student work|work as a student|working as a student|trabajar|work whi
+lib/autopilot.ts:4: * Everything here is a SANDBOX: nothing is sent to any authority.
+lib/autopilot.ts:66:export const ASSIGNED_EXPERT = { name: "Marta Iglesias", role: "Gestora administrativa (demo profile)" };
+lib/autopilot.ts:68:export const SANDBOX_LABEL = "Sandbox: nothing is sent to any authority";
+lib/autopilot.ts:77:  submitted: { label: "Submitted (sandbox)", group: "authority", step: 3 },
+lib/autopilot.ts:176:  visa: { label: "Student visa (copy)", test: re(/visa|\bNIE\b/i) },
+lib/autopilot.ts:407:/** Deterministic sample slots: next working days (from the 4th working day), rotating offices. */
+lib/b2b.ts:24:  /** A simulated reply that will be delivered at `at` (epoch ms), even if the user leaves the page. */
+lib/b2b.ts:28:/** Small persisted-state hook. `update` always works on the latest value and writes through immediately. */
+lib/chats.ts:17:/** Sample conversations (fictional, for the demo). Mentor threads live in lib/b2b storage. */
+lib/chats.ts:32:        { from: "them", text: "Yes, through the student portal. If you get stuck, reply here." },
+lib/chats.ts:57:            ? "New this week: 3 student jobs and 1 internship. If you are on a student stay, check your work-hours limit before accepting."
+lib/chats.ts:58:            : "New this week: 3 student jobs and 1 internship. Check the requirements for your nationality before applying.",
+lib/chats.ts:89:/** Scripted, keyword-based mentor reply. Honest: it is simulated and says to confirm with official sources. */
+lib/chats.ts:104:      ? `I did the study-to-work switch in ${p.when}. The key was starting with the employer: HR needs the signed contract and your documents before the file can go in, and the filing window is tied to when your student sta
+lib/chats.ts:122:      ? `I opened my account in ${p.when}. Go with passport, admission letter and ideally your NIE/TIE receipt. Some banks open a non-resident account on a passport alone and convert it later. Compare monthly fees: several 
+lib/chats.ts:132:      ? `I got my student visa in ${p.when}. Start with the criminal record and legalisation as early as you can: they take the longest and can't be rushed. Then book the consulate appointment. Check each requirement on the
+lib/chats.ts:142:/** Deliver simulated replies whose time has come. Pure: returns the same object when nothing is due. */
+lib/content.ts:127:/** Wallet documents to pre-mark for a demo traveller: the passport, plus every document of the steps already completed. */
+lib/documents.ts:4: * Nomad document store (mock backend).
+lib/documents.ts:8: * Lifecycle of an upload: uploaded -> checking (about two to three seconds, simulated) -> verified | needs_attention.
+lib/documents.ts:9: * The check is deterministic so a demo can show both outcomes:
+lib/documents.ts:39:  /** Generated demo file, not something a person uploaded. */
+lib/documents.ts:40:  specimen?: boolean;
+lib/documents.ts:217:/** Loads (once) the documents of an owner, seeding the demo traveller on first use. */
+lib/documents.ts:229:      // The demo wallet fills in behind the scenes, document by document.
+lib/documents.ts:262:  if (isImg && r.size < 25_000 && !/-specimen./i.test(r.fileName)) return { ok: false, reason: "Photo is blurry, upload a sharper one." };
+lib/documents.ts:267:/** Runs the simulated check: uploaded, then checking for a couple of seconds, then the verdict. */
+lib/documents.ts:340:  specimen?: boolean;
+lib/documents.ts:359:    specimen: opts.specimen,
+lib/documents.ts:419:/** Deletes every stored document (used by the demo reset). */
+lib/documents.ts:441:    // Anyone still looking gets their documents back (the demo traveller is seeded again).
+lib/documents.ts:464:/** The documents of the signed-in traveller, or of `ownerOverride` (an employee, an example case). */
+lib/documents.ts:513:export function matchRecord(def: Pick<DocDef, "label" | "test">, docs: DocRecord[]): DocRecord | undefined {
+lib/documents.ts:564:/** When HR asked an employee for a document: `${owner}|${docType}` -> ISO time. Demo of the request flow. */
+lib/documents.ts:581:/* ------------------------------------------------------------ specimens */
+lib/documents.ts:613:        subtitle: "ESTADOS UNIDOS MEXICANOS (fictional specimen)",
+lib/documents.ts:634:        subtitle: "ESPAÑA, Ministerio de Asuntos Exteriores (specimen)",
+lib/documents.ts:652:        subtitle: "Certificado de seguro de salud, specimen policy",
+lib/documents.ts:663:        footer: "Issued by Specimen Salud S.A. This is a generated demo document, not a real policy.",
+lib/documents.ts:670:        subtitle: "Ayuntamiento de Madrid, Padrón Municipal de Habitantes (specimen)",
+lib/documents.ts:688:        subtitle: "Universidad Pontificia Comillas, ICAI (specimen)",
+lib/documents.ts:694:          ["Student ID", "ICAI-000318"],
+lib/documents.ts:697:        footer: "Generated demo document. It has no academic or legal value.",
+lib/documents.ts:704:        subtitle: "Rental agreement for a dwelling, Madrid (specimen)",
+lib/documents.ts:707:          ["Landlord", "SPECIMEN PROPIEDADES S.L."],
+lib/documents.ts:713:        footer: "Generated demo document. Not a real contract.",
+lib/documents.ts:720:        subtitle: "Demo document",
+lib/documents.ts:723:          ["Reference", "DEMO-0000-0318"],
+lib/documents.ts:727:        footer: "Generated demo document, not a real one.",
+lib/documents.ts:732:/** Draws a fictional document on a canvas and returns it as a JPEG blob. Always carries a SPECIMEN, DEMO watermark. */
+lib/documents.ts:733:export function renderSpecimen(kind: Kind, title?: string, person?: string): Promise<Blob | null> {
+lib/documents.ts:835:    x.fillText("SPECIMEN", W - 170, H - 184);
+lib/documents.ts:846:  for (let y = -H; y <= H; y += step) x.fillText("SPECIMEN, DEMO", 0, y);
+lib/documents.ts:850:  x.fillText("SPECIMEN, DEMO", W - 170, H - 14);
+lib/documents.ts:854:/** Makes a demo file for a document (used by the simulated employee upload and by example cases). */
+lib/documents.ts:855:export async function demoFile(label: string, person?: string): Promise<File | null> {
+lib/documents.ts:857:  const blob = await renderSpecimen(kind, label, person);
+lib/documents.ts:860:  return new File([blob], `${slug}-specimen.jpg`, { type: "image/jpeg" });
+lib/documents.ts:873:/** Stores a generated demo file as if the owner had uploaded it (already verified). */
+lib/documents.ts:875:  const blob = await renderSpecimen(kind, docType, person);
+lib/documents.ts:878:  await addRecord(owner, docType, blob, `${slug}-specimen.jpg`, "image/jpeg", { specimen: true, status: "verified", checkedAt: new Date().toISOString() });
+lib/documents.ts:881:/** Seeds the example documents of an expert-console case once (the cases are fictional applicants). */
+lib/documents.ts:882:export async function ensureExampleDocs(caseId: string, labels: string[], ready: boolean[]): Promise<void> {
+lib/documents.ts:883:  const owner = `example:${caseId}`;
+lib/documents.ts:890:  for (let i = 0; i < labels.length; i++) if (ready[i]) await seedOne(owner, labels[i], kindForLabel(labels[i]), "Example Applicant");
+lib/documents.ts:893:/* --------------------------------------------------------- demo traveller */
+lib/documents.ts:906:/** First time the demo traveller opens the app: her wallet already holds the documents she would plausibly have. The passport photo is left out on purpose. */
+lib/documents.ts:908:  if (owner !== DEMO_EMAIL) return;
+lib/expert-messages.ts:5: * Demo backend: everything lives in localStorage of this browser (one key), and every open tab updates live
+lib/expert-messages.ts:8: * A thread belongs to a case: `${ownerEmail}::${taskId}` for a live case (the traveller's account), `example::${id}` for
+lib/expert-messages.ts:9: * the example cases of the console. In an example thread the "applicant" answers a few seconds after the expert writes
+lib/expert-messages.ts:10: * (scripted by keywords), so the console can be demoed alone.
+lib/expert-messages.ts:33:  example: boolean;
+lib/expert-messages.ts:48:  example: boolean;
+lib/expert-messages.ts:57:export const EXAMPLE_OWNER = "example";
+lib/expert-messages.ts:118:/** Delivers the scripted replies whose time has come. Reads the latest data first, so two tabs do not double up. */
+lib/expert-messages.ts:159:  if (meta.example && !t.pending) {
+lib/expert-messages.ts:184:/** Removes every thread (used by the demo reset through localStorage clearing, here for completeness). */
+lib/expert-messages.ts:196:/** Threads a person can see: the traveller only their own live cases, the expert those plus the example cases. */
+lib/expert-messages.ts:198:  return all.filter((t) => (side === "expert" ? t.example || t.ownerEmail === email : !t.example && t.ownerEmail === email));
+lib/expert-messages.ts:254:/** A short, plausible answer from a fictional applicant, picked by keywords in what the expert wrote. */
+lib/mentor-space.ts:19:  /** Per referred student who activates. */
+lib/mentor-space.ts:27:/** Example price of First Class, as in the pitch. */
+lib/mentor-space.ts:139:/** What the person changed. Seeded demo data lives in code and is never written. */
+lib/mentor-space.ts:154:const TOPICS = ["TIE appointment prep", "Flat deposit and contract", "Bank account options", "Padrón paperwork", "Student visa questions", "First month in Madrid", "What HR asks for in the work switch"];
+lib/mentor-space.ts:242:  { id: "req-ines", name: "Inés Montoya", face: 15, uniKey: "politécnica", university: "Universidad Politécnica de Madrid", purpose: "work", arrival: "Already in Madrid", message: "I have a job offer and my studen
+lib/mentor-space.ts:278:  isDemo: boolean;
+lib/mentor-space.ts:423:  "student-visa": "Student visa",
+lib/mentor-space.ts:436:  const isDemo = email === DEMO_EMAIL;
+lib/mentor-space.ts:440:  const seedMentees = isDemo ? menteesSeed(now) : [];
+lib/mentor-space.ts:455:    stage: r.purpose === "work" ? "Study-to-work switch" : "Student visa",
+lib/mentor-space.ts:460:  const sessions = [...(isDemo && offers.mentoring ? sessionsSeed(now, seedMentees) : []), ...state.loggedSessions]
+lib/mentor-space.ts:463:  const referrals = offers.ambassador ? [...(isDemo ? referralsSeed(now) : []), ...state.referrals] : [];
+lib/mentor-space.ts:466:    isDemo,
+lib/mentor-space.ts:481:/** The mentor entry from lib/mentors for the demo account, to show the real procedures. */
+lib/mentor-space.ts:482:export function demoMentorEntry(isDemo: boolean) {
+lib/mentor-space.ts:483:  return isDemo ? getMentor("camila-herrera") : undefined;
+lib/mentor-space.ts:487:export function messagesFor(menteeId: string, state: MentorState, now: Date, isDemo: boolean): Msg[] {
+lib/mentor-space.ts:488:  const seeds = isDemo ? (MSG_SEEDS[menteeId] ?? []) : [];
+lib/mentors.ts:25:/** Fictional mentors for the demo. Names and stories are invented. */
+lib/mentors.ts:38:      { id: "student-visa", label: "Student visa", when: "Jun 2025" },
+lib/mentors.ts:58:      { id: "student-visa", label: "Student visa", when: "Jul 2025" },
+lib/mentors.ts:99:      { id: "student-visa", label: "Student visa", when: "Jun 2025" },
+lib/mentors.ts:118:      { id: "student-visa", label: "Student visa", when: "Aug 2025" },
+lib/mentors.ts:138:      { id: "student-visa", label: "Student visa", when: "Jul 2024" },
+lib/mentors.ts:145:    bio: "I have renewed my student stay once, so I can tell you what the second year looks like.",
+lib/mentors.ts:164:    bio: "Switched from student to worker after my Master's. Ask me what HR needs from you and when to start.",
+lib/mentors.ts:177:      { id: "student-visa", label: "Student visa", when: "Jun 2025" },
+lib/mentors.ts:248:    case "student-visa": return `Got the student visa in ${w}`;
+lib/mentors.ts:259:    case "student-work": return `Started student work in ${w}`;
+lib/mentors.ts:260:    case "stay-renewal": return `Renewed the student stay in ${w}`;
+lib/mentors.ts:261:    case "study-to-work": return `Switched from student to work permit in ${w}`;
+lib/session.ts:5:/** The five private spaces of Nomad. A demo session lives in localStorage; credentials are checked client-side (demo only). */
+lib/session.ts:36:export interface DemoAccount {
+lib/session.ts:52:  accounts: DemoAccount[];
+lib/session.ts:103:    blurb: "Guide the student who follows your route, bring students in from your campus and see what you earn.",
+lib/session.ts:109:/** The demo mentor (Camila Herrera in lib/mentors): Mexico to Madrid, Comillas ICAI. */
+lib/session.ts:110:export const DEMO_MENTOR: MentorProfile = { fromCountry: "Mexico", city: "Madrid", university: "Universidad Pontificia Comillas – ICAI", year: "2025", languages: ["Spanish", "English"], offer: "both" };
+lib/session.ts:120:      // Demo sessions always use the current demo names, so renamed demo people never linger from an old session.
+lib/session.ts:121:      if (s.email === "demo@nomad.es" && s.space !== "traveller") {
+lib/session.ts:149:/** Demo session, kept in sync across components and tabs. `ready` is false until localStorage has been read. */
+lib/session.ts:175:/* Demo authentication.                                                */
+lib/session.ts:178:/* out of localStorage. It is demo-only and NOT real security.         */
+lib/session.ts:181:export const DEMO_EMAIL = "demo@nomad.es";
+lib/session.ts:183:/** SHA-256 of the shared demo password. */
+lib/session.ts:184:const DEMO_HASH = "8f36472b6d1939c97fc5e03573674156040dd643273804b3ca8c09bfa11f2753";
+lib/session.ts:225:export type AuthKind = "demo" | "fresh" | "account";
+lib/session.ts:236:  if (email === DEMO_EMAIL || email === FRESH_EMAIL) {
+lib/session.ts:237:    if (hash !== DEMO_HASH) return null;
+lib/session.ts:238:    return email === DEMO_EMAIL ? { kind: "demo", email, name: "Demo" } : { kind: "fresh", email, name: "Onboarding" };
+lib/session.ts:248:  if (email === DEMO_EMAIL || email === FRESH_EMAIL || all[email]) return { ok: false, error: "An account with this email already exists. Sign in instead." };
+lib/session.ts:276:  if (auth.kind === "demo") {
+lib/session.ts:278:    return { session: { ...base, orgName: a.orgName, userName: a.userName, role: a.role, ...(space === "mentor" ? { mentor: DEMO_MENTOR } : {}) }, dest: info.href, store: space === "traveller" ? "valentina" : "restore" };
+lib/store.tsx:51:const OLD_KEY = "arrival-demo-v1";
+lib/store.tsx:127:  /** Points the store at an account's data: load the demo traveller, start clean, or restore what that account saved. */
+lib/store.tsx:341:          entry("agent", pb.appointment ? "Found sample appointment slots for you to choose from." : "No appointment needed for this procedure."),
+lib/store.tsx:431:          entry("agent", `Submitted ${r.formCode} on your behalf. Sandbox: nothing was sent to any authority.`),
+lib/store.tsx:442:      const text = via === "nomad" ? "Fee paid with Nomad (sandbox: no money moved)." : "You confirmed you paid the fee yourself.";
+lib/store.tsx:460:        const next: AutopilotRun = { ...r, stage: "in_progress_with_authority", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority acknowledged the application. (Simulated update)")] };
+lib/store.tsx:464:        const next: AutopilotRun = { ...r, stage: "done", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority resolved the procedure. Marked as done in your checklist. (Simulated update)")] };
+lib/types.ts:38:  /** Estimated hours a student saves by having the step pre-researched (hypothesis, for pilot metrics). */
+content/madrid.json:88:      "title": "Student visa (type D)",
+content/madrid.json:121:      "officialSourceName": "Universidad Pontificia Comillas – Student accommodation",
+content/madrid.json:215:      "documentsNeeded": ["Passport", "Proof of address (empadronamiento), if the bank asks for it", "TIE or NIE, if the bank asks for it", "Proof of student status, if the bank asks for it"],
+content/madrid.json:216:      "steps": ["Ask your bank options whether they offer a student account or a cuenta de pago básica", "Book an appointment or apply online", "Bring the originals and sign the contract"],
+content/madrid.json:221:      "todo": "The Banco de España page does not list the documents a bank may ask a non-resident student for: each bank sets them.",
+content/madrid.json:299:      "title": "Renew your student stay",
+content/madrid.json:323:      "title": "Switch from student stay to work",
+content/madrid.json:327:      "description": "Once you have obtained your qualification, Sheet 58 lets you modify a student stay into a temporary residence-and-work authorisation as an employee. You or your employer file it electronically w
+content/madrid.json:397:    { "id": "moncloa-arguelles", "name": "Moncloa / Argüelles", "type": "Housing", "lat": 40.4343, "lng": -3.7197, "note": "Student area close to Comillas ICAI and the Complutense; many shared flats. Lively and well
+content/milan.json:14:    "Use your university's housing service and the student community to cross-check offers."
+content/milan.json:110:      "description": "ATM runs Milan's metro, trams and buses. Check student passes.",
+content/milan.json:114:      "steps": ["Check student pass conditions", "Buy the pass"],
+content/milan.json:119:      "todo": "TODO: verify ATM Milano student pass page.",
+content/milan.json:131:    { "id": "navigli", "name": "Navigli", "type": "Food", "lat": 45.4506, "lng": 9.1757, "note": "Canals, aperitivo, student nightlife.", "transit": "Metro M2 Porta Genova", "rating": 4.6 }
+content/personas.json:10:    "email": "valentina.demo@example.com",
+content/personas.json:18:    "note": "Non-EU student in Madrid for a Master's at Comillas ICAI. Arrived on 20 November with her student visa and is already registered at her address in Madrid. The TIE card is her next step: the police appoi
+content/personas.json:30:    "email": "wei.demo@example.com",
+content/personas.json:50:    "email": "eduardo.demo@example.com",
+content/personas.json:58:    "note": "Erasmus student from Spain (demo user from the mockups).",
+content/personas.json:70:    "email": "arjun.demo@example.com",
+content/personas.json:90:    "email": "sofia.demo@example.com",
+content/personas.json:110:    "email": "alvaro.demo@example.com",
+content/personas.json:130:    "email": "julio.demo@example.com",
+content/personas.json:150:    "email": "paula.demo@example.com",
+content/turin.json:132:      "description": "Complete your exchange paperwork with the host university (learning agreement, arrival registration with the international office, student card). Each university publishes its own list.",
+content/turin.json:136:      "steps": ["Sign the learning agreement with both universities", "Check in at the international office on arrival", "Collect your student card and credentials"],
+content/turin.json:204:      "steps": ["Compare student offers", "Activate the e-SIM in store or online", "Update your number in the university portal"],
+content/turin.json:226:      "steps": ["Decide if you need a local account", "Compare student accounts", "Open it with ID and codice fiscale"],
+content/turin.json:251:      "officialSourceUrl": "https://www.comune.torino.it/argomenti/anagrafe-servizi-demografici/anagrafe",
+content/turin.json:295:      "officialSourceUrl": "https://www.comune.torino.it/argomenti/anagrafe-servizi-demografici/anagrafe",
+public/voice-agent.js:288:        if (e && e.noSession) { console.info('[voice-agent] ' + e.message); line('s', T('Voice is not available in this demo.', 'La voz no está disponible en esta demo.')); }

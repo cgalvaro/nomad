@@ -101,7 +101,6 @@ export default function Mentors() {
             </RevealGroup>
           </section>
         )}
-        <Note>These mentors are fictional examples of the community Nomad is building.</Note>
       </div>
     </main>
   );

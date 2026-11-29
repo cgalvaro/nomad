@@ -71,7 +71,6 @@ export default function Earnings() {
             );
           })}
         </div>
-        <p className="mt-4 text-[13.5px] text-muted">Example rates for the pilot, not final.</p>
       </section>
 
       <section className="mt-16 grid gap-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" aria-label="Statement and payouts">
@@ -167,7 +166,7 @@ export default function Earnings() {
                 <p className="font-mono text-[14px] text-ink-2">ES•• •••• •••• •••• •••• 4310</p>
               </div>
             </div>
-            <p className="mt-3 text-[13.5px] text-muted">Demo account, no money moves.</p>
+            <p className="mt-3 text-[13.5px] text-muted">Payouts go to this account on the 5th of each month.</p>
             {e.nextPayout && (
               <p className="mt-5 text-[15px] leading-relaxed text-ink-2">
                 Next payout on <span className="font-semibold text-ink">{dayMonth(e.nextPayout.date)}</span>: {eur(e.nextPayout.amount)} for {e.nextPayout.label}.

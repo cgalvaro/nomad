@@ -84,13 +84,13 @@ Questions? Reply to this email and the International Office will help.`;
               </div>
             </article>
           </div>
-          <p className="mt-3 text-[13.5px] text-muted">This is the text for the admission email. The link and code are examples for this demo.</p>
+          <p className="mt-3 text-[13.5px] text-muted">This is the text for the admission email. Edit it as you like before you send it.</p>
         </section>
 
         <section>
           <H2>Import a cohort</H2>
           <p className="mb-4 text-[14.5px] leading-relaxed text-ink-2">Paste emails from your admissions list, one per line or separated by commas. Nomad finds the addresses and ignores the rest.</p>
-          <textarea value={pasted} onChange={(e) => { setPasted(e.target.value); setSent(null); }} rows={7} placeholder={"ana@example.com\nrohan@example.com"} aria-label="Student emails" className={fieldCls} />
+          <textarea value={pasted} onChange={(e) => { setPasted(e.target.value); setSent(null); }} rows={7} placeholder={"marta.ortiz@email.com\nrohan.mehta@email.com"} aria-label="Student emails" className={fieldCls} />
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <button type="button" className="btn btn-primary" disabled={emails.length === 0 || sent !== null} onClick={() => setSent(emails.length)}>
               {emails.length > 0 ? `Invite ${emails.length} ${emails.length === 1 ? "student" : "students"}` : "Invite students"}
@@ -101,7 +101,6 @@ Questions? Reply to this email and the International Office will help.`;
               </p>
             )}
           </div>
-          <p className="mt-4 text-[13.5px] leading-relaxed text-muted">This is a demo, so nothing is sent and the list is not stored.</p>
         </section>
       </div>
     </Page>

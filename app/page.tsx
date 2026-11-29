@@ -167,7 +167,6 @@ export default function Landing() {
                     </li>
                   ))}
                 </ul>
-                <p className="px-4 pb-3 pt-2 text-[12.5px] text-muted">Example queue. Demo only, nothing is sent to any authority.</p>
               </div>
             </div>
           </Reveal>

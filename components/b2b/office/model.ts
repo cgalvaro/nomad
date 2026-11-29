@@ -35,7 +35,7 @@ const ORIGINS: { country: string; first: string[]; last: string[] }[] = [
   { country: "China", first: ["Wei", "Xiaoyu", "Jun", "Ling"], last: ["Chen", "Huang", "Lu", "Zhao"] },
   { country: "Brazil", first: ["Lucas", "Beatriz", "Rafael", "Camila"], last: ["Moreira", "Teixeira", "Barbosa", "Nogueira"] },
   { country: "Nigeria", first: ["Chidi", "Ngozi", "Tunde", "Amara"], last: ["Okafor", "Adeyemi", "Eze", "Balogun"] },
-  { country: "Peru", first: ["Sofía", "Luis", "Camila", "Renzo"], last: ["Huamán", "Paredes", "Quispe", "Vargas"] },
+  { country: "Peru", first: ["Sofía", "Joaquín", "Camila", "Renzo"], last: ["Huamán", "Paredes", "Quispe", "Vargas"] },
   { country: "Morocco", first: ["Yassine", "Salma", "Omar", "Ines"], last: ["Benali", "El Idrissi", "Tahiri", "Mansouri"] },
 ];
 const PROGRAMMES = ["Master's in Industrial Engineering", "Master's in Telecommunication Engineering", "Master's in Cybersecurity", "Master's in Electric Power Industry", "Master's in Business Analytics"];

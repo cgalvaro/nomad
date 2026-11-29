@@ -105,7 +105,7 @@ const COHORT = [
   { name: "Amara O.", from: "Nigeria", pct: 85, note: "Appointment booked", face: 7 },
 ];
 
-/** Admitted students and where each one stands. Example data. */
+/** Admitted students and where each one stands. */
 export function CohortList() {
   return (
     <div className="light w-full max-w-[460px] rounded-[28px] bg-white p-5 text-[#13155e] shadow-[0_50px_90px_-30px_rgba(0,0,0,.65)] sm:p-6">
@@ -124,7 +124,6 @@ export function CohortList() {
           </motion.li>
         ))}
       </ul>
-      <p className="pt-2 text-[12.5px] text-[#8b8dac]">Example cohort, not real students.</p>
     </div>
   );
 }

@@ -255,7 +255,7 @@ export function useUnreadMessages(side: Side, email: string | undefined | null):
 export function scriptedReply(text: string, attachment?: string): string {
   const t = text.toLowerCase();
   if (attachment) return `Understood, I will upload a new ${attachment.toLowerCase()} today and tell you when it is there.`;
-  if (/address|domicil|direcci|padr[oó]n|empadron|street|calle/.test(t)) return "Yes, it is Calle de Ejemplo 1, 3ºB, 28015 Madrid. I can send the registration certificate too if you need it.";
+  if (/address|domicil|direcci|padr[oó]n|empadron|street|calle/.test(t)) return "Yes, it is Calle de Fernández de los Ríos 38, 3ºB, 28015 Madrid. I can send the registration certificate too if you need it.";
   if (/passport|expire|renew|pasaporte|caduc/.test(t)) return "My passport is valid until 2034, so there is nothing to renew. I can upload a fresh scan if the first one is not clear.";
   if (/sign|firma|waiting|ready|approved|all good/.test(t)) return "Thank you. I will sign it today as soon as I am at my laptop.";
   if (/photo|foto|picture|image|blurry|scan/.test(t)) return "Sure, I will take a new one in good light and upload it this afternoon.";

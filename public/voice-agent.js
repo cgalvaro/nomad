@@ -285,7 +285,7 @@
       .then(function (sdp) { return pc.setRemoteDescription({ type: 'answer', sdp: sdp }); })
       .catch(function (e) {
         stop(true);
-        if (e && e.noSession) { console.info('[voice-agent] ' + e.message); line('s', T('Voice is not available in this demo.', 'La voz no está disponible en esta demo.')); }
+        if (e && e.noSession) { console.info('[voice-agent] ' + e.message); line('s', T('Voice is not available right now.', 'La voz no está disponible ahora mismo.')); }
         else { console.warn('[voice-agent] voice unavailable:', e && e.message); line('s', T('I could not connect right now. Try again in a moment.', 'No he podido conectarme. Prueba otra vez en un momento.')); }
         throw e;
       });

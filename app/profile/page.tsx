@@ -222,7 +222,7 @@ export default function Profile() {
                   ))}
                 </div>
               </div>
-              <p className="py-3.5 text-[14px] leading-relaxed text-muted">Everything you enter stays in this browser. Nothing is uploaded or sent to any authority from this demo. Resetting below erases it.</p>
+              <p className="py-3.5 text-[14px] leading-relaxed text-muted">Your details are stored on this device. Resetting below erases them.</p>
             </Group>
           </Reveal>
 
@@ -238,7 +238,7 @@ export default function Profile() {
           <Reveal>
             <section>
               <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">Try another traveller</h2>
-              <p className="mt-1 text-[14px] text-muted">This is a sandbox, so you can see Nomad through someone else&apos;s move.</p>
+              <p className="mt-1 text-[14px] text-muted">See Nomad through someone else&apos;s move.</p>
               <ul className="mt-4 grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {personas.map((p, i) => {
                   const pd = getDestination(p.destinationId);

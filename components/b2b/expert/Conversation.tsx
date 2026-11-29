@@ -89,9 +89,9 @@ export default function Conversation({
   return (
     <section aria-labelledby="conv-title">
       <h2 id="conv-title" className="mb-1 font-display text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[24px]">
-        Conversation with {cur.example ? cur.applicant : cur.applicant.split(" ")[0]}
+        Conversation with {cur.applicant.split(" ")[0]}
       </h2>
-      <p className="mb-4 text-[13.5px] text-muted">{cur.example ? "An example applicant answers a few seconds after you write." : "The traveller sees this in Chats, under Your Nomad expert."}</p>
+      <p className="mb-4 text-[13.5px] text-muted">The traveller sees this in Chats, under Your Nomad expert.</p>
 
       {count > 0 ? (
         <ul className="max-h-[360px] space-y-3 overflow-y-auto pr-1" aria-live="polite">

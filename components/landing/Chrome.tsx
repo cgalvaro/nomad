@@ -141,7 +141,7 @@ export function PublicFooter() {
         <div>
           <Logo size={20} variant="white" />
           <p className="mt-4 max-w-[44ch] text-[13.5px] leading-relaxed text-muted">
-            Nomad launches in Madrid first and opens more cities soon. Every procedure shows its official source and the date we last checked it, and anything simulated is labelled as such.
+            Nomad launches in Madrid first and opens more cities soon. Every procedure shows its official source and the date we last checked it.
           </p>
         </div>
         <ul className="space-y-2.5 text-[14px]">

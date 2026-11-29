@@ -128,7 +128,6 @@ function ExpertThreadView({ taskId, name }: { taskId: string; name: string }) {
             {m.attachmentDocType && <p className="mt-1 px-1.5 text-[12.5px] text-muted">Asked for a new file: {m.attachmentDocType}</p>}
           </div>
         ))}
-        <p className="mx-auto max-w-[48ch] pt-4 text-center text-[12.5px] leading-snug text-muted">This is a demo, so the expert console runs in the same browser.</p>
         <div ref={bottom} />
       </div>
       <div className="sticky bottom-24 mt-4 px-4 pb-2 sm:px-5 lg:bottom-6">
@@ -204,7 +203,6 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
             <Bubble key={i} from={x.from} text={x.text} ts={x.ts} />
           ))}
           {typing && <Typing name={m.name.split(" ")[0]} />}
-          <p className="mx-auto max-w-[48ch] pt-4 text-center text-[12.5px] leading-snug text-muted">This is a demo. {m.name.split(" ")[0]} is fictional and replies are scripted, so nothing goes to a real person.</p>
           <div ref={bottom} />
         </div>
         <div className="sticky bottom-24 mt-4 px-4 pb-2 sm:px-5 lg:bottom-6">
@@ -250,7 +248,6 @@ export default function ThreadPage({ params }: { params: Promise<{ id: string }>
         {mine.map((m, i) => (
           <Bubble key={`x${i}`} from="me" text={m.text} ts={m.ts} />
         ))}
-        {mine.length > 0 && <p className="pt-3 text-center text-[12.5px] text-muted">This is a demo, so your messages are not delivered to real people.</p>}
         <div ref={bottom} />
       </div>
       <div className="sticky bottom-24 mt-4 px-4 pb-2 sm:px-5 lg:bottom-6">

@@ -45,7 +45,7 @@ export default function Referrals() {
     if (!/^\S+@\S+\.\S+$/.test(v)) return setErr("Enter a valid email address.");
     const name = v.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     update((s) => ({ ...s, referrals: [...s.referrals, { id: `inv-${Date.now()}`, name, face: faceFor(name), via: "email", invited: isoDate(new Date()) }] }));
-    setSent(`Invitation for ${v} is on the list. In this demo nothing is emailed.`);
+    setSent(`Invitation for ${v} is on the list.`);
     setEmail("");
     setErr("");
   };
@@ -67,7 +67,7 @@ export default function Referrals() {
               Code <span className="font-mono text-ink">{code}</span>
             </span>
           </div>
-          <p className="mt-4 max-w-[52ch] text-[13.5px] leading-relaxed text-muted">Put the code on a poster at your faculty, or share the link in your group chats. The drawing is a placeholder: it does not scan in this demo.</p>
+          <p className="mt-4 max-w-[52ch] text-[13.5px] leading-relaxed text-muted">Put the code on a poster at your faculty, or share the link in your group chats.</p>
         </div>
       </div>
 

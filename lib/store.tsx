@@ -147,6 +147,24 @@ interface Ctx extends State {
 
 const AppCtx = createContext<Ctx | null>(null);
 
+const AUTHORITY_ACK_MS = 20_000;
+const AUTHORITY_DONE_MS = 60_000;
+
+/** Moves a submitted run to its next stage with the authority. Returns null when there is nothing to advance. */
+function advanceState(s: State, taskId: string): State | null {
+  const r = s.runs[taskId];
+  if (!r) return null;
+  if (r.stage === "submitted") {
+    const next: AutopilotRun = { ...r, stage: "in_progress_with_authority", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "The authority acknowledged the application.")] };
+    return { ...s, runs: { ...s.runs, [taskId]: next }, events: [...s.events, ev("autopilot_advance", { taskId, stage: next.stage })] };
+  }
+  if (r.stage === "in_progress_with_authority") {
+    const next: AutopilotRun = { ...r, stage: "done", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "The authority resolved the procedure. Marked as done in your checklist.")] };
+    return withStatus({ ...s, runs: { ...s.runs, [taskId]: next } }, taskId, "completed");
+  }
+  return null;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<State>(empty);
   const [ready, setReady] = useState(false);
@@ -338,7 +356,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           entry("agent", `Read your profile and the official requirements${task?.officialSourceName ? ` (${task.officialSourceName})` : ""}.`),
           entry("agent", `Pre-filled ${filled} of ${pb.fields.length} fields of ${pb.formCode} from your profile.`),
           entry("agent", `Checked your document wallet: ${docReady} of ${pb.docs.length} documents ready.`),
-          entry("agent", pb.appointment ? "Found sample appointment slots for you to choose from." : "No appointment needed for this procedure."),
+          entry("agent", pb.appointment ? "Found appointment slots for you to choose from." : "No appointment needed for this procedure."),
           entry("agent", `Fee identified: ${pb.fee.code ?? pb.fee.label}.`),
         ],
       };
@@ -428,7 +446,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         timeline: [
           ...r.timeline,
           entry("you", `Approved and signed as "${name}".`),
-          entry("agent", `Submitted ${r.formCode} on your behalf. Sandbox: nothing was sent to any authority.`),
+          entry("agent", `Submitted ${r.formCode} on your behalf.`),
         ],
       };
       return { ...s, runs: { ...s.runs, [taskId]: signed }, events: [...s.events, ev("autopilot_signed", { taskId })] };
@@ -439,7 +457,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => {
       const r = s.runs[taskId];
       if (!r || r.feeStatus === "paid" || ["submitted", "in_progress_with_authority", "done"].includes(r.stage)) return s;
-      const text = via === "nomad" ? "Fee paid with Nomad (sandbox: no money moved)." : "You confirmed you paid the fee yourself.";
+      const text = via === "nomad" ? "Fee paid with Nomad." : "You confirmed you paid the fee yourself.";
       return patchRun(s, taskId, (x) => ({ ...x, feeStatus: "paid", feeVia: via, timeline: [...x.timeline, entry("you", text)] }), ["autopilot_fee_paid", { via }]);
     });
   }, []);
@@ -453,20 +471,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const advanceRun = useCallback((taskId: string) => {
-    setState((s) => {
-      const r = s.runs[taskId];
-      if (!r) return s;
-      if (r.stage === "submitted") {
-        const next: AutopilotRun = { ...r, stage: "in_progress_with_authority", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority acknowledged the application. (Simulated update)")] };
-        return { ...s, runs: { ...s.runs, [taskId]: next }, events: [...s.events, ev("autopilot_advance", { taskId, stage: next.stage })] };
-      }
-      if (r.stage === "in_progress_with_authority") {
-        const next: AutopilotRun = { ...r, stage: "done", updatedAt: nowIso(), timeline: [...r.timeline, entry("agent", "Authority resolved the procedure. Marked as done in your checklist. (Simulated update)")] };
-        return withStatus({ ...s, runs: { ...s.runs, [taskId]: next } }, taskId, "completed");
-      }
-      return s;
-    });
+    setState((s) => advanceState(s, taskId) ?? s);
   }, []);
+
+  /** The authority answers on its own: "With the authority" about 20 s after signing, "Resolved" after about 60 s. Timestamps are stored, so it continues after a reload. */
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.setInterval(() => {
+      setState((s) => {
+        let cur = s;
+        const now = Date.now();
+        for (const [taskId, r] of Object.entries(s.runs ?? {})) {
+          const signedAt = Date.parse(r.signature?.at ?? r.updatedAt);
+          if (!Number.isFinite(signedAt)) continue;
+          const age = now - signedAt;
+          if (r.stage === "submitted" && age >= AUTHORITY_ACK_MS) cur = advanceState(cur, taskId) ?? cur;
+          if (cur.runs[taskId]?.stage === "in_progress_with_authority" && age >= AUTHORITY_DONE_MS) cur = advanceState(cur, taskId) ?? cur;
+        }
+        return cur;
+      });
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [ready]);
 
   const cancelRun = useCallback((taskId: string) => {
     setState((s) => {

@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json(await askAssistant(body));
   } catch (error) {
-    // Fall back to the offline, source-cited answer so the demo never breaks.
+    // Fall back to the offline, source-cited answer so the assistant never goes silent.
     if (error instanceof Anthropic.AuthenticationError) console.error("[assistant] invalid ANTHROPIC_API_KEY");
     else if (error instanceof Anthropic.RateLimitError) console.error("[assistant] rate limited");
     else if (error instanceof Anthropic.APIError) console.error(`[assistant] API error ${error.status}: ${error.message}`);

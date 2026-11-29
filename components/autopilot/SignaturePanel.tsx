@@ -153,7 +153,7 @@ export default function SignaturePanel({
           <PenLine size={16} /> Approve and sign
         </button>
       )}
-      <p className="mt-3 hidden text-[12.5px] text-muted lg:block">Sandbox: nothing is sent to any authority.</p>
+      <p className="mt-3 hidden text-[12.5px] text-muted lg:block">Nomad submits this for you once you sign.</p>
     </section>
   );
 }

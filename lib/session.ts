@@ -235,7 +235,7 @@ export async function authenticate(emailRaw: string, password: string): Promise<
   const hash = await sha256(password);
   if (email === DEMO_EMAIL || email === FRESH_EMAIL) {
     if (hash !== DEMO_HASH) return null;
-    return email === DEMO_EMAIL ? { kind: "demo", email, name: "Demo" } : { kind: "fresh", email, name: "Onboarding" };
+    return email === DEMO_EMAIL ? { kind: "demo", email, name: "Valentina Ríos" } : { kind: "fresh", email, name: "Traveller" };
   }
   const acc = readAccounts()[email];
   if (acc && acc.hash === hash) return { kind: "account", email, name: acc.name };

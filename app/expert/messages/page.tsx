@@ -39,7 +39,7 @@ export default function Messages() {
                     <span className="tnum shrink-0 text-[12.5px] text-muted">{fmtTime(last.ts)}</span>
                   </span>
                   <span className="block truncate text-[12.5px] text-faint">
-                    {t.title}, {t.example ? "example case" : t.form}
+                    {t.title}, {t.form}
                   </span>
                   <span className={`mt-0.5 block truncate text-[14px] ${n > 0 ? "font-medium text-ink" : "text-ink-2"}`}>
                     {last.from === "expert" ? "You: " : ""}

@@ -96,7 +96,7 @@ export default function StudentPage() {
             <button type="button" className="btn btn-primary" disabled={nudged} onClick={() => setNudged(true)}>
               {nudged ? "Reminder queued" : `Send ${first} a reminder`}
             </button>
-            <p className="mt-3 text-[13.5px] leading-relaxed text-muted">The office sees progress, never documents. This is a demo, so no message is sent.</p>
+            <p className="mt-3 text-[13.5px] leading-relaxed text-muted">The office sees progress, never documents.</p>
           </div>
         </section>
       </div>

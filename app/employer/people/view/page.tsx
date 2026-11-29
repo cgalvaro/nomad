@@ -39,6 +39,7 @@ export default function PersonPage() {
   /** The simulated employee answers a request with a demo file a few seconds later, even if HR left the page and came back. */
   const empId = e?.id;
   const empName = e?.name;
+  const nat = e?.nationality;
   const missingKey = e ? docsOf(e).filter((d) => !d.received).map((d) => d.label).join("|") : "";
   useEffect(() => {
     if (!owner || !empName) return;
@@ -51,7 +52,7 @@ export default function PersonPage() {
         window.setTimeout(async () => {
           if (arriving.current.has(label)) return;
           arriving.current.add(label);
-          const f = await demoFile(label, empName);
+          const f = await demoFile(label, empName, nat);
           if (f) await uploadDocument(label, f, owner);
           writeRequest(owner, label, false);
           setReqs(readRequests());
@@ -149,7 +150,7 @@ export default function PersonPage() {
           </ol>
           {e.stage < permit.steps.length - 1 && (
             <button type="button" className="mt-6 text-[13.5px] text-muted underline underline-offset-4 hover:text-ink" onClick={() => patch(e.id, (x) => ({ ...x, stage: x.stage + 1, nextDate: inDays(12) }))}>
-              Demo: move {first} to the next step
+              Move {first} to the next step
             </button>
           )}
           <dl className="mt-10 text-[15px]">
@@ -171,7 +172,7 @@ export default function PersonPage() {
         <div className="space-y-14">
           <section>
             <H2>Documents from {first}</H2>
-            <p className="-mt-3 mb-4 max-w-[52ch] text-[14px] text-muted">Ask {first} to upload a document, or upload it yourself. In this demo {first} answers a few seconds after you ask.</p>
+            <p className="-mt-3 mb-4 max-w-[52ch] text-[14px] text-muted">Ask {first} to upload a document, or upload it yourself.</p>
             <ul>
               {docs.map((d) => {
                 const rec = store.get(d.label);
@@ -274,7 +275,6 @@ export default function PersonPage() {
                   </button>
                 </>
               )}
-              <p className="mt-4 text-[12.5px] text-lavender/70">This is a demo, so nothing is sent to any authority.</p>
             </div>
           </section>
 

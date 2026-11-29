@@ -117,7 +117,6 @@ export default function Business() {
                   </li>
                 ))}
               </ul>
-              <p className="px-3 pb-2 pt-1 text-[12.5px] text-faint">Example workspace with invented people.</p>
             </div>
           </Reveal>
         </div>

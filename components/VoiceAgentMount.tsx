@@ -46,7 +46,7 @@ export default function VoiceAgentMount() {
         { url: "/chat/assistant", title: "AI assistant", description: "Text assistant that answers with official source and date" },
         { url: "/documents", title: "Documents", description: "Documents needed for each step" },
         { url: "/deadlines", title: "Deadlines", description: "Calendar of due dates" },
-        { url: "/profile", title: "Profile", description: "Personal details, destination, documents, preferences, demo profile switch" },
+        { url: "/profile", title: "Profile", description: "Personal details, destination, documents, preferences, travellers" },
         { url: "/plans", title: "Plans & billing", description: "Compass (free), Autopilot and First Class, billed quarterly, cancel anytime" },
       ],
       rules: [

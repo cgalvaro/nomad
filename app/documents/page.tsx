@@ -130,7 +130,6 @@ export default function Documents() {
             )}
           </div>
         )}
-        <p className="mt-16 max-w-[60ch] text-[13.5px] text-muted">In this demo your files stay in this browser. Nothing is sent anywhere, and the automatic check is a simulation.</p>
       </div>
     </main>
   );
