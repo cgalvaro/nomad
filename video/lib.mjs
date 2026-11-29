@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { writeFile, mkdir, rm } from 'node:fs/promises';
 import ffmpegPath from 'ffmpeg-static';
 export const B = 'http://localhost:4100/proyecto';
-export const PACE = +(process.env.PACE ?? 0.55);
+export const PACE = +(process.env.PACE ?? 1);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms * PACE));
 
 export async function startServer() {
@@ -60,7 +60,7 @@ export const mark = (page) => { page.__mark = now(page); };
 /** Camera keyframe: ease to centre of target (Locator or {cx,cy}) at zoom z. Rendered later by ffmpeg zoompan. */
 export async function cam(page, target, z = 1.5, dur = 1.0) {
   let cx = 640, cy = 360;
-  if (z !== 1 && target) { if (target.boundingBox) { const b = await target.first().boundingBox(); cx = b.x + b.width / 2; cy = b.y + b.height / 2; } else { cx = target.cx; cy = target.cy; } }
+  if (z !== 1 && target) { if (target.boundingBox) { const b = await target.first().boundingBox({ timeout: 2500 }).catch(() => null); if (!b) return; cx = b.x + b.width / 2; cy = b.y + b.height / 2; } else { cx = target.cx; cy = target.cy; } }
   const w = 1280 / z, h = 720 / z; cx = Math.min(Math.max(cx, w / 2), 1280 - w / 2); cy = Math.min(Math.max(cy, h / 2), 720 - h / 2);
   const last = page.__cams.at(-1); const t = Math.max(now(page), last.t);
   page.__cams.push({ t, cx: last.cx, cy: last.cy, z: last.z }, { t: t + dur, cx, cy, z });
@@ -68,7 +68,7 @@ export async function cam(page, target, z = 1.5, dur = 1.0) {
 let coN = 0;
 /** Pill callout next to an element. dir = side of the element the pill sits on. Auto-hides after hold seconds. */
 export async function callout(page, loc, text, dir = 'right', hold = 2.2, at = 0.5) {
-  const b = loc.boundingBox ? await loc.first().boundingBox() : loc; if (!b) return;
+  const b = loc.boundingBox ? await loc.first().boundingBox({ timeout: 2500 }).catch(() => null) : loc; if (!b) return;
   const x = dir === 'right' ? b.x + b.width : dir === 'left' ? b.x : b.x + b.width * at;
   const y = dir === 'bottom' ? b.y + b.height : dir === 'top' ? b.y : b.y + b.height / 2;
   const id = '__co' + (coN++);

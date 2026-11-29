@@ -136,7 +136,7 @@ for name, s in C.items():
         put(fx, boom(2.2 if name == 'close' else 1.6), s, .9 * big); put(fx, crash(), s, .35 * big)
     else:
         put(fx, boom(.6), s, .22)
-        if name in ('meet', 'order', 'paper', 'expert', 'done', 'everyone'): put(fx, whoosh(.45), s - .4, .13)
+        if name in ('meet', 'paper', 'expert'): put(fx, whoosh(.45), s - .4, .13)
 # closing chord tail
 tail = lp(sum(saw(hz(m) * (1 + d), tt(3.2), rng.random()) * .05 for m in (45, 57, 60, 64, 69) for d in (-.006, 0, .006)), 2500)
 put(dark, tail * np.exp(-tt(3.2) * .9), CLOSE, 1.2)

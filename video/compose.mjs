@@ -1,7 +1,8 @@
 import ffmpeg from 'ffmpeg-static';
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
-import { clips, X, starts } from './timeline.mjs';
+import { resolved, X, starts } from './timeline.mjs';
+const clips = resolved();
 
 const version = process.env.VERSION ?? (Math.max(0, ...readdirSync('out').filter((f) => /^nomad-demo-v\d+\.mp4$/.test(f)).map((f) => +f.match(/\d+/)[0])) + 1);
 const run = (args, opts = {}) => spawnSync(ffmpeg, args, { encoding: 'utf8', ...opts });
@@ -29,7 +30,7 @@ clips.forEach(([id, kind, target], i) => {
   const base = kind === 'scene' ? `scene-${id}` : `card-${id}`;
   const f = `out/tmp/${base}.${kind === 'scene' ? 'mp4' : 'webm'}`; const side = JSON.parse(readFileSync(`out/tmp/${base}.json`, 'utf8'));
   const usable = probeDur(f) - side.t0;
-  const speed = kind === 'scene' ? Math.max(0.85, Math.min(1.7, usable / target)) : 1;
+  const speed = 1; // never speed up or slow down a clip
   args.push('-i', f);
   let chain = `[${i}:v]trim=start=${side.t0.toFixed(3)},setpts=PTS-STARTPTS,fps=30`;
   if (kind === 'scene') {
