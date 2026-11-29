@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_STATIC_EXPORT: pages ? "1" : "",
+    // Supabase Edge Functions (supabase/functions): voice session + AI assistant on the static build.
+    NEXT_PUBLIC_FUNCTIONS_URL: process.env.NEXT_PUBLIC_FUNCTIONS_URL ?? (pages ? "https://tbfevbzdjitnlyscaalo.supabase.co/functions/v1" : ""),
   },
   ...(pages
     ? {
