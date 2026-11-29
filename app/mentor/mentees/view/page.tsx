@@ -121,7 +121,7 @@ export default function MenteePage() {
                 {msgs.length === 0 && <p className="py-6 text-center text-[15px] text-muted">No messages yet. Say hello to {first}.</p>}
                 {msgs.map((g, i) => (
                   <div key={i} className={`flex ${g.from === "me" ? "justify-end" : "justify-start"}`}>
-                    <p className={`max-w-[85%] rounded-[22px] px-4 py-2.5 text-[15px] leading-snug sm:max-w-[75%] ${g.from === "me" ? "rounded-br-md bg-gradient-to-br from-[#0b8a60] to-[#2fc57f] text-white" : "rounded-bl-md bg-sunk text-ink"}`}>{g.text}</p>
+                    <p className={`max-w-[85%] rounded-[22px] px-4 py-2.5 text-[15px] leading-snug sm:max-w-[75%] ${g.from === "me" ? "rounded-br-md bg-gradient-to-br from-blue to-violet text-white" : "rounded-bl-md bg-sunk text-ink"}`}>{g.text}</p>
                   </div>
                 ))}
                 <div ref={endRef} />
@@ -134,7 +134,7 @@ export default function MenteePage() {
                 }}
               >
                 <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${first}`} aria-label={`Message ${first}`} className="field-soft min-w-0 flex-1 px-5 py-3 text-[15px] outline-none focus:shadow-[0_0_0_2px_var(--accent)]" />
-                <button type="submit" disabled={!draft.trim()} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#0b8a60] to-[#2fc57f] text-white transition disabled:opacity-40">
+                <button type="submit" disabled={!draft.trim()} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue to-violet text-white transition disabled:opacity-40">
                   <ArrowUp size={18} />
                 </button>
               </form>

@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 /** Horizontal bar that fills in when scrolled into view. `value` is 0..100. */
 export function Bar({ value, tone = "accent", height = 10 }: { value: number; tone?: "accent" | "warm" | "mint"; height?: number }) {
   const reduce = useReducedMotion();
-  const bg = tone === "warm" ? "linear-gradient(90deg,#ff9a5c,#ff7a8a)" : tone === "mint" ? "linear-gradient(90deg,#2fc57f,#7ff0bd)" : "linear-gradient(90deg,#2330e8,#6a5cff)";
+  const bg = tone === "warm" ? "linear-gradient(90deg,var(--stamp),var(--violet))" : tone === "mint" ? "linear-gradient(90deg,var(--mint),var(--lavender))" : "linear-gradient(90deg,var(--blue),var(--violet))";
   const v = Math.max(0, Math.min(100, value));
   return (
     <span className="block w-full overflow-hidden rounded-full bg-sunk" style={{ height }} role="presentation">

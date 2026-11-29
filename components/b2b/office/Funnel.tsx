@@ -14,8 +14,8 @@ export function Funnel({ steps, total }: { steps: { label: string; n: number }[]
       <svg viewBox={`0 0 ${W} ${steps.length * (H + gap)}`} className="w-full max-w-[320px] shrink-0" role="img" aria-label="Activation funnel">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
-            <stop stopColor="#7b68ee" />
-            <stop offset="1" stopColor="#b3a5ff" />
+            <stop style={{ stopColor: "var(--blue)" }} />
+            <stop offset="1" style={{ stopColor: "var(--violet)" }} />
           </linearGradient>
         </defs>
         {steps.map((st, i) => {

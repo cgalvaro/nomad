@@ -1,10 +1,8 @@
 const GRADS = [
-  "linear-gradient(135deg,#2330e8,#6a5cff)",
-  "linear-gradient(135deg,#6a5cff,#b09cff)",
-  "linear-gradient(135deg,#13155e,#4a46d8)",
-  "linear-gradient(135deg,#2fc57f,#2330e8)",
-  "linear-gradient(135deg,#ff9a5c,#6a5cff)",
-  "linear-gradient(135deg,#2330e8,#7ff0bd)",
+  "linear-gradient(135deg,var(--blue),var(--violet))",
+  "linear-gradient(135deg,var(--violet),var(--lavender))",
+  "linear-gradient(135deg,var(--ink),var(--violet))",
+  "linear-gradient(135deg,var(--blue),var(--mint))",
 ];
 
 /** Gradient initials avatar. The gradient is picked deterministically from the name. */

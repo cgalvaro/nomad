@@ -54,7 +54,7 @@ export default function Profile() {
                   <p className="text-[15px] font-semibold text-ink">Open to new mentees</p>
                   <p className="mt-0.5 max-w-[40ch] text-[13.5px] leading-relaxed text-muted">Turn it off to stop receiving requests, for example during exams. Your current mentees stay.</p>
                 </div>
-                <button type="button" role="switch" aria-checked={open} aria-label="Open to new mentees" onClick={() => set({ open: !open })} className={`relative h-8 w-14 shrink-0 rounded-full transition ${open ? "bg-[#0b8a60]" : "bg-sunk"}`}>
+                <button type="button" role="switch" aria-checked={open} aria-label="Open to new mentees" onClick={() => set({ open: !open })} className={`relative h-8 w-14 shrink-0 rounded-full transition ${open ? "bg-accent" : "bg-sunk"}`}>
                   <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${open ? "left-7" : "left-1"}`} />
                 </button>
               </div>
@@ -93,7 +93,7 @@ export default function Profile() {
             </p>
             {m.offers.mentoring && (
               <div className="mt-6 flex items-center gap-4">
-                <span aria-disabled className={`inline-flex rounded-full px-6 py-3 text-[15px] font-semibold ${accepting ? "bg-gradient-to-r from-[#0b8a60] to-[#2fc57f] text-white" : "bg-sunk text-muted"}`}>
+                <span aria-disabled className={`inline-flex rounded-full px-6 py-3 text-[15px] font-semibold ${accepting ? "bg-gradient-to-r from-blue to-violet text-white" : "bg-sunk text-muted"}`}>
                   {accepting ? `Ask ${first} for a match` : `${first} is not taking new mentees`}
                 </span>
               </div>

@@ -254,27 +254,27 @@ export default function PersonPage() {
           <section>
             <div className="spotlight p-7 sm:p-9">
               <div className="flex items-center gap-3">
-                <FileCheck2 size={22} className="text-[#c3c6f7]" />
+                <FileCheck2 size={22} className="text-lavender" />
                 <h2 className="font-display text-[22px] font-semibold tracking-[-0.03em] text-white">HR signs</h2>
               </div>
               {signed ? (
-                <p className="mt-3 text-[15px] leading-relaxed text-[#c3c6f7]">
+                <p className="mt-3 text-[15px] leading-relaxed text-lavender">
                   The employer part of the file is signed{signed.by && signed.by !== "HR" ? ` by ${signed.by}` : ""}
                   {signed.at ? ` on ${fmt(signed.at.slice(0, 10))}` : ""}. Nomad keeps the deadline and tells you when the authority answers.
                 </p>
               ) : missing.length > 0 ? (
-                <p className="mt-3 text-[15px] leading-relaxed text-[#c3c6f7]">
+                <p className="mt-3 text-[15px] leading-relaxed text-lavender">
                   The file cannot be signed yet. {first} still owes {missing.length === 1 ? missing[0].label.toLowerCase() : `${missing.length} documents`}. Send a reminder above and this unlocks as soon as everything is in.
                 </p>
               ) : (
                 <>
-                  <p className="mt-3 text-[15px] leading-relaxed text-[#c3c6f7]">Every document is in and the form is pre-filled. Review it, then sign the employer declaration. Nomad submits nothing until you do.</p>
+                  <p className="mt-3 text-[15px] leading-relaxed text-lavender">Every document is in and the form is pre-filled. Review it, then sign the employer declaration. Nomad submits nothing until you do.</p>
                   <button type="button" onClick={sign} className="btn btn-light mt-5">
                     <PenLine size={16} /> Sign as {session?.userName.split(" ")[0] ?? "HR"}
                   </button>
                 </>
               )}
-              <p className="mt-4 text-[12.5px] text-[#9a9dc9]">This is a demo, so nothing is sent to any authority.</p>
+              <p className="mt-4 text-[12.5px] text-lavender/70">This is a demo, so nothing is sent to any authority.</p>
             </div>
           </section>
 

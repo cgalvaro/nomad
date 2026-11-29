@@ -29,7 +29,7 @@ export function MenteeRow({ m, now }: { m: Mentee; now: Date }) {
             {m.done} of {m.total}
           </span>
         </span>
-        <Bar value={pct} tone="mint" height={8} />
+        <Bar value={pct} height={8} />
       </span>
       <span className="min-w-0 text-[14px] leading-snug">
         {m.until ? (

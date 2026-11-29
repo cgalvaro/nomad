@@ -117,7 +117,7 @@ const THEMES: { value: Theme; label: string; Icon: IconType }[] = [
   { value: "system", label: "System", Icon: Monitor },
 ];
 
-function ThemeToggle({ theme, set }: { theme: Theme; set: (t: Theme) => void }) {
+export function ThemeToggle({ theme, set }: { theme: Theme; set: (t: Theme) => void }) {
   return (
     <div role="group" aria-label="Theme" className="grid grid-cols-3 gap-0.5 rounded-full bg-sunk p-1">
       {THEMES.map(({ value, label, Icon }) => (

@@ -54,8 +54,8 @@ export default function StudentPage() {
                 const last = i === PROCS.length - 1;
                 return (
                   <li key={p.id} className="relative flex gap-4 pb-6 last:pb-0">
-                    {!last && <span className={`absolute left-[10px] top-6 h-full w-0.5 ${done ? "bg-gradient-to-b from-[#7b68ee] to-[#b3a5ff]" : "bg-line"}`} aria-hidden />}
-                    <span className={`relative z-10 mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full ${done ? "bg-gradient-to-br from-[#7b68ee] to-[#a592ff] text-white" : now ? "bg-card shadow-[inset_0_0_0_3px_var(--accent)]" : "bg-sunk"}`} aria-hidden>
+                    {!last && <span className={`absolute left-[10px] top-6 h-full w-0.5 ${done ? "bg-gradient-to-b from-blue to-violet" : "bg-line"}`} aria-hidden />}
+                    <span className={`relative z-10 mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full ${done ? "bg-gradient-to-br from-blue to-violet text-white" : now ? "bg-card shadow-[inset_0_0_0_3px_var(--accent)]" : "bg-sunk"}`} aria-hidden>
                       {done && <Check size={12} strokeWidth={3.4} />}
                     </span>
                     <div>

@@ -103,7 +103,7 @@ export default function Sessions() {
                     <span className="tnum">{Number(d.slice(8))}</span>
                     <span className="flex h-1.5 items-center gap-0.5" aria-hidden>
                       {list.slice(0, 3).map((s) => (
-                        <i key={s.id} className={`h-1.5 w-1.5 rounded-full ${s.status === "completed" ? "bg-[#2fc57f]" : "bg-card shadow-[0_0_0_1.5px_var(--accent)]"}`} />
+                        <i key={s.id} className={`h-1.5 w-1.5 rounded-full ${s.status === "completed" ? "bg-violet" : "bg-card shadow-[0_0_0_1.5px_var(--accent)]"}`} />
                       ))}
                     </span>
                   </button>

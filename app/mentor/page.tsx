@@ -33,9 +33,7 @@ export default function Overview() {
             : "You bring students from your campus into Nomad. Here is how your referrals are doing."
         }
         art={
-          <span className="block rounded-[36px] p-5" style={{ background: "linear-gradient(140deg,#13155e 0%,#2330e8 60%,#2fc57f 130%)" }}>
-            <MentorArt size={230} />
-          </span>
+          <MentorArt size={230} />
         }
       />
       <Stats items={stats} />

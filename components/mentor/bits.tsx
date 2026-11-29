@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { FaceAvatar } from "@/components/illustrations";
 import type { IllProps } from "@/components/illustrations";
+import { StatusText } from "@/components/ui";
 import { codeMatrix, eur, type MonthStatement } from "@/lib/mentor-space";
 
 /** Three faces on a dashed route ending in the mint destination dot: this year's students guiding next year's. */
@@ -12,17 +13,17 @@ export function MentorArt({ size = 280 }: IllProps) {
   return (
     <span className="relative block" style={{ width: size, height: size * 0.82 }} aria-hidden>
       <svg viewBox="0 0 280 230" width={size} height={size * 0.82} fill="none" className="absolute inset-0">
-        <path d="M52 168C70 82 138 52 196 78s58 52 36 96" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 10" />
-        <circle cx="232" cy="176" r="9" fill="#3dd68c" />
-        <circle cx="232" cy="176" r="17" fill="#3dd68c" fillOpacity=".25" />
+        <path d="M52 168C70 82 138 52 196 78s58 52 36 96" stroke="var(--lavender)" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 10" />
+        <circle cx="232" cy="176" r="9" fill="var(--mint)" />
+        <circle cx="232" cy="176" r="17" fill="var(--mint)" fillOpacity=".25" />
       </svg>
-      <span className="absolute rounded-full bg-white p-1 shadow-[0_18px_30px_-12px_rgba(0,0,0,.45)]" style={{ left: 22 * s, top: 130 * s }}>
+      <span className="absolute rounded-full bg-card p-1 shadow-[var(--shadow-lift)]" style={{ left: 22 * s, top: 130 * s }}>
         <FaceAvatar idx={1} size={78 * s} />
       </span>
-      <span className="absolute rounded-full bg-white p-1 shadow-[0_18px_30px_-12px_rgba(0,0,0,.45)]" style={{ left: 98 * s, top: 18 * s }}>
+      <span className="absolute rounded-full bg-card p-1 shadow-[var(--shadow-lift)]" style={{ left: 98 * s, top: 18 * s }}>
         <FaceAvatar idx={9} size={96 * s} />
       </span>
-      <span className="absolute rounded-full bg-white p-1 shadow-[0_18px_30px_-12px_rgba(0,0,0,.45)]" style={{ left: 176 * s, top: 70 * s }}>
+      <span className="absolute rounded-full bg-card p-1 shadow-[var(--shadow-lift)]" style={{ left: 176 * s, top: 70 * s }}>
         <FaceAvatar idx={19} size={64 * s} />
       </span>
     </span>
@@ -35,12 +36,12 @@ export function Avatar({ idx, size = 48 }: { idx: number; size?: number }) {
 
 /** Plain status: a small dot and a sentence-case word. */
 export function Dot({ tone = "idle", children }: { tone?: "idle" | "ok" | "accent" | "warn"; children: React.ReactNode }) {
-  return <span className="status-text" data-tone={tone}><i aria-hidden />{children}</span>;
+  return <StatusText tone={tone}>{children}</StatusText>;
 }
 
 /** Soft section card without borders. */
 export function Soft({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-[28px] bg-card p-5 shadow-[var(--shadow)] sm:p-7 ${className}`}>{children}</div>;
+  return <div className={`card p-5 sm:p-7 ${className}`}>{children}</div>;
 }
 
 export function Empty({ title, body, action }: { title: string; body?: string; action?: React.ReactNode }) {
@@ -60,20 +61,20 @@ export function CodeDrawing({ seed, size = 168 }: { seed: string; size?: number 
   const cells: React.ReactNode[] = [];
   m.forEach((row, r) => row.forEach((on, c) => on && cells.push(<rect key={`${r}-${c}`} x={c + 2} y={r + 2} width={1.02} height={1.02} />)));
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${n + 4} ${n + 4}`} role="img" aria-label="Your campus poster code" className="rounded-2xl bg-white shadow-[var(--shadow)]">
-      <g fill="#13155e" shapeRendering="crispEdges">
+    <svg width={size} height={size} viewBox={`0 0 ${n + 4} ${n + 4}`} role="img" aria-label="Your campus poster code" className="rounded-2xl bg-card shadow-[var(--shadow)]">
+      <g fill="var(--ink)" shapeRendering="crispEdges">
         {cells}
       </g>
-      <rect x={n / 2 - 1.5 + 2} y={n / 2 - 1.5 + 2} width={4} height={4} rx={1.2} fill="#fff" />
-      <circle cx={n / 2 + 2 + 0.5} cy={n / 2 + 2 + 0.5} r={1.25} fill="#3dd68c" />
+      <rect x={n / 2 - 1.5 + 2} y={n / 2 - 1.5 + 2} width={4} height={4} rx={1.2} fill="var(--surface)" />
+      <circle cx={n / 2 + 2 + 0.5} cy={n / 2 + 2 + 0.5} r={1.25} fill="var(--mint)" />
     </svg>
   );
 }
 
 const SRC = [
-  { id: "mentees", label: "Mentees", color: "#2fc57f" },
-  { id: "sessions", label: "Sessions", color: "#6a5cff" },
-  { id: "referrals", label: "Referrals", color: "#ff9a5c" },
+  { id: "mentees", label: "Mentees", color: "var(--blue)" },
+  { id: "sessions", label: "Sessions", color: "var(--violet)" },
+  { id: "referrals", label: "Referrals", color: "var(--lavender)" },
 ] as const;
 
 /** Stacked monthly bars by source. Lighter bars are not yet paid. Clean SVG, no chart library. */
