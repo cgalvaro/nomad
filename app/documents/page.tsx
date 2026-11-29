@@ -2,18 +2,24 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, Repeat, ShieldCheck, Upload } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { walletOf } from "@/lib/content";
 import { getPlaybook, STAGE_META } from "@/lib/autopilot";
 import { useDocuments } from "@/lib/documents";
-import { Meter, StatusText, Tabs } from "@/components/ui";
+import { Meter, Ring, StatusText, Tabs } from "@/components/ui";
 import { IllustrationTile } from "@/components/illustrations";
 import { CountUp, Reveal } from "@/components/motion";
 import { docIllustration } from "@/components/autopilot/helpers";
 import DocSlot from "@/components/documents/DocSlot";
 
 type F = "All" | "To upload" | "Uploaded" | "Needs attention";
+
+const WALLET_STEPS = [
+  { Icon: Upload, t: "Upload once" },
+  { Icon: ShieldCheck, t: "Nomad checks it" },
+  { Icon: Repeat, t: "Reused in every step" },
+];
 
 export default function Documents() {
   const { profile, checklist, statuses, runs } = useApp();
@@ -55,18 +61,34 @@ export default function Documents() {
         <div className="mt-6 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div>
             <h1 className="display text-[40px] sm:text-[52px] lg:text-[64px]">Your document wallet.</h1>
-            <p className="mt-4 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">Upload each document once. Nomad checks it, and Autopilot uses it for every procedure that asks for it.</p>
+            <ol className="mt-5 flex flex-wrap items-center gap-2" aria-label="How the wallet works">
+              {WALLET_STEPS.map(({ Icon, t }, i) => (
+                <li key={t} className="inline-flex items-center gap-2">
+                  {i > 0 && <ArrowRight size={13} className="text-faint" aria-hidden />}
+                  <span className="chip">
+                    <Icon size={13} className="text-accent" /> {t}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
           <div>
-            <p className="fig text-[52px] leading-none">
-              <CountUp to={uploaded} />
-              <span className="text-faint">/{all.length}</span>
-            </p>
-            <p className="mb-3 mt-1.5 text-[14.5px] text-ink-2">
-              documents uploaded{attention > 0 ? `, ${attention} ${attention === 1 ? "needs" : "need"} attention` : ""}
-            </p>
-            <div className="flex">
-              <Meter value={pct} label={`${uploaded} of ${all.length} documents uploaded`} />
+            <div className="flex items-center gap-5">
+              <Ring value={pct} size={92} stroke={9} label={`${uploaded} of ${all.length} documents uploaded`}>
+                <span className="fig text-[20px]">{pct}%</span>
+              </Ring>
+              <div>
+                <p className="fig text-[40px] leading-none">
+                  <CountUp to={uploaded} />
+                  <span className="text-faint">/{all.length}</span>
+                </p>
+                <p className="mt-1.5 text-[14px] text-ink-2">documents uploaded</p>
+                {attention > 0 && (
+                  <StatusText tone="warn" className="mt-1.5">
+                    {attention} {attention === 1 ? "needs" : "need"} attention
+                  </StatusText>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -90,10 +112,13 @@ export default function Documents() {
                           {s.task.title}
                         </Link>
                       </h2>
-                      <p className="mt-0.5 text-[13.5px] text-muted">
-                        {s.have} of {s.total} uploaded
-                        {statuses[s.task.id] === "completed" ? ", step done" : ""}
-                      </p>
+                      <div className="mt-1.5 flex max-w-[240px] items-center gap-2.5">
+                        <Meter value={Math.round((s.have / s.total) * 100)} label={`${s.have} of ${s.total} uploaded`} />
+                        <span className="tnum shrink-0 text-[13px] text-muted">
+                          {s.have}/{s.total}
+                          {statuses[s.task.id] === "completed" ? " · step done" : ""}
+                        </span>
+                      </div>
                     </div>
                     {s.open && <StatusText tone="warn">Files missing</StatusText>}
                   </div>
@@ -104,8 +129,8 @@ export default function Documents() {
                         <li key={d}>
                           <DocSlot docType={d} label={d} record={byType.get(d)} art={docIllustration(d)} layout="card">
                             {needing.length > 0 && (
-                              <p className="mt-3 text-[13px] text-muted">
-                                Autopilot needs it for{" "}
+                              <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+                                <Bot size={13} className="text-accent" aria-hidden /> Needed for{" "}
                                 {needing.map((r, k) => (
                                   <span key={r.taskId}>
                                     {k > 0 && ", "}
@@ -114,7 +139,6 @@ export default function Documents() {
                                     </Link>
                                   </span>
                                 ))}
-                                .
                               </p>
                             )}
                           </DocSlot>

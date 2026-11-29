@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Compass, LayoutDashboard, Megaphone, Route, Users } from "lucide-react";
 import { FloatingCard, Reveal, RevealGroup } from "@/components/motion";
 import { Mentors } from "@/components/illustrations";
 import { PublicFooter, PublicHeader } from "@/components/landing/Chrome";
@@ -11,14 +11,14 @@ import WorldRoutes from "@/components/landing/WorldMap";
 import { RATES } from "@/lib/mentor-space";
 
 const ROLES = [
-  { title: "Mentors", body: "You already made the move. You guide a few students heading to the same city on the same passport: the questions no official page answers, in sessions you schedule." },
-  { title: "Campus ambassadors", body: "You bring students from your university into Nomad. You follow each referral from sign-up to activation and see what it earns." },
+  { title: "Mentors", Icon: Compass, body: "Guide students on your passport to your city. Sessions on your schedule." },
+  { title: "Campus ambassadors", Icon: Megaphone, body: "Bring students from your campus. Track each referral and what it earns." },
 ];
 
 const STEPS = [
-  { title: "Tell us your route", body: "Passport, destination city, the procedures you went through and the cities you know." },
-  { title: "We match you", body: "Students are matched by same passport and same city, so what you lived is what they need." },
-  { title: "Guide and track", body: "Your private space shows your mentees, sessions, referrals and earnings in one place." },
+  { title: "Tell us your route", Icon: Route, body: "Passport, city, the procedures you went through." },
+  { title: "We match you", Icon: Users, body: "Same passport, same city." },
+  { title: "Guide and track", Icon: LayoutDashboard, body: "Mentees, sessions, referrals and earnings in one place." },
 ];
 
 const EARN = [
@@ -41,7 +41,7 @@ export default function Mentoring() {
           <h1 className="display max-w-[12ch] text-[46px] text-white sm:text-[72px] lg:text-[88px]">You made the move. Guide the next one.</h1>
         </Reveal>
         <Reveal delay={0.2}>
-          <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Same passport, same city. Help students who are about to do what you did, or bring them in from your campus, and see what you earn.</p>
+          <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Same passport, same city. Help the next student and get paid for it.</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link href="/signup?space=mentor" className="btn-light !px-7 !py-4 text-[16px]">
               Sign up as a mentor <ArrowRight size={18} />
@@ -57,7 +57,10 @@ export default function Mentoring() {
         <div className="mx-auto grid max-w-[1200px] gap-14 px-5 py-20 sm:px-8 sm:py-28 md:grid-cols-2 md:gap-20">
           {ROLES.map((r, i) => (
             <Reveal key={r.title} delay={i * 0.1}>
-              <h2 className="display text-[34px] sm:text-[44px]">{r.title}</h2>
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent">
+                <r.Icon size={26} />
+              </span>
+              <h2 className="display mt-5 text-[34px] sm:text-[44px]">{r.title}</h2>
               <p className="mt-4 max-w-[42ch] text-[16.5px] leading-relaxed text-ink-2">{r.body}</p>
             </Reveal>
           ))}
@@ -72,7 +75,10 @@ export default function Mentoring() {
           <RevealGroup className="mt-16 grid gap-12 md:grid-cols-3 md:gap-10">
             {STEPS.map((p) => (
               <Reveal key={p.title}>
-                <h3 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.035em] text-ink">{p.title}</h3>
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <p.Icon size={22} />
+                </span>
+                <h3 className="mt-5 font-display text-[26px] font-semibold leading-tight tracking-[-0.035em] text-ink">{p.title}</h3>
                 <p className="mt-3 max-w-[34ch] text-[16px] leading-relaxed text-ink-2">{p.body}</p>
               </Reveal>
             ))}
@@ -80,7 +86,7 @@ export default function Mentoring() {
         </div>
       </section>
 
-      <Community headline="Nomads guiding nomads." body="A mentor is a nomad who already made the move: same passport, same destination. You answer the questions no official page does, and students on First Class get to talk to you." />
+      <Community headline="Nomads guiding nomads." body="Same passport, same destination. You answer what no official page does." />
 
       <section className="section-light">
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2">

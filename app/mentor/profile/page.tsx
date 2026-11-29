@@ -24,7 +24,7 @@ export default function Profile() {
 
   return (
     <Page>
-      <PageHead title="Profile" lead="This is how students see you in Nomad. Change it on the left and the preview updates." />
+      <PageHead title="Profile" lead="How students see you. The preview updates live." />
       <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <div className="min-w-0 space-y-8">
           <div>
@@ -52,7 +52,7 @@ export default function Profile() {
               <div className="flex items-start justify-between gap-6">
                 <div>
                   <p className="text-[15px] font-semibold text-ink">Open to new mentees</p>
-                  <p className="mt-0.5 max-w-[40ch] text-[13.5px] leading-relaxed text-muted">Turn it off to stop receiving requests, for example during exams. Your current mentees stay.</p>
+                  <p className="mt-0.5 max-w-[40ch] text-[13.5px] leading-relaxed text-muted">Off: no new requests. Current mentees stay.</p>
                 </div>
                 <button type="button" role="switch" aria-checked={open} aria-label="Open to new mentees" onClick={() => set({ open: !open })} className={`relative h-8 w-14 shrink-0 rounded-full transition ${open ? "bg-accent" : "bg-sunk"}`}>
                   <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${open ? "left-7" : "left-1"}`} />

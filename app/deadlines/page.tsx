@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, CalendarPlus } from "lucide-react";
+import { ArrowLeft, BadgeCheck, BellRing, CalendarPlus, PlaneLanding, Scale } from "lucide-react";
 import { estimateDue, getDestination, phaseLabel } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
 import { StatusBadge } from "@/components/ui";
@@ -82,11 +82,23 @@ export default function Deadlines() {
         <div className="mt-6 grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <h1 className="display text-[40px] sm:text-[52px] lg:text-[64px]">Don&rsquo;t miss a date.</h1>
-            <p className="mt-4 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">These are legal deadlines from official sources. We estimate each date from the day you arrive, and the rule on the official page is what counts.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="chip">
+                <Scale size={13} /> Legal deadlines
+              </span>
+              <span className="chip">
+                <PlaneLanding size={13} /> Estimated from your arrival
+              </span>
+              <span className="chip">
+                <BadgeCheck size={13} className="text-ok" /> The official rule counts
+              </span>
+            </div>
             <button className="btn-primary mt-7" onClick={download}>
               <CalendarPlus size={16} /> Add them to my calendar
             </button>
-            <p className="mt-3 text-[13.5px] text-muted">The file includes a reminder two days before each date.</p>
+            <p className="mt-3 flex items-center gap-1.5 text-[13.5px] text-muted">
+              <BellRing size={13} /> Reminder 2 days before each date
+            </p>
           </div>
           <FloatingCard className="hidden sm:block" amplitude={9}>
             <PlaneRoute size={230} />
@@ -116,7 +128,7 @@ export default function Deadlines() {
                         <span className="mt-0.5 block text-[14px] text-muted">
                           {it.arrival ? `${longDate(it.date)}, ${relativeDays(it.date)}` : `${it.note}, ${relativeDays(it.date)}`}
                         </span>
-                        {it.task?.verificationStatus === "todo" && <span className="mt-0.5 block text-[13px] text-muted">Confirm the rule on the official page.</span>}
+                        {it.task?.verificationStatus === "todo" && <span className="mt-0.5 block text-[13px] text-muted">Source pending: confirm the rule.</span>}
                       </span>
                       {it.task && (
                         <span className="hidden shrink-0 sm:block">

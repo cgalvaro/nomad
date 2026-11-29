@@ -24,7 +24,7 @@ export default function People() {
       <PageHead
         crumbs={[{ label: "Overview", href: "/employer" }, { label: "People" }]}
         title="People"
-        lead="Everyone you employ from abroad. Open a person to see their permit timeline, the documents requested and the file for HR to sign."
+        lead="Everyone you employ from abroad. Open one for permit, documents and file."
         actions={
           <Link href="/employer/hire" className="btn btn-primary">
             <UserPlus size={16} /> Add a hire

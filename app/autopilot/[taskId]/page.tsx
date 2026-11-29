@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BellRing, Check, Lock, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { statusOf, useApp } from "@/lib/store";
 import { getDestination } from "@/lib/content";
 import { docState, feeRequired, getPlaybook, runBlockers, slotsFor, STAGE_META, type ChosenSlot } from "@/lib/autopilot";
-import { StatusText } from "@/components/ui";
+import { SourceBadge, StatusText } from "@/components/ui";
 import { IllustrationTile } from "@/components/illustrations";
 import { Reveal } from "@/components/motion";
 import Stepper from "@/components/autopilot/Stepper";
@@ -203,7 +203,9 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
               </Reveal>
             ))}
           </ol>
-          <p className="mt-6 text-[14.5px] text-muted">Then it stops. It never submits without your approval and signature.</p>
+          <p className="mt-6 flex items-center gap-2 text-[14.5px] text-muted">
+            <Lock size={14} aria-hidden /> Then it stops. Nothing is sent without your signature.
+          </p>
           <div className="mt-8">
             {!canStart ? (
               <p className="text-[14.5px] text-ink-2">
@@ -235,7 +237,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                 >
                   Start the 14-day trial
                 </button>
-                <p className="text-[14px] text-muted">Autopilot is part of the Autopilot plan. Free for the first 14 days.</p>
+                <p className="text-[14px] text-muted">Free for 14 days.</p>
               </div>
             ) : (
               <button className="btn-primary" onClick={() => startRun(taskId)}>
@@ -372,12 +374,11 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                 );
               })}
             </ul>
-            <p className="mt-5 text-[13.5px] text-muted">
-              The same files live in your{" "}
+            <p className="mt-5 flex items-center gap-1.5 text-[13.5px] text-muted">
+              <ShieldCheck size={14} className="text-ok" aria-hidden /> Checked on upload, kept in your{" "}
               <Link href="/documents" className="text-accent underline underline-offset-4">
-                document wallet
+                wallet
               </Link>
-              . Nomad checks each upload as it comes in.
             </p>
           </section>
 
@@ -449,9 +450,9 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                 </div>
               )}
               {task?.officialSourceUrl && (
-                <a href={task.officialSourceUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-1 text-[14px] font-semibold text-accent">
-                  Official page <ArrowUpRight size={14} />
-                </a>
+                <div className="mt-5">
+                  <SourceBadge name={task.officialSourceName} url={task.officialSourceUrl} lastVerified={task.lastVerified} status={task.verificationStatus} compact />
+                </div>
               )}
             </div>
           </section>
@@ -468,7 +469,7 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                   <p className="text-[13.5px] text-muted">{run.expert?.role}</p>
                 </div>
               </div>
-              <p className="mt-4 text-[14.5px] leading-relaxed text-ink-2">The expert checks the form and documents. You can sign once they approve it.</p>
+              <p className="mt-4 text-[14.5px] leading-relaxed text-ink-2">An expert checks it. You sign once approved.</p>
               <Link href="/expert" className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-accent">
                 Open the expert console <ArrowUpRight size={14} />
               </Link>
@@ -518,12 +519,16 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                   Signed by <span className="font-semibold text-ink">{run.signature.name}</span> on {longDate(run.signature.at.slice(0, 10))}.
                 </p>
               )}
-              {run.stage === "submitted" && <p className="mt-2 text-[14.5px] text-ink-2">Nomad submitted it for you. Next, the authority acknowledges it.</p>}
+              {run.stage === "submitted" && <p className="mt-2 text-[14.5px] text-ink-2">Submitted. Next: the authority acknowledges it.</p>}
               {run.stage === "in_progress_with_authority" && <p className="mt-2 text-[14.5px] text-ink-2">Waiting for the resolution.</p>}
-              {run.stage === "done" && <p className="mt-2 text-[14.5px] text-ink-2">This step is marked as done in your checklist ({statusOf(statuses, taskId) === "completed" ? "completed" : "pending"}).</p>}
+              {run.stage === "done" && (
+                <StatusText tone={statusOf(statuses, taskId) === "completed" ? "ok" : "idle"} className="mt-3">
+                  Checklist: {statusOf(statuses, taskId) === "completed" ? "done" : "pending"}
+                </StatusText>
+              )}
               {run.stage !== "done" && (
-                <p className="mt-6 text-[14px] leading-relaxed text-muted">
-                  You do not need to stay on this page. Updates from the authority appear here and in your checklist as they arrive.
+                <p className="mt-6 flex items-center gap-2 text-[14px] text-muted">
+                  <BellRing size={14} aria-hidden /> Updates arrive here and in your checklist.
                 </p>
               )}
             </motion.section>

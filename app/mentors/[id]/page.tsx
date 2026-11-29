@@ -143,7 +143,7 @@ export default function MentorProfile({ params }: { params: Promise<{ id: string
                   <p className="text-[13.5px] text-muted">Included in your First Class plan. Chat as much as you need.</p>
                 ) : (
                   <p className="text-[13.5px] leading-snug text-muted">
-                    Chat is part of First Class. On your plan you can send this one intro message and read the reply.{" "}
+                    One free intro message. Full chat is in First Class.{" "}
                     <Link href="/plans" className="font-semibold text-accent hover:underline">
                       See plans
                     </Link>

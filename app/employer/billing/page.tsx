@@ -25,7 +25,7 @@ export default function Billing() {
 
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "Billing" }]} title="Billing" lead="One price: €39.99 per foreign employee per quarter. It includes permit preparation, renewals and deadline tracking, and you can cancel anytime." />
+      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "Billing" }]} title="Billing" lead="€39.99 per foreign employee a quarter. Permits, renewals, deadlines. Cancel anytime." />
       <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-20">
         <section>
           <p className="text-[14px] text-muted">This quarter</p>
@@ -33,7 +33,7 @@ export default function Billing() {
           <p className="mt-4 font-display text-[22px] font-semibold tracking-[-0.03em] text-ink">
             {n} {n === 1 ? "employee" : "employees"} × €39.99
           </p>
-          <p className="mt-3 max-w-[44ch] text-[15px] leading-relaxed text-ink-2">The total follows the people in your workspace. Add a hire or remove someone and it updates straight away.</p>
+          <p className="mt-3 max-w-[44ch] text-[15px] leading-relaxed text-ink-2">Updates as people join or leave.</p>
           <dl className="mt-8 text-[15px]">
             {[
               ["Per employee, per quarter", eur(PRICE_CENTS / 100)],

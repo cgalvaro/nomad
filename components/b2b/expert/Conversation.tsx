@@ -111,7 +111,7 @@ export default function Conversation({
           <div ref={end} />
         </ul>
       ) : (
-        <p className="text-[14.5px] leading-relaxed text-ink-2">No messages yet. Write whenever you need something, you do not have to wait for an upload.</p>
+        <p className="text-[14.5px] leading-relaxed text-ink-2">No messages yet. Write any time.</p>
       )}
 
       <div className="mt-5">

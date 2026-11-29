@@ -59,7 +59,7 @@ export default function Mentors() {
           <div>
             <p className="eyebrow">Mentors</p>
             <h1 className="display mt-2 text-[40px] sm:text-[52px] lg:text-[64px]">Same passport, same city</h1>
-            <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">This year&apos;s students guide next year&apos;s. Mentors did your exact move and the same procedures, recently.</p>
+            <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">They made your exact move, recently.</p>
           </div>
           <MentorsArt size={168} className="hidden shrink-0 lg:block" />
         </div>

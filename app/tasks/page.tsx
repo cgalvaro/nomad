@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { getDestination, progressOf, purposeLabel } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
-import { Meter, Tabs } from "@/components/ui";
+import { Ring, Tabs } from "@/components/ui";
 import { CountUp, Reveal } from "@/components/motion";
 import { MadridSkyline } from "@/components/illustrations";
 import DependencyMap from "@/components/DependencyMap";
@@ -33,18 +33,20 @@ export default function Tasks() {
               {profile.nationalityLabel} passport, {purposeLabel[profile.purpose].toLowerCase()} in {dest.city}
             </p>
             <h1 className="display mt-2 text-[40px] sm:text-[52px] lg:text-[64px]">Your route to {dest.city}.</h1>
-            <p className="mt-4 max-w-[54ch] text-[16px] leading-relaxed text-ink-2">Every stop is built for your passport and your reason for moving. Some steps open others, so we put them in the order that works.</p>
+            <p className="mt-4 max-w-[54ch] text-[16px] leading-relaxed text-ink-2">Built for your passport, in the order that works.</p>
 
             <div className="mt-8 lg:hidden">
-              <div className="flex items-end gap-3">
-                <p className="fig text-[44px] leading-none">
-                  <CountUp to={prog.done} />
-                  <span className="text-faint">/{prog.total}</span>
-                </p>
-                <p className="pb-1 text-[14.5px] text-ink-2">procedures done</p>
-              </div>
-              <div className="mt-3 flex">
-                <Meter value={prog.pct} label={`${prog.pct}% done`} />
+              <div className="flex items-center gap-4">
+                <Ring value={prog.pct} size={72} stroke={8} label={`${prog.pct}% done`}>
+                  <span className="fig text-[16px]">{prog.pct}%</span>
+                </Ring>
+                <div>
+                  <p className="fig text-[40px] leading-none">
+                    <CountUp to={prog.done} />
+                    <span className="text-faint">/{prog.total}</span>
+                  </p>
+                  <p className="mt-1 text-[14px] text-ink-2">procedures done</p>
+                </div>
               </div>
             </div>
 
@@ -68,13 +70,17 @@ export default function Tasks() {
           <aside className="hidden lg:block">
             <Reveal className="sticky top-8">
               <div className="rounded-[28px] bg-card p-7 shadow-[var(--shadow)]">
-                <p className="fig text-[64px] leading-none">
-                  <CountUp to={prog.done} />
-                  <span className="text-faint">/{prog.total}</span>
-                </p>
-                <p className="mt-2 text-[15px] text-ink-2">procedures done</p>
-                <div className="mt-5 flex">
-                  <Meter value={prog.pct} label={`${prog.pct}% done`} />
+                <div className="flex items-center gap-5">
+                  <Ring value={prog.pct} size={96} stroke={10} label={`${prog.pct}% done`}>
+                    <span className="fig text-[20px]">{prog.pct}%</span>
+                  </Ring>
+                  <div>
+                    <p className="fig text-[48px] leading-none">
+                      <CountUp to={prog.done} />
+                      <span className="text-faint">/{prog.total}</span>
+                    </p>
+                    <p className="mt-1.5 text-[14.5px] text-ink-2">procedures done</p>
+                  </div>
                 </div>
                 <div className="mt-6 -mb-2 flex justify-center">
                   <MadridSkyline size={220} />

@@ -32,7 +32,7 @@ export default function Requests() {
     <Page>
       <PageHead
         title="Requests"
-        lead={`Nomad matches a student with the mentor who made their exact move: the same passport, the same city and, when possible, the same university. Accept the ones you can help. You have ${Math.max(0, MAX_MENTEES - m.activeMentees.length)} of ${MAX_MENTEES} places free.`}
+        lead={`Same passport, same city, often the same university. ${Math.max(0, MAX_MENTEES - m.activeMentees.length)} of ${MAX_MENTEES} places free.`}
       />
       <section aria-label="Waiting for your answer">
         <H2>{m.pendingRequests.length > 0 ? "Waiting for your answer" : "Nothing waiting"}</H2>

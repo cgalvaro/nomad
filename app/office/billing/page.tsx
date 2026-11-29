@@ -15,7 +15,7 @@ export default function OfficeBilling() {
       <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
         <section>
           <p className="font-display text-[34px] font-semibold tracking-[-0.04em] text-ink">Free this semester</p>
-          <p className="mt-3 max-w-[48ch] text-[15.5px] leading-relaxed text-ink-2">Students keep the free Compass plan, and the office can also cover Autopilot or First Class for them. You only pay once you decide to continue.</p>
+          <p className="mt-3 max-w-[48ch] text-[15.5px] leading-relaxed text-ink-2">Students keep Compass free. You can cover Autopilot or First Class. Pay only if you continue.</p>
           <dl className="mt-8 text-[15px]">
             {[
               ["This cohort", `${c.ready ? c.n : 42} students`],
@@ -28,7 +28,7 @@ export default function OfficeBilling() {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-[13.5px] text-muted">Estimated from your current cohort. Final terms are agreed with each university.</p>
+          <p className="mt-3 text-[13.5px] text-muted">Estimate. Final terms agreed with each university.</p>
         </section>
         <section>
           <H2>Try another intake size</H2>

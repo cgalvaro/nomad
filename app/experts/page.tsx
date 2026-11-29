@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BadgeCheck, Filter, Sparkles } from "lucide-react";
 import { FloatingCard, Reveal, RevealGroup } from "@/components/motion";
 import { Documents } from "@/components/illustrations";
 import { PublicFooter, PublicHeader } from "@/components/landing/Chrome";
@@ -9,9 +9,9 @@ import { Closing, HeroShell } from "@/components/landing/Sections";
 import { ExpertConsole } from "@/components/landing/Visuals";
 
 const POINTS = [
-  { title: "The AI prepares the case", body: "Forms, documents, fees and sources are assembled from the client's file before it reaches you." },
-  { title: "You validate what matters", body: "Review one clear summary, correct it and sign it off in the console. Your judgement stays the last word." },
-  { title: "Take the cases you want", body: "Work by procedure, passport and city. Clients are matched to your specialty." },
+  { title: "The AI prepares the case", Icon: Sparkles, body: "Forms, documents, fees and sources, ready before it reaches you." },
+  { title: "You validate what matters", Icon: BadgeCheck, body: "One summary. Correct it, sign it off. Your judgement is the last word." },
+  { title: "Take the cases you want", Icon: Filter, body: "By procedure, passport and city. Matched to your specialty." },
 ];
 
 export default function Experts() {
@@ -27,7 +27,7 @@ export default function Experts() {
           <h1 className="display max-w-[12ch] text-[46px] text-white sm:text-[72px] lg:text-[88px]">Less paperwork. More judgement.</h1>
         </Reveal>
         <Reveal delay={0.2}>
-          <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Nomad prepares each case. You review it, fix what needs fixing and approve it, for clients who arrive with their documents in order.</p>
+          <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">Nomad prepares each case. You review, fix and approve.</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link href="/signup?space=expert" className="btn-light !px-7 !py-4 text-[16px]">
               Apply as an expert <ArrowRight size={18} />
@@ -47,14 +47,17 @@ export default function Experts() {
           <RevealGroup className="mt-16 grid gap-12 md:grid-cols-3 md:gap-10">
             {POINTS.map((p) => (
               <Reveal key={p.title}>
-                <h3 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.035em] text-ink">{p.title}</h3>
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <p.Icon size={22} />
+                </span>
+                <h3 className="mt-5 font-display text-[26px] font-semibold leading-tight tracking-[-0.035em] text-ink">{p.title}</h3>
                 <p className="mt-3 max-w-[34ch] text-[16px] leading-relaxed text-ink-2">{p.body}</p>
               </Reveal>
             ))}
           </RevealGroup>
           <Reveal className="mt-16 flex items-center gap-6">
             <Documents size={120} />
-            <p className="max-w-[44ch] text-[16px] leading-relaxed text-ink-2">Every field the AI filled shows its official source and the date it was checked, so a review takes minutes instead of an afternoon.</p>
+            <p className="max-w-[44ch] text-[16px] leading-relaxed text-ink-2">Every AI-filled field shows its official source and check date.</p>
           </Reveal>
         </div>
       </section>

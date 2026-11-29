@@ -77,7 +77,7 @@ export default function Guidelines() {
   const g = GUIDES.find((x) => x.id === open) ?? GUIDES[0];
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Queue", href: "/expert" }, { label: "Guidelines" }]} title="Guidelines" lead="What to check on each procedure before you approve, and when to hand a case to a lawyer. Internal working notes for Nomad staff." />
+      <PageHead crumbs={[{ label: "Queue", href: "/expert" }, { label: "Guidelines" }]} title="Guidelines" lead="What to check before approving, and when to call a lawyer. Internal." />
       <div className="grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-16">
         <nav aria-label="Procedures" className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
           {GUIDES.map((x) => (

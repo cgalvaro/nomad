@@ -158,7 +158,7 @@ function MentorSetup({ session }: { session: Session }) {
     <AuthShell space="mentor" back={{ href: "/", label: "Cancel" }}>
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }}>
         <h1 className="display text-[36px] sm:text-[46px]">Tell us about your move</h1>
-        <p className="mt-3 text-[16.5px] text-ink-2">Students are matched with you by passport and city, so the more exact this is, the better the match.</p>
+        <p className="mt-3 text-[16.5px] text-ink-2">Matching uses passport and city. Be exact.</p>
         <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
           <div>
             <label htmlFor="name" className={LABEL}>

@@ -265,11 +265,11 @@ export default function PersonPage() {
                 </p>
               ) : missing.length > 0 ? (
                 <p className="mt-3 text-[15px] leading-relaxed text-lavender">
-                  The file cannot be signed yet. {first} still owes {missing.length === 1 ? missing[0].label.toLowerCase() : `${missing.length} documents`}. Send a reminder above and this unlocks as soon as everything is in.
+                  Not ready to sign. {first} still owes {missing.length === 1 ? missing[0].label.toLowerCase() : `${missing.length} documents`}. It unlocks when everything is in.
                 </p>
               ) : (
                 <>
-                  <p className="mt-3 text-[15px] leading-relaxed text-lavender">Every document is in and the form is pre-filled. Review it, then sign the employer declaration. Nomad submits nothing until you do.</p>
+                  <p className="mt-3 text-[15px] leading-relaxed text-lavender">All documents in, form pre-filled. Review and sign the employer declaration.</p>
                   <button type="button" onClick={sign} className="btn btn-light mt-5">
                     <PenLine size={16} /> Sign as {session?.userName.split(" ")[0] ?? "HR"}
                   </button>

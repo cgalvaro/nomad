@@ -69,7 +69,7 @@ export default function Sessions() {
 
   return (
     <Page>
-      <PageHead title="Sessions" lead={`Your calls with mentees. A completed session earns ${eur(RATES.perSession)}, up to ${RATES.maxPaidSessionsPerMenteeMonth} per mentee each month.`} />
+      <PageHead title="Sessions" lead={`${eur(RATES.perSession)} per completed session, up to ${RATES.maxPaidSessionsPerMenteeMonth} per mentee a month.`} />
 
       <div className="grid gap-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0">

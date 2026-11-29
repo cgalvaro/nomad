@@ -23,7 +23,7 @@ export default function Insights() {
 
   return (
     <Page>
-      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Insights" }]} title="Insights" lead="Where students move and where they stop. Everything here is aggregated from progress, never from documents." />
+      <PageHead crumbs={[{ label: "Overview", href: "/office" }, { label: "Insights" }]} title="Insights" lead="Where students move and where they stop. Aggregated from progress, never from documents." />
       <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
         <section>
           <H2>Activation funnel</H2>
@@ -54,7 +54,7 @@ export default function Insights() {
 
       <section className="mt-16">
         <H2>How far students have got, procedure by procedure</H2>
-        <p className="mb-6 max-w-[62ch] text-[14.5px] text-ink-2">Share of students with a plan who have completed each procedure.</p>
+        <p className="mb-6 max-w-[62ch] text-[14.5px] text-ink-2">% of students with a plan who completed each procedure.</p>
         <ul className="grid gap-x-16 gap-y-5 md:grid-cols-2">
           {PROCS.map((p, i) => {
             const k = cohort.filter((s) => s.plan && s.done > i).length;

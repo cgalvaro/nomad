@@ -80,7 +80,7 @@ export default function Hire() {
 
   return (
     <Page narrow>
-      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "People", href: "/employer/people" }, { label: "New hire" }]} title="Add a hire" lead="Tell Nomad who is joining. It prepares the permit file, asks the employee for their documents and tracks every deadline." art={<Contract size={130} />} />
+      <PageHead crumbs={[{ label: "Overview", href: "/employer" }, { label: "People", href: "/employer/people" }, { label: "New hire" }]} title="Add a hire" lead="Who is joining? Nomad prepares the file, collects documents, tracks deadlines." art={<Contract size={130} />} />
 
       <ol className="mb-10 flex items-center" aria-label="Progress">
         {STEPS.map((s, i) => (
@@ -124,7 +124,7 @@ export default function Hire() {
                 Planned start date
                 <input type="date" className={fieldCls} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />
               </label>
-              <p className="text-[13.5px] text-muted">Without a date, Nomad plans for 30 days from today.</p>
+              <p className="text-[13.5px] text-muted">No date: 30 days from today.</p>
             </div>
           )}
           {step === 2 && (

@@ -13,15 +13,15 @@ import { PublicFooter, PublicHeader } from "@/components/landing/Chrome";
 import { Closing, HeroShell } from "@/components/landing/Sections";
 
 const WHO = [
-  { id: "student", title: "Coming to study", Art: Visa, body: "Visa, residence card, registration, bank and insurance, in the order your university needs them." },
-  { id: "firstjob", title: "First job after studies", Art: Contract, body: "Switch from a student permit to a work permit without missing the deadline." },
-  { id: "worker", title: "Moving for work", Art: Keys, body: "A new country, a new employer, a long list. Know what comes first and what can wait." },
+  { id: "student", title: "Coming to study", Art: Visa, body: "Visa, residence card, registration, bank, insurance. In order." },
+  { id: "firstjob", title: "First job after studies", Art: Contract, body: "Student permit to work permit, on time." },
+  { id: "worker", title: "Moving for work", Art: Keys, body: "Know what comes first and what can wait." },
 ];
 
 const STEPS = [
-  { title: "Plan", Art: Passport, body: "Tell us your passport, your destination and why you are moving. You get every procedure in order, each with its official source and the date it was last checked." },
-  { title: "Nomad prepares", Art: Documents, body: "The agent fills the forms, gathers the documents, finds the appointment and works out the fees. Experts validate what matters." },
-  { title: "You approve and sign", Art: ApprovedStamp, body: "Nothing is submitted without your OK. You review one clear summary per procedure and sign. That is the only part left to you." },
+  { title: "Plan", Art: Passport, body: "Passport, city, reason. Every procedure in order, with official source and date." },
+  { title: "Nomad prepares", Art: Documents, body: "Forms, documents, appointment, fees. Experts validate what matters." },
+  { title: "You approve and sign", Art: ApprovedStamp, body: "One summary per procedure. Nothing is sent without your OK." },
 ];
 
 const QUEUE = [
@@ -59,7 +59,7 @@ export default function Landing() {
         </Reveal>
         <Reveal delay={0.2}>
           <p className="mt-6 max-w-[48ch] text-[17px] leading-relaxed text-[#dcdcfb] sm:text-[19px]">
-            Nomad is the AI agent that prepares every procedure of your move: visas, permits, registration, bank, insurance. You approve and sign.
+            The AI agent for every procedure of your move. You approve and sign.
           </p>
         </Reveal>
         <Reveal delay={0.3}>
@@ -141,9 +141,7 @@ export default function Landing() {
             <div className="spotlight navy grid gap-12 p-8 sm:p-14 lg:grid-cols-2 lg:items-center">
               <div>
                 <h2 className="display text-[38px] sm:text-[56px]">It does the paperwork. You do the signing.</h2>
-                <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">
-                  Autopilot works through your procedures in order. When one is ready, it shows you a single summary to check. Nothing leaves Nomad until you say so.
-                </p>
+                <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">One summary to check per procedure. Nothing leaves Nomad until you say so.</p>
                 <ul className="mt-8 space-y-4 text-[16px] text-ink">
                   {["It finds the appointment slot", "It fills the forms, like EX-17", "It works out the fees, like 790-012", "It waits for your OK"].map((t) => (
                     <li key={t} className="flex items-center gap-3.5">

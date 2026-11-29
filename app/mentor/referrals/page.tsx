@@ -52,7 +52,7 @@ export default function Referrals() {
 
   return (
     <Page>
-      <PageHead title="Referrals" lead={`Bring students from your campus into Nomad. You earn ${eur(RATES.perActivation)} when a student activates, and ${eur(RATES.perSubscription)} more when they subscribe to a paid plan.`} />
+      <PageHead title="Referrals" lead={`${eur(RATES.perActivation)} per activation, +${eur(RATES.perSubscription)} when they subscribe.`} />
 
       <div className="grid items-center gap-10 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-14">
         <CodeDrawing seed={code} size={180} />
@@ -67,7 +67,7 @@ export default function Referrals() {
               Code <span className="font-mono text-ink">{code}</span>
             </span>
           </div>
-          <p className="mt-4 max-w-[52ch] text-[13.5px] leading-relaxed text-muted">Put the code on a poster at your faculty, or share the link in your group chats.</p>
+          <p className="mt-4 max-w-[52ch] text-[13.5px] leading-relaxed text-muted">Poster at your faculty, or link in group chats.</p>
         </div>
       </div>
 
