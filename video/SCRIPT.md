@@ -16,3 +16,5 @@ Formato: 1920×1080, 30 fps, 60 s, MP4 (H.264 + AAC). Rótulos en inglés.
 | 56–60 s | Cierre | Logo + URL | Take a seat. We handle the rest. |
 
 Cuentas: demo@nomad.es / nomad1234 (viajero, experto, empresa, universidad).
+
+Música (v7): "Epic Electronic Beat" de Tunetank, Pixabay Music (licencia de contenido de Pixabay, sin atribución obligatoria; registrada en Content ID). Montada a -20 LUFS con `LUFS=-20 node swap-music.mjs music/tunetank-epic-electronic-beat.mp3`.
