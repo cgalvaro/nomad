@@ -1,4 +1,6 @@
-# Nomad: vídeo demo (v9, todas las funciones con visión de conjunto)
+# Nomad: vídeo demo (v10, todas las funciones con visión de conjunto)
+
+**Versión final: `out/nomad-demo-v10.mp4`.** Mismo montaje que v9, regrabado sobre la app con la UX simplificada (PR #3, menos texto y más visual).
 
 Va en el pitch justo después de la slide 5. 90 s, 1920×1080, 30 fps, MP4 (H.264 + AAC). Rótulos en inglés.
 
@@ -75,7 +77,7 @@ cd video
 node record-v8.mjs              # graba las 16 escenas (SCENES=a,b para repetir algunas)
 python v8/sheets.py auto sign   # hojas de contacto para elegir los "from" del timeline
 PREVIEW=8,23,86 node render-v8.mjs     # fotogramas sueltos para revisar
-node render-v8.mjs              # v9 (90 s): out/nomad-demo-v9.mp4 (fuera de git)
+OUT=nomad-demo-v10 node render-v8.mjs   # v10 (90 s): out/nomad-demo-v10.mp4
 TIMELINE=timeline-v8.mjs node render-v8.mjs   # v8 (60 s): out/nomad-demo-v8.mp4
 ```
 
@@ -85,4 +87,4 @@ TIMELINE=timeline-v8.mjs node render-v8.mjs   # v8 (60 s): out/nomad-demo-v8.mp4
 
 Música: "Epic Electronic Beat" de Tunetank (Pixabay Music, licencia de contenido de Pixabay), la misma pista que v7. En v9 arranca en el segundo 4.38: drop a 4.4 s, break en los snapshots (19.8–21.8 s) y bajón en el Retiro (54.7 s); fundido al final.
 
-Versiones anteriores: v8 (60 s, mismo estilo sin mapa) y v7 (solo viajero): https://youtu.be/fdwQFS5ASb0
+Versiones anteriores: v9 (90 s, grabado antes de la UX simplificada), v8 (60 s, mismo estilo sin mapa) y v7 (solo viajero): https://youtu.be/fdwQFS5ASb0

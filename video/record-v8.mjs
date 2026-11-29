@@ -225,6 +225,7 @@ await scene('landing', undefined, async (page) => {
   for (const l of ['For companies', 'For universities', 'For experts', 'For mentors']) {
     await tryDo(l, async () => { await click(page, page.getByRole('link', { name: l }).first(), 350); await page.waitForLoadState('networkidle').catch(() => {}); await sleep(1300); });
   }
+  await sleep(1500);
 });
 
 // ---- B2B spaces
