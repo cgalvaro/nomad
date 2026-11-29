@@ -218,7 +218,7 @@ export default function Home() {
               <Reveal>
                 <div className="relative overflow-hidden rounded-[32px] bg-card p-6 shadow-[var(--shadow-lift)] sm:p-9">
                   <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-accent-soft blur-3xl" aria-hidden />
-                  <div className="relative grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-10">
+                  <div className="relative grid items-center gap-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:gap-8">
                     <div className="min-w-0">
                       {focusRun ? (
                         <StatusText tone="warn">{STAGE_META[focusRun.stage].label}</StatusText>
@@ -232,7 +232,7 @@ export default function Home() {
                       {focusRun ? (
                         <p className="mt-3 max-w-[48ch] text-[16px] leading-relaxed text-ink-2">{focusLine(focusRun)}</p>
                       ) : (
-                        <div className="mt-4 flex flex-wrap gap-2">
+                        <div className="mt-4 flex flex-col items-start gap-2">
                           <span className="chip max-w-full" title={focusTask.estimatedTime}>
                             <Clock size={13} /> <span className="truncate">{focusTask.estimatedTime}</span>
                           </span>
@@ -246,7 +246,7 @@ export default function Home() {
                           )}
                         </div>
                       )}
-                      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         {focusRun ? (
                           <Link href={`/autopilot/${focusRun.taskId}`} className="btn-primary py-3.5">
                             {focusRun.stage === "ready_for_review" ? "Review and sign" : "Finish the details"} <ArrowRight size={16} />
@@ -266,8 +266,8 @@ export default function Home() {
                         <SourceBadge name={focusTask.officialSourceName} url={focusTask.officialSourceUrl} lastVerified={focusTask.lastVerified} status={focusTask.verificationStatus} compact />
                       </div>
                     </div>
-                    <FloatingCard className="mx-auto sm:mx-0" amplitude={8}>
-                      <FocusArt size={200} className="h-[170px] w-[170px] sm:h-[230px] sm:w-[230px]" />
+                    <FloatingCard className="order-first mx-auto xl:order-none xl:mx-0" amplitude={8}>
+                      <FocusArt size={200} className="h-[130px] w-[130px] xl:h-[170px] xl:w-[170px]" />
                     </FloatingCard>
                   </div>
                 </div>

@@ -45,8 +45,11 @@ export default function Compliance() {
           <More className="mt-4">
             Spanish immigration law treats this as a very serious infringement, and the fine is counted per person, not per company. Three people whose permits quietly lapsed is not one problem, it is three. The risk is highest at the moments nobody is watching: the gap between a student stay ending and the work permit starting, and the renewal window.
           </More>
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-sunk py-1 pl-2 pr-3 text-[12.5px] text-muted">
-            <Scale size={13} className="shrink-0" /> <span className="font-semibold text-ink-2">LO 4/2000</span> art. 54.1.d and art. 55. Check the current text with your legal counsel.
+          <p className="mt-4 flex max-w-[62ch] items-start gap-2 rounded-2xl bg-sunk px-3 py-2 text-[12.5px] leading-relaxed text-muted">
+            <Scale size={13} className="mt-0.5 shrink-0" />
+            <span>
+              <b className="font-semibold text-ink-2">Source: Ley Orgánica 4/2000</b>, art. 54.1.d and art. 55. Check the current text with your legal counsel.
+            </span>
           </p>
         </section>
       </Reveal>
