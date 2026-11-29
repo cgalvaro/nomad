@@ -77,7 +77,7 @@ await scene('pass', fst, async (page) => {
 await scene('plan', fst, async (page) => {
   await go(page, '/tasks'); mark(page);
   await cam(page, { cx: 560, cy: 300 }, 1.25, 0.01);
-  await page.mouse.wheel(0, 220); await sleep(1500);
+  await sleep(800); await page.mouse.wheel(0, 220); await sleep(2600);
   await go(page, '/tasks/tie', 600);
   const dl = text(page, 'Within one month');
   await cam(page, dl, 1.6, 0.01); await sleep(1600);
@@ -189,7 +189,7 @@ await scene('wallet', fst, async (page) => {
 await scene('dates', fst, async (page) => {
   await go(page, '/deadlines'); mark(page);
   await cam(page, { cx: 640, cy: 330 }, 1.15, 0.01); await sleep(500);
-  await page.mouse.wheel(0, 380); await sleep(2200);
+  await sleep(600); await page.mouse.wheel(0, 380); await sleep(3200);
 });
 
 // ---- city

@@ -8,7 +8,9 @@ import ffmpeg from 'ffmpeg-static';
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { segments, tiles, autopilotChips, FPS, TOTAL, MUSIC_OFFSET } from './v8/timeline.mjs';
+const TL = await import(process.env.TIMELINE ? `./v8/${process.env.TIMELINE}` : './v8/timeline.mjs');
+const { segments, tiles, autopilotChips, FPS, TOTAL, MUSIC_OFFSET } = TL;
+const NAME = process.env.OUT ?? (TL.CHAPTERS ? 'nomad-demo-v9' : 'nomad-demo-v8');
 
 const used = [...new Set(segments.filter((s) => s.scene).map((s) => s.scene).concat(tiles))];
 const scenes = {};
@@ -29,7 +31,7 @@ for (const s of segments.filter((s) => s.scene)) { const end = scenes[s.scene].t
 const b = await chromium.launch();
 const page = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', (e) => console.error('PAGE', e.message));
-await page.addInitScript((cfg) => { window.CFG = cfg; }, { segments, scenes, tiles, chips: autopilotChips });
+await page.addInitScript((cfg) => { window.CFG = cfg; }, { segments, scenes, tiles, chips: autopilotChips, chapters: TL.CHAPTERS, nfeat: TL.NFEAT });
 await page.goto(pathToFileURL(process.cwd() + '/v8/stage.html').href);
 await page.waitForFunction(() => window.__ready);
 const cdp = await page.context().newCDPSession(page);
@@ -40,7 +42,7 @@ if (process.env.PREVIEW) {
   await b.close(); process.exit(0);
 }
 
-const silent = 'out/tmp/v8-silent.mp4';
+const silent = `out/tmp/${NAME}-silent.mp4`;
 const enc = spawn(ffmpeg, ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', String(FPS), silent], { stdio: ['pipe', 'inherit', 'inherit'] });
 const N = Math.round(TOTAL * FPS); const t0 = Date.now();
 for (let f = 0; f < N; f++) {
@@ -51,7 +53,7 @@ for (let f = 0; f < N; f++) {
 }
 enc.stdin.end(); await new Promise((r) => enc.on('close', r)); await b.close();
 
-const out = `out/nomad-demo-v8.mp4`;
+const out = `out/${NAME}.mp4`;
 const r = spawnSync(ffmpeg, ['-y', '-v', 'error', '-i', silent, '-ss', String(MUSIC_OFFSET), '-i', 'music/tunetank-epic-electronic-beat.mp3',
   '-filter_complex', `[1:a]atrim=0:${TOTAL},asetpts=PTS-STARTPTS,afade=t=in:d=0.3,afade=t=out:st=${TOTAL - 2.2}:d=2.2,loudnorm=I=-15:TP=-1.5:LRA=11[a]`,
   '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-t', String(TOTAL), '-movflags', '+faststart', out]);
