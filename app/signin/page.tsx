@@ -14,6 +14,7 @@ const HEADLINE: Record<Space, string> = {
   university: "Sign in to the University space",
   company: "Sign in to the Company space",
   expert: "Sign in to the Expert console",
+  mentor: "Sign in to the Mentor space",
 };
 
 function SignInForm() {
@@ -86,7 +87,7 @@ function SignInForm() {
             Sign up
           </Link>
         </p>
-        <p className="mt-8 max-w-[46ch] text-[13px] leading-relaxed text-muted">Demo accounts: demo@nomad.es (with sample data) and onboarding@nomad.es (starts from scratch), password nomad1234.</p>
+        <p className="mt-8 max-w-[46ch] text-[13px] leading-relaxed text-muted">Demo accounts: demo@nomad.es (with sample data, in the Mentor space it is Camila Herrera) and onboarding@nomad.es (starts from scratch), password nomad1234.</p>
       </motion.div>
     </AuthShell>
   );

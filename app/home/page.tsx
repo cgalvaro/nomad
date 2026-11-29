@@ -7,6 +7,7 @@ import { cityCode, estimateDue, getDestination, isBlocked, originCode, progressO
 import { statusOf, useApp } from "@/lib/store";
 import { STAGE_META, type AutopilotRun, type RunEntry } from "@/lib/autopilot";
 import { rankMentors } from "@/lib/mentors";
+import { useDocuments } from "@/lib/documents";
 import { IllustrationTile, MadridSkyline, illustrationForTask } from "@/components/illustrations";
 import { StatusText, type StatusTone } from "@/components/ui";
 import { CountUp, FloatingCard, Reveal, RevealGroup } from "@/components/motion";
@@ -70,7 +71,8 @@ function when(ts: string) {
 const GROUP_TONE: Record<string, StatusTone> = { you: "warn", nomad: "accent", authority: "accent", done: "ok" };
 
 export default function Home() {
-  const { profile, checklist, statuses, runs, plan, docs } = useApp();
+  const { profile, checklist, statuses, runs, plan, inPerson } = useApp();
+  const wallet = useDocuments();
   const reduce = useReducedMotion();
   if (!profile) return null;
 
@@ -100,6 +102,12 @@ export default function Home() {
     .map((t) => ({ t, due: estimateDue(profile.arrivalDate, t.deadlineRule) }))
     .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))
     .slice(0, 3);
+
+  // Documents for the steps still ahead that have no file yet, and files the check did not accept.
+  const have = new Set(wallet.docs.map((d) => d.docType));
+  const toUpload = new Set(checklist.filter((t) => statusOf(statuses, t.id) !== "completed").flatMap((t) => t.documentsNeeded).filter((d) => !have.has(d) && !inPerson.includes(d))).size;
+  const attention = wallet.docs.filter((d) => d.status === "needs_attention" && !d.docType.startsWith("proof:")).length;
+  const docsLine = !wallet.ready ? "your wallet" : toUpload === 0 && attention === 0 ? "all uploaded" : [toUpload > 0 && `${toUpload} to upload`, attention > 0 && `${attention} ${attention === 1 ? "needs" : "need"} attention`].filter(Boolean).join(", ");
 
   const top = rankMentors(profile, checklist, statuses)[0];
   const phaseStats = JOURNEY.map((p) => {
@@ -421,7 +429,7 @@ export default function Home() {
                 <li>
                   <Link href="/documents" className="group flex items-center justify-between py-3.5 text-[16px] font-medium text-ink">
                     <span>
-                      Your documents <span className="font-normal text-muted">({docs.length} in your wallet)</span>
+                      Your documents <span className="font-normal text-muted">({docsLine})</span>
                     </span>
                     <ArrowRight size={17} className="text-faint transition group-hover:translate-x-1 group-hover:text-ink" />
                   </Link>

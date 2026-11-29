@@ -33,12 +33,43 @@ export default function Experts() {
             <Link href="/signup?space=expert" className="btn-light !px-7 !py-4 text-[16px]">
               Apply as an expert <ArrowRight size={18} />
             </Link>
-            <a href="#mentors" className="rounded-full px-5 py-4 text-[15px] font-semibold text-white/90 transition hover:text-white">
-              Or become a mentor
+            <a href="#two-doors" className="rounded-full px-5 py-4 text-[15px] font-semibold text-white/90 transition hover:text-white">
+              For mentors and ambassadors
             </a>
           </div>
         </Reveal>
       </HeroShell>
+
+      <section id="two-doors" className="section-light scroll-mt-16">
+        <div className="mx-auto grid max-w-[1200px] gap-14 px-5 py-20 sm:px-8 sm:py-28 md:grid-cols-2 md:gap-20">
+          <Reveal>
+            <p className="text-[15px] font-medium text-muted">For lawyers and gestores</p>
+            <h2 className="display mt-3 text-[34px] sm:text-[44px]">Review the cases Autopilot prepared.</h2>
+            <p className="mt-4 max-w-[40ch] text-[16.5px] leading-relaxed text-ink-2">The Expert console is where you check the file, correct it and approve it before a traveller signs.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link href="/signup?space=expert" className="btn-primary">
+                Apply as an expert
+              </Link>
+              <Link href="/signin?space=expert" className="px-4 py-3 text-[15px] font-semibold text-ink-2 transition hover:text-ink">
+                Sign in
+              </Link>
+            </div>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <p className="text-[15px] font-medium text-muted">For mentors and ambassadors</p>
+            <h2 className="display mt-3 text-[34px] sm:text-[44px]">Guide the next student. See what you earn.</h2>
+            <p className="mt-4 max-w-[40ch] text-[16.5px] leading-relaxed text-ink-2">Mentors guide students who made the same move, ambassadors bring students in from their campus. Both have a private space with their mentees, sessions, referrals and earnings.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link href="/signup?space=mentor" className="btn-primary">
+                Sign up as a mentor or ambassador
+              </Link>
+              <Link href="/signin?space=mentor" className="px-4 py-3 text-[15px] font-semibold text-ink-2 transition hover:text-ink">
+                Sign in
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
 
       <section className="section-light">
         <div className="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 sm:py-36">
@@ -69,9 +100,14 @@ export default function Experts() {
           <Reveal>
             <h2 className="display text-[38px] sm:text-[56px]">Already moved? Help the next one.</h2>
             <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">Sign up, tell us your route and the cities you know, and we match you with people about to make it.</p>
-            <Link href="/signup?space=expert" className="btn-primary mt-8">
-              Join as a mentor <ArrowRight size={16} />
-            </Link>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/signup?space=mentor" className="btn-primary">
+                Join as a mentor or ambassador <ArrowRight size={16} />
+              </Link>
+              <Link href="/signin?space=mentor" className="px-4 py-3 text-[15px] font-semibold text-ink-2 transition hover:text-ink">
+                Sign in
+              </Link>
+            </div>
           </Reveal>
           <Reveal delay={0.1} className="flex justify-center">
             <FloatingCard amplitude={8} duration={6}>

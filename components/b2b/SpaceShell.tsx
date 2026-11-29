@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ComponentType, type ReactNode } from "react";
-import { BookOpenCheck, CalendarClock, CheckCheck, CreditCard, GraduationCap, Inbox, LayoutDashboard, LineChart, LogOut, Mail, Scale, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { BookOpenCheck, CalendarClock, CalendarDays, CheckCheck, CreditCard, GraduationCap, Inbox, LayoutDashboard, LineChart, Link2, LogOut, Mail, Scale, ShieldCheck, UserPlus, UserRound, Users, Wallet } from "lucide-react";
 import { motion } from "motion/react";
 import { ThemeCycle, useTheme } from "@/components/AppShell";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import Mono from "@/components/b2b/Mono";
+import { FaceAvatar } from "@/components/illustrations";
+import { avatarFor, offersOf, useMentorSpace } from "@/lib/mentor-space";
 import { spaceInfo, useSession, type Session } from "@/lib/session";
 
-export type PartnerSpace = "university" | "company" | "expert";
+export type PartnerSpace = "university" | "company" | "expert" | "mentor";
 
 export interface ShellNav {
   href: string;
@@ -18,6 +20,8 @@ export interface ShellNav {
   Icon: ComponentType<{ size?: number; strokeWidth?: number }>;
   /** Match only the exact path (section roots). */
   exact?: boolean;
+  /** Mentor space: only shown to people who mentor, or who refer students. */
+  only?: "mentoring" | "ambassador";
 }
 
 const NAVS: Record<PartnerSpace, ShellNav[]> = {
@@ -41,11 +45,20 @@ const NAVS: Record<PartnerSpace, ShellNav[]> = {
     { href: "/expert/decided", label: "Decided", Icon: CheckCheck },
     { href: "/expert/guidelines", label: "Guidelines", Icon: BookOpenCheck },
   ],
+  mentor: [
+    { href: "/mentor", label: "Overview", Icon: LayoutDashboard, exact: true },
+    { href: "/mentor/mentees", label: "Mentees", Icon: Users, only: "mentoring" },
+    { href: "/mentor/requests", label: "Requests", Icon: Inbox, only: "mentoring" },
+    { href: "/mentor/sessions", label: "Sessions", Icon: CalendarDays, only: "mentoring" },
+    { href: "/mentor/referrals", label: "Referrals", Icon: Link2, only: "ambassador" },
+    { href: "/mentor/earnings", label: "Earnings", Icon: Wallet },
+    { href: "/mentor/profile", label: "Profile", Icon: UserRound },
+  ],
 };
 
 /**
  * Each private space has its own accent so the three never look alike:
- * university is calm lavender, company is business blue, expert is a dark console with mint.
+ * university is calm lavender, company is business blue, expert is a dark console with mint, mentors get warm daylight with a mint accent and faces up front.
  * Scoped to the wrapper, so nothing leaks into the traveller app.
  */
 const SPACE_CSS = `
@@ -54,6 +67,8 @@ const SPACE_CSS = `
 .space-company{--accent:#2330e8;--accent-soft:rgba(35,48,232,.09)}
 .space-company .btn-primary{background:linear-gradient(120deg,#1a26c9,#2f6bff)}
 .space-expert.navy{--bg:#060720;--bg-2:#090a2c;--surface:#0e1040;--sunk:#14174f;--hover:#191c5a;--accent:#5eead4;--accent-soft:rgba(94,234,212,.13);--accent-fg:#04150f}
+.space-mentor.light{--bg:#fffaf3;--bg-2:#fcf1e2;--surface:#ffffff;--sunk:#f8eee1;--hover:#faf1e5;--line:rgba(92,56,20,.09);--line-2:rgba(92,56,20,.17);--accent:#0b8a60;--accent-soft:rgba(61,214,140,.18);--blur-bg:rgba(255,250,243,.84);--shadow:0 1px 2px rgba(92,56,20,.05),0 14px 34px -18px rgba(92,56,20,.24);--shadow-lift:0 2px 4px rgba(92,56,20,.06),0 24px 48px -20px rgba(92,56,20,.3)}
+.space-mentor .btn-primary{background:linear-gradient(120deg,#0b8a60,#2fc57f);color:#fff;box-shadow:0 10px 24px -12px rgba(11,138,96,.6)}
 .space-expert .btn-primary{background:linear-gradient(120deg,#2dd4bf,#5eead4);color:#04150f;box-shadow:0 10px 24px -12px rgba(45,212,191,.6)}
 :root[data-theme="dark"] .space-university{--accent:#b4a8ff;--accent-soft:rgba(180,168,255,.16)}
 :root[data-theme="dark"] .space-company{--accent:#8f9bff;--accent-soft:rgba(143,155,255,.16)}
@@ -82,6 +97,12 @@ const COPY: Record<PartnerSpace, { kicker: string; gateTitle: string; gateLead: 
     gateLead: "Internal to Nomad. Lawyers and gestores review the work Autopilot prepared before a traveller signs.",
     landing: "/experts",
   },
+  mentor: {
+    kicker: "Nomad for mentors and ambassadors",
+    gateTitle: "The Mentor space is private",
+    gateLead: "This is where mentors follow the students they guide, where campus ambassadors follow the students they brought in, and where both see what they earn.",
+    landing: "/experts",
+  },
 };
 
 /** Shown to anyone without a session for this space. No shortcuts: you sign in or sign up. */
@@ -91,14 +112,15 @@ function Gate({ space }: { space: PartnerSpace }) {
   const c = COPY[space];
   const other = session && session.space !== space ? spaceInfo(session.space) : null;
   const dark = space === "expert";
+  const lightOnly = space === "mentor";
   return (
-    <div className={`min-h-dvh bg-paper ${dark ? "navy space-expert" : `space-${space}`}`}>
+    <div className={`min-h-dvh bg-paper ${dark ? "navy space-expert" : lightOnly ? "light space-mentor" : `space-${space}`}`}>
       <style>{SPACE_CSS}</style>
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 lg:px-8">
         <Link href={c.landing} aria-label="Nomad home">
           <Logo size={19} />
         </Link>
-        {!dark && <ThemeCycle theme={theme} set={set} />}
+        {!dark && !lightOnly && <ThemeCycle theme={theme} set={set} />}
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 lg:px-8 lg:pt-20">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.2, 0.7, 0.2, 1] }} className="max-w-[640px]">
@@ -194,6 +216,71 @@ function MobileNav({ nav }: { nav: ShellNav[] }) {
         </Link>
       ))}
     </nav>
+  );
+}
+
+/**
+ * Mentor space: warm daylight, mint accent, faces first. A rounded tab bar on top instead of a sidebar or underlined tabs.
+ */
+function MentorChrome({ session, nav, signOut, children }: { session: Session; nav: ShellNav[]; signOut: ReactNode; children: ReactNode }) {
+  const path = usePathname();
+  const { model } = useMentorSpace();
+  const offers = offersOf(session.mentor?.offer ?? "both");
+  const items = nav.filter((n) => !n.only || (n.only === "mentoring" ? offers.mentoring : offers.ambassador));
+  const waiting = model?.pendingRequests.length ?? 0;
+  const first = session.userName.split(" ")[0];
+  const badge = (n: ShellNav) => (n.href === "/mentor/requests" && waiting > 0 ? waiting : 0);
+  return (
+    <div className="light space-mentor min-h-dvh bg-paper" style={{ backgroundImage: "radial-gradient(900px 420px at 88% -120px, rgba(255,190,130,.34), transparent 70%), radial-gradient(760px 380px at 0% -60px, rgba(61,214,140,.15), transparent 70%)", backgroundRepeat: "no-repeat" }}>
+      <style>{SPACE_CSS}</style>
+      <header className="sticky top-0 z-30 bg-[var(--blur-bg)] backdrop-blur-md backdrop-saturate-150">
+        <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-4 px-4 lg:px-8">
+          <Link href="/" aria-label="Nomad home" className="shrink-0">
+            <LogoMark size={30} />
+          </Link>
+          <nav className="mx-auto hidden items-center gap-0.5 rounded-full bg-sunk p-1 lg:flex" aria-label="Sections">
+            {items.map((n) => {
+              const on = isOn(path, n);
+              const b = badge(n);
+              return (
+                <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={`relative rounded-full px-4 py-2 text-[14px] font-semibold transition-colors ${on ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
+                  {on && <motion.span layoutId="mentor-pill" className="absolute inset-0 rounded-full bg-card shadow-[0_2px_8px_-2px_rgba(92,56,20,.22)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                  <span className="relative flex items-center gap-2">
+                    {n.label}
+                    {b > 0 && <span className="tnum grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#0b8a60] px-1 text-[11px] font-bold text-white">{b}</span>}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="ml-auto flex items-center gap-4 lg:ml-0">
+            <span className="hidden items-center gap-2.5 sm:flex">
+              <FaceAvatar idx={avatarFor(session.userName)} size={38} />
+              <span className="leading-tight">
+                <span className="block text-[14px] font-semibold text-ink">{first}</span>
+                <span className="block text-[12.5px] text-muted">{session.orgName}</span>
+              </span>
+            </span>
+            <span className="sm:hidden">
+              <FaceAvatar idx={avatarFor(session.userName)} size={34} />
+            </span>
+            {signOut}
+          </div>
+        </div>
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Sections">
+          {items.map((n) => {
+            const b = badge(n);
+            return (
+              <Link key={n.href} href={n.href} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13.5px] font-medium ${isOn(path, n) ? "bg-card text-ink shadow-[var(--shadow)]" : "text-ink-2"}`}>
+                {n.label}
+                {b > 0 && <span className="tnum grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#0b8a60] px-1 text-[11px] font-bold text-white">{b}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+      </header>
+      {children}
+    </div>
   );
 }
 
@@ -313,6 +400,14 @@ export default function SpaceShell({ space, children }: { space: PartnerSpace; c
         </header>
         <div className="lg:pl-[256px]">{body}</div>
       </div>
+    );
+  }
+
+  if (space === "mentor") {
+    return (
+      <MentorChrome session={session} nav={nav} signOut={<SignOut space={space} className="text-muted" />}>
+        {body}
+      </MentorChrome>
     );
   }
 

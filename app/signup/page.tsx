@@ -14,6 +14,7 @@ const HEADLINE: Record<Space, string> = {
   university: "Create your University space",
   company: "Create your Company space",
   expert: "Apply as a Nomad expert",
+  mentor: "Join as a mentor or ambassador",
 };
 
 function SignUpForm() {
@@ -87,6 +88,8 @@ function SignUpForm() {
               </>
             ) : space === "expert" ? (
               "Apply as an expert"
+            ) : space === "mentor" ? (
+              "Create my mentor account"
             ) : (
               "Create account"
             )}

@@ -2,14 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Bell, Check, FileCheck2, PenLine } from "lucide-react";
-import { Contract, Documents, Passport } from "@/components/illustrations";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bell, Check, FileCheck2, PenLine, Send } from "lucide-react";
 import Mono from "@/components/b2b/Mono";
 import { H2, Page, PageHead, useQueryId } from "@/components/b2b/kit";
 import { PERMITS, RISK_LABEL, RISK_TONE, docsOf, fmt, inDays, preparedOf, rel, riskOf, signedOf, useEmployees } from "@/components/b2b/employer/model";
 import { StatusText } from "@/components/ui";
 import { useSession } from "@/lib/session";
+import { demoFile, readRequests, uploadDocument, useDocuments, writeRequest } from "@/lib/documents";
+import DocSlot from "@/components/documents/DocSlot";
+import { Spinner } from "@/components/documents/parts";
+import { docIllustration } from "@/components/autopilot/helpers";
+
+/** How long the demo employee takes to answer a request. */
+const ANSWER_MS = 6000;
 
 export default function PersonPage() {
   const id = useQueryId();
@@ -18,6 +24,50 @@ export default function PersonPage() {
   const { emps, ready, patch, remove } = useEmployees();
   const [toast, setToast] = useState("");
   const e = emps.find((x) => x.id === id);
+  // The employee's files are kept under their own owner, apart from any traveller account.
+  const owner = e ? `employee:${e.id}` : null;
+  const store = useDocuments(owner);
+  const [reqs, setReqs] = useState<Record<string, string>>({});
+  const arriving = useRef(new Set<string>());
+  useEffect(() => setReqs(readRequests()), []);
+
+  const flash = useCallback((t: string) => {
+    setToast(t);
+    window.setTimeout(() => setToast(""), 4000);
+  }, []);
+
+  /** The simulated employee answers a request with a demo file a few seconds later, even if HR left the page and came back. */
+  const empId = e?.id;
+  const empName = e?.name;
+  const missingKey = e ? docsOf(e).filter((d) => !d.received).map((d) => d.label).join("|") : "";
+  useEffect(() => {
+    if (!owner || !empName) return;
+    const timers: number[] = [];
+    for (const label of missingKey ? missingKey.split("|") : []) {
+      const asked = reqs[`${owner}|${label}`];
+      if (!asked || store.get(label) || arriving.current.has(label)) continue;
+      const wait = Math.max(0, new Date(asked).getTime() + ANSWER_MS - Date.now());
+      timers.push(
+        window.setTimeout(async () => {
+          if (arriving.current.has(label)) return;
+          arriving.current.add(label);
+          const f = await demoFile(label, empName);
+          if (f) await uploadDocument(label, f, owner);
+          writeRequest(owner, label, false);
+          setReqs(readRequests());
+          arriving.current.delete(label);
+          flash(`${empName.split(" ")[0]} sent ${label.toLowerCase()}.`);
+        }, wait),
+      );
+    }
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [owner, empName, missingKey, reqs, store, flash]);
+
+  // A verified file counts as received.
+  useEffect(() => {
+    if (!e || !empId) return;
+    for (const d of docsOf(e)) if (!d.received && store.get(d.label)?.status === "verified") patch(empId, (x) => ({ ...x, docs: { ...x.docs, [d.label]: true } }));
+  }, [store.docs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ready) return <Page />;
   if (!e)
@@ -34,10 +84,6 @@ export default function PersonPage() {
   const signed = signedOf(e);
   const prepared = preparedOf(e);
   const first = e.name.split(" ")[0];
-  const flash = (t: string) => {
-    setToast(t);
-    setTimeout(() => setToast(""), 4000);
-  };
 
   const sign = () => {
     patch(e.id, (x) => ({ ...x, hrSigned: { by: session?.userName ?? "HR", at: new Date().toISOString() }, stage: Math.max(x.stage, Math.min(3, permit.steps.length - 1)), nextDate: inDays(14) }));
@@ -125,28 +171,66 @@ export default function PersonPage() {
         <div className="space-y-14">
           <section>
             <H2>Documents from {first}</H2>
+            <p className="-mt-3 mb-4 max-w-[52ch] text-[14px] text-muted">Ask {first} to upload a document, or upload it yourself. In this demo {first} answers a few seconds after you ask.</p>
             <ul>
-              {docs.map((d) => (
-                <li key={d.label} className="flex items-center gap-3.5 border-b border-line py-3 last:border-0">
-                  {d.label.toLowerCase().includes("passport") ? <Passport size={42} className={d.received ? "" : "opacity-50 grayscale"} /> : d.label.toLowerCase().includes("contract") ? <Contract size={42} className={d.received ? "" : "opacity-50 grayscale"} /> : <Documents size={42} className={d.received ? "" : "opacity-50 grayscale"} />}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-medium text-ink">{d.label}</span>
-                    <span className="block text-[13.5px] text-muted">{d.received ? "Received" : e.reminded?.[d.label] ? `Reminder sent on ${fmt(e.reminded[d.label])}` : "Requested from the employee"}</span>
-                  </span>
-                  {d.received ? (
-                    <Check size={17} className="shrink-0 text-ok" strokeWidth={2.8} aria-label="Received" />
-                  ) : (
-                    <span className="flex shrink-0 gap-3 text-[13.5px] font-semibold">
-                      <button type="button" className="inline-flex items-center gap-1 text-accent hover:opacity-80" onClick={() => { patch(e.id, (x) => ({ ...x, reminded: { ...x.reminded, [d.label]: inDays(0) } })); flash(`Reminder sent to ${first}.`); }}>
-                        <Bell size={14} /> Remind
-                      </button>
-                      <button type="button" className="text-muted hover:text-ink" onClick={() => patch(e.id, (x) => ({ ...x, docs: { ...x.docs, [d.label]: true } }))}>
-                        Mark received
-                      </button>
-                    </span>
-                  )}
-                </li>
-              ))}
+              {docs.map((d) => {
+                const rec = store.get(d.label);
+                const asked = reqs[`${owner}|${d.label}`];
+                return (
+                  <li key={d.label} className="border-b border-line py-1 last:border-0">
+                    <DocSlot
+                      docType={d.label}
+                      label={d.label}
+                      owner={owner ?? undefined}
+                      record={rec}
+                      art={docIllustration(d.label)}
+                      hint={
+                        d.received ? (
+                          "Received, no file attached"
+                        ) : asked ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Spinner size={12} /> Asked {first} to upload it
+                          </span>
+                        ) : e.reminded?.[d.label] ? (
+                          `Reminder sent on ${fmt(e.reminded[d.label])}`
+                        ) : (
+                          "Not received yet"
+                        )
+                      }
+                    />
+                    {!rec && !d.received && (
+                      <div className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 pb-3 pl-[56px] text-[13.5px] font-semibold">
+                        {asked ? (
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 text-accent hover:opacity-80"
+                            onClick={() => {
+                              patch(e.id, (x) => ({ ...x, reminded: { ...x.reminded, [d.label]: inDays(0) } }));
+                              flash(`Reminder sent to ${first}.`);
+                            }}
+                          >
+                            <Bell size={14} /> Remind
+                          </button>
+                        ) : (
+                          owner && (
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 text-accent hover:opacity-80"
+                              onClick={() => {
+                                writeRequest(owner, d.label, true);
+                                setReqs(readRequests());
+                                flash(`Sent a request to ${first}.`);
+                              }}
+                            >
+                              <Send size={14} /> Ask {first} to upload it
+                            </button>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
 

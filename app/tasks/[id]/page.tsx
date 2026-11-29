@@ -2,22 +2,31 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useState } from "react";
+import { use, useEffect } from "react";
 import { ArrowLeft, ArrowRight, Bot, Check, Lock, MessageCircle, ShieldAlert } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { getDestination, isBlocked, unlocksOf } from "@/lib/content";
 import { statusOf, useApp } from "@/lib/store";
 import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill";
 import { docIllustration, longDate } from "@/components/autopilot/helpers";
 import { StatusBadge, TaskSources } from "@/components/ui";
-import { Documents, IllustrationTile, illustrationForTask } from "@/components/illustrations";
+import { Documents, illustrationForTask, illustrationNameForTask } from "@/components/illustrations";
 import { FloatingCard, Reveal } from "@/components/motion";
+import DocSlot from "@/components/documents/DocSlot";
+import UploadZone from "@/components/documents/UploadZone";
+import { NO_PROOF_STEPS, proofHint, proofType, removeDocument, useDocuments } from "@/lib/documents";
 
 export default function TaskDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { profile, checklist, statuses, completedOn, setStatus, runs, plan, startRun, startTrial } = useApp();
   const router = useRouter();
-  const [checked, setChecked] = useState<string[]>([]);
+  const store = useDocuments();
+  const proof = store.get(proofType(id));
+  const proofStatus = proof?.status;
+  const stNow = statuses[id] ?? "pending";
+  // A verified proof ticks the step. The store itself refuses it while earlier steps are open.
+  useEffect(() => {
+    if (proofStatus === "verified" && stNow !== "completed") setStatus(id, "completed");
+  }, [proofStatus, stNow, id, setStatus]);
   if (!profile) return null;
   const task = checklist.find((t) => t.id === id);
   const back = (
@@ -113,28 +122,13 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
           {task.documentsNeeded.length > 0 && (
             <section className="order-4 lg:order-none" aria-label="Documents">
               <h2 className="font-display mb-1 text-[26px] font-semibold tracking-[-0.035em] text-ink">What to bring</h2>
-              <p className="mb-5 text-[14.5px] text-muted">Tap each one as you get it ready.</p>
-              <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-                {task.documentsNeeded.map((d) => {
-                  const on = checked.includes(d);
-                  return (
-                    <li key={d}>
-                      <button onClick={() => setChecked(on ? checked.filter((x) => x !== d) : [...checked, d])} aria-pressed={on} className="group -mx-2 flex w-full items-center gap-3.5 rounded-2xl px-2 py-2 text-left transition hover:bg-card">
-                        <span className="relative">
-                          <IllustrationTile name={docIllustration(d)} size={52} className={`transition ${on ? "opacity-50" : ""}`} />
-                          <AnimatePresence>
-                            {on && (
-                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-mint text-[#0a0b2e] ring-2 ring-[var(--bg)]">
-                                <Check size={11} strokeWidth={3.4} />
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                        </span>
-                        <span className={`text-[15px] leading-snug transition ${on ? "text-muted line-through" : "text-ink"}`}>{d}</span>
-                      </button>
-                    </li>
-                  );
-                })}
+              <p className="mb-5 text-[14.5px] text-muted">Upload each one as you get it. Nomad checks it, and your wallet keeps it for every step that needs it.</p>
+              <ul className="grid gap-x-8 sm:grid-cols-2">
+                {task.documentsNeeded.map((d) => (
+                  <li key={d}>
+                    <DocSlot docType={d} label={d} record={store.get(d)} art={docIllustration(d)} />
+                  </li>
+                ))}
               </ul>
             </section>
           )}
@@ -172,29 +166,81 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
             )}
           </section>
 
-          <div className="order-8 flex flex-col gap-3 sm:flex-row lg:order-none lg:max-w-lg">
+          <section className="order-8 lg:order-none lg:max-w-xl" aria-label="Finish this step">
             {st !== "completed" ? (
-              <>
-                {st === "pending" && (
-                  <button className="btn-ghost flex-1" onClick={() => setStatus(task.id, "in_progress")} disabled={blockedNow}>
-                    Start
+              NO_PROOF_STEPS.has(task.id) ? (
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  {st === "pending" && (
+                    <button className="btn-ghost flex-1" onClick={() => setStatus(task.id, "in_progress")} disabled={blockedNow}>
+                      Start
+                    </button>
+                  )}
+                  {blockedNow && first && (
+                    <Link href={`/tasks/${first.id}`} className="btn-primary flex-1">
+                      Go to {first.title} <ArrowRight size={16} />
+                    </Link>
+                  )}
+                  <button className={`${blockedNow ? "btn-ghost" : "btn-primary"} flex-1`} onClick={() => setStatus(task.id, "completed")} disabled={blockedNow} aria-describedby={blockedNow ? "blocked-why" : undefined}>
+                    <Check size={16} /> Mark as done
                   </button>
+                </div>
+              ) : (
+                <>
+                  <h2 className="font-display mb-1 text-[26px] font-semibold tracking-[-0.035em] text-ink">Done with this step?</h2>
+                  <p className="mb-5 text-[14.5px] leading-relaxed text-muted">
+                    Upload {proofHint(task)}. Nomad checks it and ticks the step for you.
+                  </p>
+                  <UploadZone
+                    docType={proofType(task.id)}
+                    label="Your proof"
+                    record={proof}
+                    disabled={blockedNow}
+                    art={illustrationNameForTask(task)}
+                    title="Drop your proof here"
+                    hint="A photo or a PDF works."
+                  />
+                  <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+                    {st === "pending" && (
+                      <button className="btn-ghost" onClick={() => setStatus(task.id, "in_progress")} disabled={blockedNow}>
+                        Start
+                      </button>
+                    )}
+                    {blockedNow && first && (
+                      <Link href={`/tasks/${first.id}`} className="btn-primary">
+                        Go to {first.title} <ArrowRight size={16} />
+                      </Link>
+                    )}
+                    <button
+                      className="text-[14px] font-medium text-muted underline underline-offset-4 transition hover:text-ink disabled:opacity-40"
+                      onClick={() => setStatus(task.id, "completed")}
+                      disabled={blockedNow}
+                      aria-describedby={blockedNow ? "blocked-why" : undefined}
+                    >
+                      Mark as done without proof
+                    </button>
+                  </div>
+                </>
+              )
+            ) : (
+              <>
+                {proof ? (
+                  <DocSlot docType={proofType(task.id)} label="Your proof" record={proof} art={illustrationNameForTask(task)} />
+                ) : (
+                  !NO_PROOF_STEPS.has(task.id) && <DocSlot docType={proofType(task.id)} label="Add your proof" art={illustrationNameForTask(task)} hint={`A photo of ${proofHint(task)}, if you want to keep it.`} />
                 )}
-                {blockedNow && first && (
-                  <Link href={`/tasks/${first.id}`} className="btn-primary flex-1">
-                    Go to {first.title} <ArrowRight size={16} />
-                  </Link>
-                )}
-                <button className={`${blockedNow ? "btn-ghost" : "btn-primary"} flex-1`} onClick={() => setStatus(task.id, "completed")} disabled={blockedNow} aria-describedby={blockedNow ? "blocked-why" : undefined}>
-                  <Check size={16} /> Mark as done
+                <button
+                  className="btn-ghost mt-4"
+                  onClick={async () => {
+                    // The proof goes first, otherwise a verified proof would tick the step again.
+                    if (proof) await removeDocument(proof.id);
+                    setStatus(task.id, "pending");
+                  }}
+                >
+                  Undo
                 </button>
               </>
-            ) : (
-              <button className="btn-ghost flex-1" onClick={() => setStatus(task.id, "pending")}>
-                Undo
-              </button>
             )}
-          </div>
+          </section>
           {blockedNow && (
             <p id="blocked-why" className="order-9 flex items-center gap-1.5 text-[14px] text-muted lg:order-none">
               <Lock size={13} className="shrink-0" /> Locked until you finish {missing.map((m) => m.title).join(" and ")}.

@@ -2,8 +2,21 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-/** The four private spaces of Nomad. A demo session lives in localStorage; credentials are checked client-side (demo only). */
-export type Space = "traveller" | "university" | "company" | "expert";
+/** The five private spaces of Nomad. A demo session lives in localStorage; credentials are checked client-side (demo only). */
+export type Space = "traveller" | "university" | "company" | "expert" | "mentor";
+
+/** What a mentor or campus ambassador offers. */
+export type MentorOffer = "mentor" | "ambassador" | "both";
+
+/** The move a mentor made, asked once in setup. */
+export interface MentorProfile {
+  fromCountry: string;
+  city: string;
+  university: string;
+  year: string;
+  languages: string[];
+  offer: MentorOffer;
+}
 
 export interface Session {
   space: Space;
@@ -16,6 +29,8 @@ export interface Session {
   foreignEmployees?: number;
   /** True until the short setup screen (organisation, name, role) has been completed. */
   needsSetup?: boolean;
+  /** Mentor space only: the move they made and what they offer. */
+  mentor?: MentorProfile;
 }
 
 export interface DemoAccount {
@@ -28,6 +43,8 @@ export interface SpaceInfo {
   id: Space;
   /** Name of the space on the gateway. */
   label: string;
+  /** Short name for pickers. */
+  short: string;
   /** Who it is for. */
   who: string;
   blurb: string;
@@ -42,6 +59,7 @@ export const SPACES: SpaceInfo[] = [
   {
     id: "traveller",
     label: "Traveller",
+    short: "Traveller",
     who: "Your move",
     blurb: "Your plan, your documents and your Autopilot for moving abroad.",
     href: "/home",
@@ -50,6 +68,7 @@ export const SPACES: SpaceInfo[] = [
   {
     id: "university",
     label: "University",
+    short: "University",
     who: "International office",
     blurb: "See which incoming students have activated Nomad and who is about to miss a deadline.",
     href: "/office",
@@ -58,6 +77,7 @@ export const SPACES: SpaceInfo[] = [
   {
     id: "company",
     label: "Company",
+    short: "Company",
     who: "HR and mobility",
     blurb: "Permits, renewals and deadlines for every foreign employee, with HR signing each file.",
     href: "/employer",
@@ -66,6 +86,7 @@ export const SPACES: SpaceInfo[] = [
   {
     id: "expert",
     label: "Nomad expert",
+    short: "Expert",
     who: "Internal console",
     blurb: "For the lawyers and gestores who validate the work Autopilot prepares.",
     href: "/expert",
@@ -74,7 +95,19 @@ export const SPACES: SpaceInfo[] = [
       { orgName: "Nomad Expert Console", userName: "Andrés Pons", role: "Gestor" },
     ],
   },
+  {
+    id: "mentor",
+    label: "Mentors and ambassadors",
+    short: "Mentor",
+    who: "Community",
+    blurb: "Guide the student who follows your route, bring students in from your campus and see what you earn.",
+    href: "/mentor",
+    accounts: [{ orgName: "Comillas ICAI", userName: "Camila Herrera", role: "Mentor and campus ambassador" }],
+  },
 ];
+
+/** The demo mentor (Camila Herrera in lib/mentors): Mexico to Madrid, Comillas ICAI. */
+export const DEMO_MENTOR: MentorProfile = { fromCountry: "Mexico", city: "Madrid", university: "Universidad Pontificia Comillas – ICAI", year: "2025", languages: ["Spanish", "English"], offer: "both" };
 
 export const spaceInfo = (id: Space) => SPACES.find((s) => s.id === id)!;
 
@@ -91,7 +124,7 @@ export function readSession(): Session | null {
 /** Space name aliases accepted in `?space=`. */
 export function parseSpace(raw: string | null | undefined): Space {
   const q = (raw ?? "").toLowerCase();
-  const alias = q === "employer" || q === "business" ? "company" : q === "office" || q === "universities" ? "university" : q === "experts" ? "expert" : q === "travellers" ? "traveller" : q;
+  const alias = q === "employer" || q === "business" ? "company" : q === "office" || q === "universities" ? "university" : q === "experts" ? "expert" : q === "mentors" || q === "ambassador" || q === "ambassadors" || q === "campus" ? "mentor" : q === "travellers" ? "traveller" : q;
   return SPACES.some((x) => x.id === alias) ? (alias as Space) : "traveller";
 }
 
@@ -152,6 +185,7 @@ export interface SpaceProfile {
   userName: string;
   role?: string;
   foreignEmployees?: number;
+  mentor?: MentorProfile;
 }
 
 export interface LocalAccount {
@@ -231,7 +265,7 @@ export function enter(auth: Auth, space: Space, isNew = false): Entry {
   const base = { space, email: auth.email };
   if (auth.kind === "demo") {
     const a = info.accounts[0];
-    return { session: { ...base, orgName: a.orgName, userName: a.userName, role: a.role }, dest: info.href, store: space === "traveller" ? "valentina" : "restore" };
+    return { session: { ...base, orgName: a.orgName, userName: a.userName, role: a.role, ...(space === "mentor" ? { mentor: DEMO_MENTOR } : {}) }, dest: info.href, store: space === "traveller" ? "valentina" : "restore" };
   }
   if (auth.kind === "fresh") {
     if (space === "traveller") return { session: { ...base, orgName: "Nomad", userName: auth.name }, dest: "/onboarding", store: "fresh" };

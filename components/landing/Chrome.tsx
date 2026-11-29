@@ -20,7 +20,7 @@ export const AUDIENCES: { id: Audience; label: string; href: string }[] = [
 /** The space each landing belongs to. Sign in and Sign up always point at it. */
 export const AUDIENCE_SPACE: Record<Audience, Space> = { travellers: "traveller", business: "company", universities: "university", experts: "expert" };
 
-const OPEN_LABEL: Record<Space, string> = { traveller: "Open your plan", university: "Open the University space", company: "Open the Company space", expert: "Open the Expert console" };
+const OPEN_LABEL: Record<Space, string> = { traveller: "Open your plan", university: "Open the University space", company: "Open the Company space", expert: "Open the Expert console", mentor: "Open the Mentor space" };
 
 /** Avatar with a small menu, shown instead of Sign in / Sign up once someone is signed in. */
 function AccountMenu({ scrolled }: { scrolled: boolean }) {

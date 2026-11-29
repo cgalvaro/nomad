@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { readSession } from "./session";
-import { buildChecklist, getDestination, initialWallet, isBlocked, personas } from "./content";
+import { buildChecklist, getDestination, isBlocked, personas } from "./content";
+import { clearAllDocuments, subscribeDocuments, verifiedNames } from "./documents";
 import type { Task, TaskStatus, UserProfile } from "./types";
 import { ASSIGNED_EXPERT, docState, feeRequired, getPlaybook, prefill, runBlockers } from "./autopilot";
 import type { Actor, AutopilotRun, ChosenSlot, FeeVia } from "./autopilot";
@@ -36,7 +37,10 @@ interface State {
   assistant: ChatMsg[];
   highlighted: string[];
   satisfaction?: number;
+  /** Wallet documents that count as ready: verified uploads plus the ones the traveller will bring in person. Kept in sync by the provider. */
   docs: string[];
+  /** Documents the traveller will bring as originals to the appointment instead of uploading. */
+  inPerson: string[];
   plan: Plan;
   planPayer?: PlanPayer;
   trialEndsOn?: string;
@@ -47,7 +51,7 @@ const KEY = "nomad-v1";
 const OLD_KEY = "arrival-demo-v1";
 /** Each account keeps its own traveller data under its own key. */
 const keyFor = (email?: string | null) => (email ? `${KEY}:${email}` : KEY);
-const empty: State = { profile: null, statuses: {}, completedOn: {}, events: [], assistant: [], highlighted: [], docs: [], plan: "compass", runs: {} };
+const empty: State = { profile: null, statuses: {}, completedOn: {}, events: [], assistant: [], highlighted: [], docs: [], inPerson: [], plan: "compass", runs: {} };
 
 const nowIso = () => new Date().toISOString();
 const entry = (actor: Actor, text: string) => ({ ts: nowIso(), actor, text });
@@ -71,8 +75,13 @@ function settle(run: AutopilotRun, s: Pick<State, "profile" | "docs">): Autopilo
   if (lastCount !== undefined && Number(lastCount) !== ready) {
     run = { ...run, timeline: [...run.timeline, entry("agent", `Document wallet updated: ${ready} of ${pb.docs.length} documents ready.`)] };
   }
-  if (run.stage === "expert_review") return run;
   const blockers = runBlockers(run, pb, s.docs, cl);
+  if (run.stage === "expert_review") {
+    // A document that stops being valid (for instance the expert asked for a new one) sends the run back to the traveller.
+    const bad = blockers.find((b) => b.kind === "document");
+    if (!bad) return run;
+    return { ...run, stage: "needs_input", timeline: [...run.timeline, entry("agent", `Sent back to you: ${bad.label} needs a new file.`)], updatedAt: nowIso() };
+  }
   let stage: AutopilotRun["stage"] = blockers.length ? "needs_input" : "ready_for_review";
   let timeline = run.timeline;
   if (stage === "ready_for_review" && run.needsExpert && run.expert?.decision === "pending") {
@@ -117,6 +126,7 @@ interface Ctx extends State {
   reset: () => void;
   /** Points the store at an account's data: load the demo traveller, start clean, or restore what that account saved. */
   switchAccount: (email: string, mode: "valentina" | "fresh" | "restore") => void;
+  /** Marks (or unmarks) a document as "I'll bring the original in person". Uploads are handled by the document store. */
   toggleDoc: (doc: string) => void;
   setFeedback: (index: number, f: "up" | "down") => void;
   clearAssistant: () => void;
@@ -141,16 +151,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<State>(empty);
   const [ready, setReady] = useState(false);
   const keyRef = useRef(KEY);
+  /** Names of the verified uploads of the signed-in account (from the document store). */
+  const verifiedRef = useRef<string[]>([]);
+  const [owner, setOwner] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       const email = readSession()?.email;
       keyRef.current = keyFor(email);
+      setOwner(email ?? "guest");
       const raw = email ? localStorage.getItem(keyRef.current) : null;
       if (raw) setState({ ...empty, ...JSON.parse(raw) });
     } catch {}
     setReady(true);
   }, []);
+
+  /** The wallet follows the document store: a document is ready once an upload of it has been verified. */
+  const applyVerified = useCallback((names: string[]) => {
+    verifiedRef.current = names;
+    setState((s) => {
+      const docs = Array.from(new Set([...names, ...(s.inPerson ?? [])]));
+      const same = docs.length === (s.docs ?? []).length && docs.every((d) => (s.docs ?? []).includes(d));
+      if (same) return s;
+      const next = { ...s, docs };
+      const runs: Record<string, AutopilotRun> = {};
+      for (const [k, r] of Object.entries(s.runs ?? {})) runs[k] = settle(r, next);
+      return { ...next, runs };
+    });
+  }, []);
+  useEffect(() => {
+    if (!ready || !owner) return;
+    return subscribeDocuments(owner, (list) => applyVerified(verifiedNames(list)));
+  }, [ready, owner, applyVerified]);
 
   useEffect(() => {
     if (!ready) return;
@@ -166,10 +198,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const startPersona = useCallback((id: string) => {
     const p = personas.find((x) => x.id === id);
     if (!p) return;
-    const cl = buildChecklist(p.destinationId, p.nationality, p.purpose);
     setState({
       ...empty,
-      docs: initialWallet(cl, p.initialStatus as Record<string, TaskStatus>),
+      docs: [...verifiedRef.current],
       profile: {
         personaId: p.id,
         name: p.name,
@@ -196,6 +227,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const switchAccount = useCallback(
     (email: string, mode: "valentina" | "fresh" | "restore") => {
       keyRef.current = keyFor(email);
+      verifiedRef.current = [];
+      setOwner(email);
       if (mode === "valentina") return startPersona("valentina");
       let next: State = empty;
       if (mode === "restore") {
@@ -210,7 +243,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const startCustom = useCallback((profile: UserProfile) => {
-    setState({ ...empty, profile, events: [{ type: "onboarding_completed", ts: new Date().toISOString(), data: { destination: profile.destinationId } }] });
+    setState({ ...empty, docs: [...verifiedRef.current], profile, events: [{ type: "onboarding_completed", ts: new Date().toISOString(), data: { destination: profile.destinationId } }] });
   }, []);
 
   const setStatus = useCallback((taskId: string, st: TaskStatus) => {
@@ -242,6 +275,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       keys.forEach((k) => localStorage.removeItem(k));
     } catch {}
+    verifiedRef.current = [];
+    void clearAllDocuments();
     setState(empty);
   }, []);
 
@@ -253,10 +288,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toggleDoc = useCallback(
     (doc: string) =>
       setState((s) => {
-        const docs = s.docs.includes(doc) ? s.docs.filter((d) => d !== doc) : [...s.docs, doc];
+        const inPerson = (s.inPerson ?? []).includes(doc) ? s.inPerson.filter((d) => d !== doc) : [...(s.inPerson ?? []), doc];
+        const docs = Array.from(new Set([...verifiedRef.current, ...inPerson]));
         const runs: Record<string, AutopilotRun> = {};
         for (const [k, r] of Object.entries(s.runs)) runs[k] = settle(r, { profile: s.profile, docs });
-        return { ...s, docs, runs };
+        return { ...s, inPerson, docs, runs, events: [...s.events, ev("document_in_person", { doc, on: inPerson.includes(doc) })] };
       }),
     [],
   );
@@ -455,6 +491,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value: Ctx = {
     ...state,
     docs: state.docs ?? [],
+    inPerson: state.inPerson ?? [],
     runs: state.runs ?? {},
     plan: state.plan ?? "compass",
     ready,

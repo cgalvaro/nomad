@@ -16,6 +16,8 @@ import RunStatusPill, { SandboxNote } from "@/components/autopilot/RunStatusPill
 import FormReview from "@/components/autopilot/FormReview";
 import SignaturePanel from "@/components/autopilot/SignaturePanel";
 import Timeline from "@/components/autopilot/Timeline";
+import DocSlot from "@/components/documents/DocSlot";
+import { matchRecord, useDocuments } from "@/lib/documents";
 import { dayNum, docIllustration, longDate, monthShort, thingsCount, weekdayShort } from "@/components/autopilot/helpers";
 
 const EDITABLE = ["draft", "needs_input", "ready_for_review"];
@@ -138,7 +140,8 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
   const { taskId } = use(params);
   const router = useRouter();
   const app = useApp();
-  const { profile, checklist, statuses, docs, runs, plan, toggleDoc, startRun, startTrial, payFee, unpayFee, updateRunField, pickSlot, requestExpertReview, approveAndSign, advanceRun, cancelRun } = app;
+  const store = useDocuments();
+  const { profile, checklist, statuses, docs, inPerson, runs, plan, toggleDoc, startRun, startTrial, payFee, unpayFee, updateRunField, pickSlot, requestExpertReview, approveAndSign, advanceRun, cancelRun } = app;
   if (!profile) return null;
 
   const task = checklist.find((t) => t.id === taskId);
@@ -336,41 +339,33 @@ export default function RunPage({ params }: { params: Promise<{ taskId: string }
                 {readyDocs} of {pb.docs.length} ready
               </p>
             </div>
-            <ul className="space-y-3">
+            <ul className="space-y-1">
               {pb.docs.map((d) => {
                 const st = docState(d, docs, checklist);
+                const rec = matchRecord(d, store.docs);
+                const type = rec?.docType ?? st.walletName;
+                const original = !!pb.appointment && /passport|visa|photo|tie|residence card|criminal|degree|diploma/i.test(d.label);
                 return (
-                  <li key={d.label} className="flex items-center gap-4">
-                    <span className="relative">
-                      <IllustrationTile name={docIllustration(d.label)} size={56} className={st.ready ? "" : "opacity-60"} />
-                      <AnimatePresence>
-                        {st.ready && (
-                          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-mint text-[#0a0b2e] ring-2 ring-[var(--bg)]">
-                            <Check size={11} strokeWidth={3.4} />
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
-                    </span>
-                    <span className="min-w-0 flex-1 text-[15.5px] font-medium text-ink">{d.label}</span>
-                    {st.ready ? (
-                      <StatusText tone="ok">Ready</StatusText>
-                    ) : editable ? (
-                      <button className="text-[14px] font-semibold text-accent underline-offset-4 hover:underline" onClick={() => toggleDoc(st.walletName)}>
-                        Mark as ready
-                      </button>
-                    ) : (
-                      <StatusText tone="warn">Missing</StatusText>
-                    )}
+                  <li key={d.label}>
+                    <DocSlot
+                      docType={type}
+                      label={d.label}
+                      record={rec}
+                      art={docIllustration(d.label)}
+                      readOnly={!editable}
+                      hint={editable ? "Drop a photo or PDF here" : "Not uploaded"}
+                      inPerson={editable && original ? { on: inPerson.includes(type), onToggle: () => toggleDoc(type) } : undefined}
+                    />
                   </li>
                 );
               })}
             </ul>
             <p className="mt-5 text-[13.5px] text-muted">
-              Manage your files in the{" "}
+              The same files live in your{" "}
               <Link href="/documents" className="text-accent underline underline-offset-4">
                 document wallet
               </Link>
-              . In this demo nothing is uploaded.
+              . Nomad checks each upload, and in this demo it stays in this browser.
             </p>
           </section>
 
