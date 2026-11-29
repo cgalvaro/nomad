@@ -80,14 +80,14 @@
     "completedOn": { "pre-enrolment": "2026-11-02" }
   },
   {
-    "id": "lucia",
-    "name": "Lucía Romero",
+    "id": "sofia",
+    "name": "Sofía Romero",
     "age": 21,
     "nationalityLabel": "Spanish",
     "nationality": "eu",
     "passport": "Spanish ID ···· 1093",
     "phone": "+34 600 000 000",
-    "email": "lucia.demo@example.com",
+    "email": "sofia.demo@example.com",
     "destinationId": "milan",
     "purpose": "study",
     "institution": "Politecnico di Milano",

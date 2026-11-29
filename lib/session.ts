@@ -91,7 +91,7 @@ export const SPACES: SpaceInfo[] = [
     blurb: "For the lawyers and gestores who validate the work Autopilot prepares.",
     href: "/expert",
     accounts: [
-      { orgName: "Nomad Expert Console", userName: "Lucía Fernández", role: "Immigration lawyer" },
+      { orgName: "Nomad Expert Console", userName: "Elena Navarro", role: "Immigration lawyer" },
       { orgName: "Nomad Expert Console", userName: "Andrés Pons", role: "Gestor" },
     ],
   },

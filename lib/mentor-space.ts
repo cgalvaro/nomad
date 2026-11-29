@@ -207,7 +207,7 @@ function sessionsSeed(now: Date, mentees: Mentee[]): SessionRec[] {
 }
 
 const REFERRAL_SEEDS: { name: string; face: number; via: Referral["via"]; invited: number; signedUp?: number; activated?: number; subscribed?: number }[] = [
-  { name: "Lucía Barragán", face: 12, via: "campus", invited: 150, signedUp: 148, activated: 141, subscribed: 128 },
+  { name: "Andrea Barragán", face: 12, via: "campus", invited: 150, signedUp: 148, activated: 141, subscribed: 128 },
   { name: "Andrés Mejía", face: 17, via: "link", invited: 118, signedUp: 117, activated: 110, subscribed: 96 },
   { name: "Fernanda Lozano", face: 13, via: "link", invited: 92, signedUp: 90, activated: 84 },
   { name: "Joaquín Ríos", face: 8, via: "campus", invited: 61, signedUp: 60, activated: 52 },

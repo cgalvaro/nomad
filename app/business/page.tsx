@@ -23,7 +23,7 @@ const FLOW = [
 ];
 
 const TEAM = [
-  { name: "Lucia Fernandez", role: "Product designer, Colombia", status: "Permit ready for your OK", tone: "ok" as const, face: 1 },
+  { name: "Daniela Ortiz", role: "Product designer, Colombia", status: "Permit ready for your OK", tone: "ok" as const, face: 1 },
   { name: "Dev Patel", role: "Engineer, India", status: "Renewal in 74 days", tone: "accent" as const, face: 16 },
   { name: "Amara Okafor", role: "Analyst, Nigeria", status: "Waiting for a document", tone: "idle" as const, face: 7 },
 ];
