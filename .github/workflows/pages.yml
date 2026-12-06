@@ -1,4 +1,4 @@
-# Publishes Nomad to GitHub Pages as a static export (https://glendambo25.github.io/proyecto/).
+# Publishes Nomad to GitHub Pages as a static export (https://cgalvaro.github.io/nomad/).
 # The static site has no server: the assistant answers in the browser (offline mode); voice needs a server.
 name: Deploy to GitHub Pages
 

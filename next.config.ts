@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
-// GitHub Pages build (npm run build:pages): static export under /proyecto, no API routes.
+// GitHub Pages build (npm run build:pages): static export under /nomad, no API routes.
 const pages = process.env.GITHUB_PAGES === "true";
-const basePath = pages ? "/proyecto" : "";
+const basePath = pages ? "/nomad" : "";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
